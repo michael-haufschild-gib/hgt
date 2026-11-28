@@ -12,7 +12,7 @@ private abbrev Mat (I : Type*) := Matrix I I ℂ
 def affine (A B : Mat I) (u : ℝ) := ((1-u:ℝ):ℂ) • A+(u:ℂ) • B
 
 private theorem basis_norm (V : unitary (Mat I)) (X : Mat I) : ‖inBasis V X‖=‖X‖ := by
-  rw [inBasis,CStarRing.norm_mul_mem_unitary _ (V⁻¹).2,CStarRing.norm_mem_unitary_mul _ V.2]
+  exact l2_opNorm_unitary_conj_eq V.2 X
 
 private theorem basis_one (V : unitary (Mat I)) : inBasis V 1=1 := by
   simp only [inBasis,mul_one,(Unitary.mem_iff.mp V.2).2]
@@ -45,7 +45,7 @@ theorem operator_chord (A V : unitary (Mat I)) (θ : I → ℝ) {u r : ℝ}
     simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hw i) 2
   have hc (i : I) : |θ i|^3 ≤ r^3 := pow_le_pow_left₀ (abs_nonneg _) (hw i) 3
   constructor
-  · rw [he,←basis_one V, inBasis_sub,basis_norm,←Matrix.diagonal_one,←Matrix.diagonal_sub,
+  · rw [he,←basis_one V, inBasis_sub,basis_norm,←Matrix.diagonal_one,Matrix.diagonal_sub,
       Matrix.l2_opNorm_diagonal]
     apply (pi_norm_le_iff_of_nonneg (by positivity)).2
     intro i
@@ -54,7 +54,7 @@ theorem operator_chord (A V : unitary (Mat I)) (θ : I → ℝ) {u r : ℝ}
       abs_of_nonpos (by linarith only [(hh i).1])] at h
     exact h.trans (by linarith only [(hh i).2.1,(hh i).2.2,hq i,hc i])
   · rw [he,inBasis_star,inBasis_sub,basis_norm,Matrix.star_eq_conjTranspose,
-      Matrix.diagonal_conjTranspose,←Matrix.diagonal_sub,Matrix.l2_opNorm_diagonal]
+      Matrix.diagonal_conjTranspose,Matrix.diagonal_sub,Matrix.l2_opNorm_diagonal]
     apply (pi_norm_le_iff_of_nonneg (by positivity)).2
     intro i
     let z := chord u (θ i)

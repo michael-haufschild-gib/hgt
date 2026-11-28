@@ -24,7 +24,7 @@ private theorem relative (A : Response) (P : ℕ+ → ℝ) {m n : ℕ+} (gap : e
   have qne : _root_.RHTower.overlapPhase (signal A P t) ≠ 0 :=
     norm_ne_zero_iff.mp (by rw [_root_.RHTower.overlapPhase_norm]; exact one_ne_zero)
   apply (div_eq_iff (mul_ne_zero qne (survival_ne A m t))).mpr
-  rw [aligned, factor, aligned]
+  simp only [aligned, factor]
   ring
 
 private theorem regular_of_gap (A : Response) {E : ℝ} (hE : 0 < E)

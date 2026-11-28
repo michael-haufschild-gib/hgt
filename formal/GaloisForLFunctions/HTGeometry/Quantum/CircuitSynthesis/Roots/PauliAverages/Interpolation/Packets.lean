@@ -1,6 +1,7 @@
 import GaloisForLFunctions.HTGeometry.SpectralObservedOrbitDimension
 import GaloisForLFunctions.HTGeometry.TorsionPolygonRecurrenceShadowing
 import GaloisForLFunctions.HTGeometry.StaticLocalLaboratoryComplexityGrowthLaw
+import GaloisForLFunctions.HTGeometry.UnitaryL2OperatorNorm
 import Mathlib.Tactic
 
 /-! # Spectral phase packets in a fixed unitary basis -/
@@ -23,7 +24,7 @@ theorem inBasis_mul (V : unitary (Mat I)) (X Y : Mat I) :
   simp only [inBasis,mul_assoc,←mul_assoc (star V.val) V.val,(Unitary.mem_iff.mp V.2).1,one_mul]
 
 theorem inBasis_trace (V : unitary (Mat I)) (X : Mat I) : (inBasis V X).trace=X.trace := by
-  rw [inBasis,Matrix.trace_mul_cycle,←Matrix.mul_assoc,(Unitary.mem_iff.mp V.2).1,Matrix.one_mul]
+  rw [inBasis,Matrix.trace_mul_cycle,(Unitary.mem_iff.mp V.2).1,Matrix.one_mul]
 
 theorem inBasis_star (V : unitary (Mat I)) (X : Mat I) : star (inBasis V X)=inBasis V (star X) := by
   simp only [inBasis,star_mul,star_star,mul_assoc]
@@ -50,9 +51,8 @@ theorem packet_star (V : unitary (Mat I)) (θ : I → ℝ) :
   ext i j
   by_cases h : i=j
   · subst j
-    simp [Matrix.star_eq_conjTranspose,Matrix.conjTranspose_apply,phaseValue,
-      Complex.star_def,←Complex.exp_conj]
-  · simp [Matrix.star_eq_conjTranspose,Matrix.conjTranspose_apply,h,Ne.symm h]
+    simp [phaseValue,←Complex.exp_conj]
+  · simp [h]
 
 theorem packet_shift (V : unitary (Mat I)) (θ : I → ℝ) (a : ℝ) :
     packet V (fun i => a+θ i)=phaseValue a • packet V θ := by
@@ -72,10 +72,10 @@ theorem packet_pow (V : unitary (Mat I)) (θ : I → ℝ) (l : ℕ) :
 
 /-- In a common basis, uniform error in the real eigenangles bounds
 operator distance without a factor depending on dimension. -/
-theorem packet_distance (V : unitary (Mat I)) (θ φ : I → ℝ) {e : ℝ} (he : 0 ≤ e)
+theorem packet_distance [Nonempty I] (V : unitary (Mat I)) (θ φ : I → ℝ) {e : ℝ} (he : 0 ≤ e)
     (h : ∀ i, |θ i-φ i|≤e) : ‖packet V θ-packet V φ‖ ≤ e := by
-  rw [packet,packet,inBasis_sub,inBasis,CStarRing.norm_mul_mem_unitary _ (V⁻¹).2,
-    CStarRing.norm_mem_unitary_mul _ V.2,←Matrix.diagonal_sub,Matrix.l2_opNorm_diagonal]
+  rw [packet,packet,inBasis_sub,inBasis,l2_opNorm_unitary_conj_eq V.2,
+    Matrix.diagonal_sub,Matrix.l2_opNorm_diagonal]
   apply (pi_norm_le_iff_of_nonneg he).2
   intro i
   change ‖phaseValue (θ i)-phaseValue (φ i)‖ ≤ e

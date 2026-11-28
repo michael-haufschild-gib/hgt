@@ -64,10 +64,12 @@ theorem thermal_intensity_iff (A : Response) (β : TraceTemperature) :
         ∀ (γ : TraceTemperature) (t : ℝ≥0),
           ContinuousLinearMap.opTrace (prepared A γ t) = riemannZeta ((γ.val:ℂ)+((t:ℝ):ℂ)*s.val) := by
   rw [← thermal_coherence_iff A β]
-  simp only [prepared_real, prepared_trace]
+  simp only [prepared_real]
+  simp only [prepared_trace]
   change ContinuousAt (fun t => ‖signal A (thermalWeight β) t‖) 0 ↔ _
   have pos := fun n => (thermalWeight_pos β n).le
-  rw [two_levels_iff A pos (thermalWeight_summable β) (show (1:ℕ+)<2 from one_lt_two)
+  have order : (1:ℕ+)<2 := Nat.one_lt_two
+  rw [two_levels_iff A pos (thermalWeight_summable β) order
       (thermalWeight_pos β 1) (thermalWeight_pos β 2),
     weighted_iff A pos (thermalWeight_summable β) ⟨2,Real.log_pos (by norm_num),thermalWeight_pos β 2⟩]
 
