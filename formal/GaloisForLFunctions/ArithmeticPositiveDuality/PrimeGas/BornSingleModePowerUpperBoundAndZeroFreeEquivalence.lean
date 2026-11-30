@@ -1,5 +1,6 @@
 import GaloisForLFunctions.ArithmeticPositiveDuality.PrimeGas.CriticalBornScaledDeficitObstructionAndPowerLaw
 import GaloisForLFunctions.MetaplecticMobiusDescent.Detector.Stage1TrueVertexHighTransportAndZeroFree
+import GaloisForLFunctions.MetaplecticMobiusDescent.Detector.Stage2HighTransportAndZeroFree
 import GaloisForLFunctions.HTGeometry.RealAnalyticZeroFiniteness
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -7,40 +8,43 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
-# Unconditional Single-Mode Born Power Upper Bound on `(0, 20011 / 160000)`, `σ ≥ 1 / 3` Unshifted Divergence Obstruction, and Universal Critical-Exponent Equivalence
+# Unconditional Single-Mode Born Power Upper Bound on `(0, 20013 / 160000)`, `σ ≥ 1 / 3` Unshifted Divergence Obstruction, and Universal Critical-Exponent Equivalence
 
 For `0 < σ < 1 / 2`, `t ∈ ℝ`, and `k ∈ ℤ`, `zeta_zero_forces_direct_bornCoefficient_sub_smooth_power_excess`
 shows that any left-hand zero `ρ` of `riemannZeta` (`0 < Re ρ < 1 / 2`, `riemannZeta ρ = 0`) forces an
 unbounded power-scaled fluctuation `(N + 2)^α · ‖bornCoefficient ρ.re ρ.im k₀ N - smoothBornCoefficient ρ.re ρ.im k₀ N‖`
 for every `k₀ ≠ 0` and every `α ∈ (Re ρ, 1 / 2)`. This module establishes the matching unconditional
 upper-bound theory, the sharp `σ = 1 / 3` lower-endpoint obstruction for unshifted `smoothBornCoefficient`,
-and the exact constant-renormalized equivalence across the entire strip `0 < σ < 1 / 2`:
+the exact constant-renormalized equivalence across the entire strip `0 < σ < 1 / 2`, and the Stage-2
+sub-Farkas-barrier extension to `(0, 20013 / 160000)`:
 
-1. **Global Stage-1 zero-abscissa bound (`zeroReSup_le_stage1_vertex`):**
-   Unconditionally, `_root_.RHTower.zeroReSup ≤ 139989 / 160000` (`1 - zeroReSup ≥ 20011 / 160000 >
-   2401 / 19200 > 3001 / 24000`).
+1. **Global Stage-1 and Stage-2 sub-Farkas-barrier zero-abscissa bounds
+   (`zeroReSup_le_stage1_vertex`, `zeroReSup_le_stage2_vertex`, `zeroReSup_lt_stage1_farkas_barrier`):**
+   Unconditionally, `_root_.RHTower.zeroReSup ≤ 139987 / 160000 < 14925581 / 17059187 < 139989 / 160000`
+   (`1 - zeroReSup ≥ 20013 / 160000 > 2133606 / 17059187 > 20011 / 160000 > 2401 / 19200 > 3001 / 24000`).
 
 2. **Direct unconditional matching power upper bound without reconstructing `θ(x)` from the mode
    (`bornCoefficient_sub_smooth_power_tendsto_zero_of_lt_min`,
-   `unconditional_matching_bornCoefficient_power_upper_bound`,
-   `unconditional_left_zero_exclusion_via_matching_mode_power_bound`):**
+   `unshifted_bornCoefficient_power_tendsto_zero_below_one_third`,
+   `unconditional_stage2_matching_bornCoefficient_power_upper_bound`,
+   `unconditional_stage2_left_zero_exclusion_via_matching_mode_power_bound`):**
    - Directly from complex Abel summation (`primeCpowSumIoc_sub_main`) and `exists_abs_chebyshevPsi_sub_le_rpow`,
      for every `0 < σ < 1 / 2`, `t ∈ ℝ`, `k ∈ ℤ`, and `α < min(1 - zeroReSup, 1 - 2σ)`,
      `(N + 2)^α · ‖bornCoefficient σ t k N - smoothBornCoefficient σ t k N‖ → 0` as `N → ∞`.
-   - Unconditionally, for every `ρ ∈ ℂ` with `0 < Re ρ < 20011 / 160000` and every `k₀ ∈ ℤ`, at the
-     explicit exponent `α = (Re ρ + 20011 / 160000) / 2 ∈ (Re ρ, 1 / 2)`, there exists `C > 0` with
+   - Unconditionally, for every `ρ ∈ ℂ` with `0 < Re ρ < 20013 / 160000` and every `k₀ ∈ ℤ`, at the
+     explicit exponent `α = (Re ρ + 20013 / 160000) / 2 ∈ (Re ρ, 1 / 2)`, there exists `C > 0` with
      `∀ N : ℕ, (N + 2)^α · ‖bornCoefficient ρ.re ρ.im k₀ N - smoothBornCoefficient ρ.re ρ.im k₀ N‖ ≤ C`.
      Colliding this upper bound against `zeta_zero_forces_direct_bornCoefficient_sub_smooth_power_excess`
      directly excludes `riemannZeta ρ = 0` via the single Fourier mode.
 
 3. **Unconditional `σ ≥ 1 / 3` false-positive divergence obstruction for unshifted `smoothBornCoefficient`
    (`differentiableOn_abelErrorIntegral`, `abelErrorIntegral_four_re_pos`,
-   `unshifted_smoothBornCoefficient_cofinite_divergence_above_stage1_half`,
+   `unshifted_smoothBornCoefficient_cofinite_divergence_above_stage2_half`,
    `rh_unshifted_smoothBornCoefficient_cofinite_divergence_above_one_third`):**
    - The improper Abel-error integral `abelErrorIntegral z = ∫_{u > 2} thetaError u · primeCpowAbelKernel z u`
      is holomorphic on `{Re z > zeroReSup}` with `(abelErrorIntegral 4).re ≥ 25 / 336 > 0`.
    - Whenever `zeroReSup < 2σ < 1`, `smoothMassReal σ (N + 2) - bornMass σ N → (abelErrorIntegral (2σ)).re`.
-   - On every compact `[a, b] ⊂ (139989 / 320000, 1 / 2)` unconditionally — and on every compact
+   - On every compact `[a, b] ⊂ (139987 / 320000, 1 / 2)` unconditionally — and on every compact
      `[a, b] ⊂ [1 / 3, 1 / 2)` under `RiemannHypothesis` — outside at most finitely many `σ ∈ [a, b]`,
      `(N + 2)^α · ‖bornCoefficient σ t k₀ N - smoothBornCoefficient σ t k₀ N‖` is unbounded for all
      `t ≠ 0` (even when `0 < |t| ≤ 184`, where `riemannZeta (σ + i t) ≠ 0`), `k₀ ≠ 0`, and `α ∈ (σ, 1 / 2)`.
@@ -48,16 +52,18 @@ and the exact constant-renormalized equivalence across the entire strip `0 < σ 
 4. **Constant-renormalized smooth Born mode `renormSmoothBornCoefficient` and universal critical-exponent
    equivalence (`zeta_zero_forces_renormSmoothBornCoefficient_power_excess`,
    `exists_renormSmoothBornCoefficient_power_tendsto_zero`,
+   `unconditional_stage2_renormSmoothBornCoefficient_power_tendsto_zero_ge_one_third`,
+   `unconditional_stage2_renormSmoothBornCoefficient_power_upper_bound`,
    `renormSmoothBornCoefficient_power_bound_iff_zeroFree_halfPlane`,
-   `rh_iff_matching_renormSmoothBornCoefficient_upper_bound_above_184`):**
+   `rh_iff_stage2_matching_renormSmoothBornCoefficient_upper_bound_above_184`):**
    - Shifting numerator and denominator of `smoothBornCoefficient` by `N`-independent constants
      `(c₁, c₀) ∈ ℂ × ℝ` preserves zero-forced unboundedness for **every** `(c₁, c₀)` on `(Re ρ, 1 / 2)`
      while restoring `(N + 2)^α · ‖bornCoefficient - renormSmoothBornCoefficient c₁ c₀‖ → 0` across
-     **all** `0 < σ < 1 / 2` and **all** `α < 1 - zeroReSup`.
+     **all** `0 < σ < 1 / 2` and **all** `α < 1 - zeroReSup` (in particular, all `α < 20013 / 160000`).
    - At any single fixed `(σ, t, k₀)` (`0 < σ < 1 / 2`, `t ≠ 0`, `k₀ ≠ 0`) and any `α₀ ∈ (0, 1 / 2]`,
      existence of power upper bounds for all `α ∈ (0, α₀)` holds if and only if `zeroReSup ≤ 1 - α₀`
      (`∀ z, 1 - α₀ < Re z → riemannZeta z ≠ 0`). Proving a matching upper bound for one exponent
-     `α ∈ (Re ρ, 1 / 2)` across `20011 / 160000 ≤ Re ρ < 1 / 2`, `184 < |Im ρ|`, is unconditionally
+     `α ∈ (Re ρ, 1 / 2)` across `20013 / 160000 ≤ Re ρ < 1 / 2`, `184 < |Im ρ|`, is unconditionally
      equivalent to `RiemannHypothesis`.
 -/
 
@@ -3540,6 +3546,246 @@ theorem rh_iff_matching_renormSmoothBornCoefficient_upper_bound_above_184
         zeta_zero_forces_renormSmoothBornCoefficient_power_excess
           hρ0 hρ1 hζρ c₁ c₀ hk₀ hα_lo hα_hi hC_pos
       exact (lt_irrefl C) ((hφ_gt 0).trans_le (hC_le (φ 0)))
+
+/-! ### Section 6: Stage-2 Sub-Farkas-Barrier Global Zero-Abscissa Bound (`zeroReSup ≤ 139987 / 160000 < 14925581 / 17059187`) and Extended Matching Single-Mode Power Upper Bounds on `(0, 20013 / 160000)` -/
+
+/-- **Unconditional Stage-2 global zero-abscissa bound:** the supremum `_root_.RHTower.zeroReSup`
+of real parts of nontrivial zeros of `riemannZeta` satisfies `zeroReSup ≤ 139987 / 160000`
+(`< 14925581 / 17059187 < 139989 / 160000`), strictly breaking the unconstrained `ℝ³` Stage-1
+Farkas barrier `14925581 / 17059187`. -/
+theorem zeroReSup_le_stage2_vertex :
+    _root_.RHTower.zeroReSup ≤ 139987 / 160000 := by
+  refine _root_.RHTower.zeroReSup_le_of_forall_re_le fun z => ?_
+  by_contra hgt
+  exact GaloisForLFunctions.MetaplecticMobiusDescent.CubicEisenstein.riemannZeta_ne_zero_of_stage2_vertex_lt_re
+    (not_le.mp hgt) (_root_.RHTower.riemannZeta_eq_zero_of_xiZeroCopy z)
+
+/-- `_root_.RHTower.zeroReSup` lies strictly below the unconstrained `ℝ³` Stage-1 Farkas barrier
+`14925581 / 17059187`. -/
+theorem zeroReSup_lt_stage1_farkas_barrier :
+    _root_.RHTower.zeroReSup < 14925581 / 17059187 :=
+  zeroReSup_le_stage2_vertex.trans_lt (by norm_num)
+
+/-- **Unconditional Stage-2 left-hand zero-free width:** `20013 / 160000 ≤ 1 - zeroReSup`
+(`= 0.12508125 > 2133606 / 17059187 > 20011 / 160000 > 2401 / 19200 > 3001 / 24000`). -/
+theorem one_sub_zeroReSup_ge_stage2_left :
+    (20013 / 160000 : ℝ) ≤ 1 - _root_.RHTower.zeroReSup := by
+  have h := zeroReSup_le_stage2_vertex
+  linarith only [h]
+
+/-- **Unconditional unshifted power-scaled convergence below `1 / 3` via `bornCoefficient_sub_smooth_power_tendsto_zero_of_lt_min`:**
+feeding `zeroReSup ≤ 139987 / 160000` into `bornCoefficient_sub_smooth_power_tendsto_zero_of_lt_min`
+gives `(N + 2)^α · ‖bornCoefficient σ t k N - smoothBornCoefficient σ t k N‖ → 0` across all
+`0 < σ < 1 / 3` and `α < min (20013 / 160000) (1 - 2 * σ)`. -/
+theorem unshifted_bornCoefficient_power_tendsto_zero_below_one_third
+    {σ : ℝ} (hσ0 : 0 < σ) (hσ_third : σ < 1 / 3) (t : ℝ) (k : ℤ)
+    {α : ℝ} (hα : α < min (20013 / 160000) (1 - 2 * σ)) :
+    Tendsto (fun N : ℕ =>
+      ((N + 2 : ℕ) : ℝ) ^ α *
+        ‖bornCoefficient σ t k N - smoothBornCoefficient σ t k N‖) atTop (𝓝 0) := by
+  have h1Θ := one_sub_zeroReSup_ge_stage2_left
+  refine bornCoefficient_sub_smooth_power_tendsto_zero_of_lt_min hσ0
+    (by linarith only [hσ_third]) t k ?_
+  exact lt_min
+    ((lt_of_lt_of_le hα (min_le_left _ _)).trans_le h1Θ)
+    (lt_of_lt_of_le hα (min_le_right _ _))
+
+/-- **Unconditional power-scaled convergence of `bornCoefficient - smoothBornCoefficient` across
+`0 < σ < 20013 / 160000`:** for every `σ ∈ (0, 20013 / 160000)` (`< 1 / 3`), `t ∈ ℝ`, `k ∈ ℤ`, and
+`α < 20013 / 160000`, `(N + 2)^α · ‖bornCoefficient σ t k N - smoothBornCoefficient σ t k N‖ → 0`. -/
+theorem unconditional_stage2_matching_bornCoefficient_power_tendsto_zero
+    {σ : ℝ} (hσ0 : 0 < σ) (hσ_hi : σ < 20013 / 160000) (t : ℝ) (k : ℤ)
+    {α : ℝ} (hα : α < 20013 / 160000) :
+    Tendsto (fun N : ℕ =>
+      ((N + 2 : ℕ) : ℝ) ^ α *
+        ‖bornCoefficient σ t k N - smoothBornCoefficient σ t k N‖) atTop (𝓝 0) :=
+  unshifted_bornCoefficient_power_tendsto_zero_below_one_third hσ0
+    (by linarith only [hσ_hi]) t k (lt_min hα (by linarith only [hσ_hi, hα]))
+
+/-- **Unconditional Stage-2 matching power-scaled upper bound on `(0, 20013 / 160000)`:**
+for every `ρ ∈ ℂ` in `0 < Re ρ < 20013 / 160000` (`> 2133606 / 17059187 > 20011 / 160000`) and
+every `k₀ ∈ ℤ`, the explicit midpoint exponent `α = (Re ρ + 20013 / 160000) / 2` satisfies
+`Re ρ < α < 1 / 2`, converges to `0` when multiplying
+`‖bornCoefficient ρ.re ρ.im k₀ N - smoothBornCoefficient ρ.re ρ.im k₀ N‖`, and obeys a uniform
+positive upper bound `≤ C` across all `N : ℕ`. -/
+theorem unconditional_stage2_matching_bornCoefficient_power_upper_bound
+    {ρ : ℂ} (hρ0 : 0 < ρ.re) (hρ_hi : ρ.re < 20013 / 160000) (k₀ : ℤ) :
+    let α : ℝ := (ρ.re + 20013 / 160000) / 2
+    ρ.re < α ∧ α < 1 / 2 ∧
+    Tendsto (fun N : ℕ =>
+      ((N + 2 : ℕ) : ℝ) ^ α *
+        ‖bornCoefficient ρ.re ρ.im k₀ N - smoothBornCoefficient ρ.re ρ.im k₀ N‖) atTop (𝓝 0) ∧
+    ∃ C : ℝ, 0 < C ∧
+      ∀ N : ℕ,
+        ((N + 2 : ℕ) : ℝ) ^ α *
+          ‖bornCoefficient ρ.re ρ.im k₀ N - smoothBornCoefficient ρ.re ρ.im k₀ N‖ ≤ C := by
+  intro α
+  have hα_lo : ρ.re < α := by dsimp only [α]; linarith only [hρ_hi]
+  have hα_st : α < 20013 / 160000 := by dsimp only [α]; linarith only [hρ_hi]
+  have hα_hi : α < 1 / 2 := by linarith only [hα_st]
+  have hlim := unconditional_stage2_matching_bornCoefficient_power_tendsto_zero hρ0 hρ_hi ρ.im k₀ hα_st
+  exact ⟨hα_lo, hα_hi, hlim, exists_pos_forall_le_of_tendsto_zero hlim⟩
+
+/-- **Unconditional Stage-2 left-zero exclusion on `(0, 20013 / 160000)` via the matching single-mode
+power upper bound:** for every `ρ ∈ ℂ` with `0 < Re ρ < 1 / 2` and either `Re ρ < 20013 / 160000`
+(at all heights) or `|Im ρ| ≤ 184`, `riemannZeta ρ ≠ 0`, proved on `0 < Re ρ < 20013 / 160000`
+directly by colliding `unconditional_stage2_matching_bornCoefficient_power_upper_bound` at `k₀ = 1`
+against `zeta_zero_forces_direct_bornCoefficient_sub_smooth_power_excess`. -/
+theorem unconditional_stage2_left_zero_exclusion_via_matching_mode_power_bound
+    {ρ : ℂ} (hρ0 : 0 < ρ.re) (hρ1 : ρ.re < 1 / 2)
+    (hreg : ρ.re < 20013 / 160000 ∨ |ρ.im| ≤ 184) :
+    riemannZeta ρ ≠ 0 := by
+  rcases hreg with hsub | hlow
+  · intro hζ
+    obtain ⟨hα_lo, hα_hi, _, C, hC_pos, hC_le⟩ :=
+      unconditional_stage2_matching_bornCoefficient_power_upper_bound hρ0 hsub 1
+    obtain ⟨φ, _, hφ_gt⟩ :=
+      zeta_zero_forces_direct_bornCoefficient_sub_smooth_power_excess
+        hρ0 hρ1 hζ one_ne_zero hα_lo hα_hi hC_pos
+    exact (lt_irrefl C) ((hφ_gt 0).trans_le (hC_le (φ 0)))
+  · exact (GaloisForLFunctions.ArithmeticPositiveDuality.PrimeGas.riemannZeta_ne_zero_of_strip_abs_im_le_oneHundredEightyFour
+      hρ0 (by linarith only [hρ1]) hρ1.ne hlow).1
+
+/-- **Unconditional Stage-2 renormalized single-mode power decay for `σ ≥ 1 / 3` via
+`exists_renormSmoothBornCoefficient_power_tendsto_zero`:** feeding `zeroReSup ≤ 139987 / 160000`
+directly into `exists_renormSmoothBornCoefficient_power_tendsto_zero` shows that for every
+`1 / 3 ≤ σ < 1 / 2`, `t ∈ ℝ`, and `k ∈ ℤ`, there exist `N`-independent constants `(c₁, c₀) ∈ ℂ × ℝ`
+such that for every `α < 20013 / 160000`,
+`(N + 2)^α · ‖bornCoefficient σ t k N - renormSmoothBornCoefficient c₁ c₀ σ t k N‖ → 0` and obeys
+a uniform positive upper bound across all `N : ℕ`. -/
+theorem unconditional_stage2_renormSmoothBornCoefficient_power_tendsto_zero_ge_one_third
+    {σ : ℝ} (hσ_third : 1 / 3 ≤ σ) (hσ1 : σ < 1 / 2) (t : ℝ) (k : ℤ) :
+    ∃ (c₁ : ℂ) (c₀ : ℝ),
+      ∀ {α : ℝ}, α < 20013 / 160000 →
+        Tendsto (fun N : ℕ =>
+          ((N + 2 : ℕ) : ℝ) ^ α *
+            ‖bornCoefficient σ t k N - renormSmoothBornCoefficient c₁ c₀ σ t k N‖)
+          atTop (𝓝 0) ∧
+        ∃ C : ℝ, 0 < C ∧
+          ∀ N : ℕ,
+            ((N + 2 : ℕ) : ℝ) ^ α *
+              ‖bornCoefficient σ t k N - renormSmoothBornCoefficient c₁ c₀ σ t k N‖ ≤ C := by
+  have h1Θ := one_sub_zeroReSup_ge_stage2_left
+  obtain ⟨c₁, c₀, hlim_all⟩ := exists_renormSmoothBornCoefficient_power_tendsto_zero
+    (by linarith only [hσ_third]) hσ1 t k
+  refine ⟨c₁, c₀, fun {α} hα => ?_⟩
+  have hlim := hlim_all (lt_of_lt_of_le hα h1Θ)
+  exact ⟨hlim, exists_pos_forall_le_of_tendsto_zero hlim⟩
+
+/-- **Unconditional Stage-2 all-strip `(0, 1 / 2)` single-mode power decay up to `20013 / 160000`:**
+across ALL `0 < σ < 1 / 2` (combining `0 < σ < 1 / 3` and `1 / 3 ≤ σ < 1 / 2`), `t ∈ ℝ`, and `k ∈ ℤ`,
+there exist `(c₁, c₀) ∈ ℂ × ℝ` such that for every `α < 20013 / 160000`,
+`(N + 2)^α · ‖bornCoefficient σ t k N - renormSmoothBornCoefficient c₁ c₀ σ t k N‖ → 0` and is
+uniformly bounded across all `N : ℕ`. -/
+theorem unconditional_stage2_renormSmoothBornCoefficient_power_upper_bound
+    {σ : ℝ} (hσ0 : 0 < σ) (hσ1 : σ < 1 / 2) (t : ℝ) (k : ℤ) :
+    ∃ (c₁ : ℂ) (c₀ : ℝ),
+      ∀ {α : ℝ}, α < 20013 / 160000 →
+        Tendsto (fun N : ℕ =>
+          ((N + 2 : ℕ) : ℝ) ^ α *
+            ‖bornCoefficient σ t k N - renormSmoothBornCoefficient c₁ c₀ σ t k N‖)
+          atTop (𝓝 0) ∧
+        ∃ C : ℝ, 0 < C ∧
+          ∀ N : ℕ,
+            ((N + 2 : ℕ) : ℝ) ^ α *
+              ‖bornCoefficient σ t k N - renormSmoothBornCoefficient c₁ c₀ σ t k N‖ ≤ C := by
+  have h1Θ := one_sub_zeroReSup_ge_stage2_left
+  obtain ⟨c₁, c₀, hlim_all⟩ := exists_renormSmoothBornCoefficient_power_tendsto_zero hσ0 hσ1 t k
+  refine ⟨c₁, c₀, fun {α} hα => ?_⟩
+  have hlim := hlim_all (lt_of_lt_of_le hα h1Θ)
+  exact ⟨hlim, exists_pos_forall_le_of_tendsto_zero hlim⟩
+
+/-- **Unconditional cofinite divergence of unshifted `smoothBornCoefficient` widened down to
+`(139987 / 320000, 1 / 2)` (`< 14925581 / 34118374`):** on every compact `[a, b] ⊂ (139987 / 320000, 1 / 2)`,
+outside at most finitely many roots of `(abelErrorIntegral (2σ)).re`, `(N + 2)^α · ‖bornCoefficient σ t k₀ N -
+smoothBornCoefficient σ t k₀ N‖` is unbounded for all `t ≠ 0`, `k₀ ≠ 0`, and `α ∈ (σ, 1 / 2)`. -/
+theorem unshifted_smoothBornCoefficient_cofinite_divergence_above_stage2_half
+    {a b : ℝ} (ha : 139987 / 320000 < a) (_hab : a ≤ b) (hb : b < 1 / 2) :
+    (Icc a b ∩ (fun σ : ℝ => (abelErrorIntegral (((2 * σ : ℝ) : ℂ))).re) ⁻¹' {0}).Finite ∧
+    ∀ σ ∈ Icc a b, (abelErrorIntegral (((2 * σ : ℝ) : ℂ))).re ≠ 0 →
+      (∀ t : ℝ, t ≠ 0 → |t| ≤ 184 → riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I) ≠ 0) ∧
+      ∀ {t : ℝ}, t ≠ 0 → ∀ {k₀ : ℤ}, k₀ ≠ 0 →
+        ∀ {α : ℝ}, σ < α → α < 1 / 2 → ∀ {c : ℝ}, 0 < c →
+          ∃ φ : ℕ → ℕ, Tendsto φ atTop atTop ∧
+            ∀ j : ℕ,
+              c < ((φ j + 2 : ℕ) : ℝ) ^ α *
+                ‖bornCoefficient σ t k₀ (φ j) - smoothBornCoefficient σ t k₀ (φ j)‖ := by
+  have hΘ : _root_.RHTower.zeroReSup ≤ 139987 / 160000 := zeroReSup_le_stage2_vertex
+  have hsub : Icc a b ⊆ Ioi (_root_.RHTower.zeroReSup / 2) := fun σ hσ => by
+    change _root_.RHTower.zeroReSup / 2 < σ
+    linarith only [hΘ, ha, hσ.1]
+  have hx0_mem : (2 : ℝ) ∈ Ioi (_root_.RHTower.zeroReSup / 2) := by
+    change _root_.RHTower.zeroReSup / 2 < 2
+    linarith only [hΘ]
+  have hfx0_ne : (abelErrorIntegral (((2 * (2 : ℝ) : ℝ) : ℂ))).re ≠ 0 := by
+    have hpos := abelErrorIntegral_four_re_pos
+    have h4 : (((2 * (2 : ℝ) : ℝ) : ℂ)) = (4 : ℂ) := by push_cast; norm_num
+    rw [h4]; linarith only [hpos]
+  have hfin := finite_zeros_of_analyticOnNhd isPreconnected_Ioi
+    analyticOnNhd_abelErrorIntegral_realSlice hx0_mem hfx0_ne isCompact_Icc hsub
+  refine ⟨hfin, fun σ hσ hne => ⟨?_, ?_⟩⟩
+  · intro t _ ht184
+    have hσ0 : 0 < σ := by linarith only [ha, hσ.1]
+    have hσ1 : σ < 1 / 2 := lt_of_le_of_lt hσ.2 hb
+    have hre : ((σ : ℂ) + (t : ℂ) * Complex.I).re = σ := by simp
+    have him : ((σ : ℂ) + (t : ℂ) * Complex.I).im = t := by simp
+    exact (GaloisForLFunctions.ArithmeticPositiveDuality.PrimeGas.riemannZeta_ne_zero_of_strip_abs_im_le_oneHundredEightyFour
+      (by rw [hre]; exact hσ0) (by rw [hre]; linarith only [hσ1]) (by rw [hre]; exact hσ1.ne)
+      (by rw [him]; exact ht184)).1
+  · intro t ht k₀ hk₀ α hα_lo hα_hi c hc
+    exact unshifted_smoothBornCoefficient_diverges_of_abelErrorIntegral_ne_zero
+      (by linarith only [ha, hσ.1]) (lt_of_le_of_lt hσ.2 hb)
+      (by linarith only [hΘ, ha, hσ.1]) hne ht hk₀ hα_lo hα_hi hc
+
+/-- **Tightened Stage-2 RH equivalence on `[20013 / 160000, 1 / 2)`, `184 < |Im ρ|`:**
+proving a matching single-mode power upper bound for one exponent `α ∈ (Re ρ, 1 / 2)` across
+`20013 / 160000 ≤ Re ρ < 1 / 2`, `184 < |Im ρ|`, is unconditionally equivalent to `RiemannHypothesis`. -/
+theorem rh_iff_stage2_matching_renormSmoothBornCoefficient_upper_bound_above_184
+    {k₀ : ℤ} (hk₀ : k₀ ≠ 0) :
+    RiemannHypothesis ↔
+      ∀ ρ : ℂ, 20013 / 160000 ≤ ρ.re → ρ.re < 1 / 2 → 184 < |ρ.im| →
+        ∃ α : ℝ, ρ.re < α ∧ α < 1 / 2 ∧
+          ∃ (c₁ : ℂ) (c₀ C : ℝ), 0 < C ∧
+            ∀ N : ℕ,
+              ((N + 2 : ℕ) : ℝ) ^ α *
+                ‖bornCoefficient ρ.re ρ.im k₀ N -
+                  renormSmoothBornCoefficient c₁ c₀ ρ.re ρ.im k₀ N‖ ≤ C := by
+  constructor
+  · intro hRH ρ hρ_lo hρ_hi him
+    exact (rh_iff_matching_renormSmoothBornCoefficient_upper_bound_above_184 hk₀).mp hRH
+      ρ (by linarith only [hρ_lo]) hρ_hi him
+  · intro hmatch
+    rw [_root_.RHTower.riemannHypothesis_iff_riemannZeta_ne_zero_of_mem_upper_strip]
+    intro w hgt hw_lt1 hζw
+    set ρ : ℂ := 1 - w
+    have hρ_re : ρ.re = 1 - w.re := by simp [ρ]
+    have hρ0 : 0 < ρ.re := by rw [hρ_re]; linarith only [hw_lt1]
+    have hρ1 : ρ.re < 1 / 2 := by rw [hρ_re]; linarith only [hgt]
+    have hζρ : riemannZeta ρ = 0 :=
+      _root_.RHTower.riemannZeta_one_sub_eq_zero_of_mem_openStrip hζw
+        (by linarith only [hgt]) hw_lt1
+    by_cases hreg : ρ.re < 20013 / 160000 ∨ |ρ.im| ≤ 184
+    · exact unconditional_stage2_left_zero_exclusion_via_matching_mode_power_bound hρ0 hρ1 hreg hζρ
+    · rw [not_or, not_lt, not_le] at hreg
+      obtain ⟨hρ_ge, him_gt⟩ := hreg
+      obtain ⟨α, hα_lo, hα_hi, c₁, c₀, C, hC_pos, hC_le⟩ :=
+        hmatch ρ hρ_ge hρ1 him_gt
+      obtain ⟨φ, _, hφ_gt⟩ :=
+        zeta_zero_forces_renormSmoothBornCoefficient_power_excess
+          hρ0 hρ1 hζρ c₁ c₀ hk₀ hα_lo hα_hi hC_pos
+      exact (lt_irrefl C) ((hφ_gt 0).trans_le (hC_le (φ 0)))
+
+#print axioms zeroReSup_le_stage2_vertex
+#print axioms zeroReSup_lt_stage1_farkas_barrier
+#print axioms one_sub_zeroReSup_ge_stage2_left
+#print axioms unshifted_bornCoefficient_power_tendsto_zero_below_one_third
+#print axioms unconditional_stage2_matching_bornCoefficient_power_tendsto_zero
+#print axioms unconditional_stage2_matching_bornCoefficient_power_upper_bound
+#print axioms unconditional_stage2_left_zero_exclusion_via_matching_mode_power_bound
+#print axioms unconditional_stage2_renormSmoothBornCoefficient_power_tendsto_zero_ge_one_third
+#print axioms unconditional_stage2_renormSmoothBornCoefficient_power_upper_bound
+#print axioms unshifted_smoothBornCoefficient_cofinite_divergence_above_stage2_half
+#print axioms rh_iff_stage2_matching_renormSmoothBornCoefficient_upper_bound_above_184
 
 #print axioms zeroReSup_le_stage1_vertex
 #print axioms one_sub_zeroReSup_ge_stage1_left
