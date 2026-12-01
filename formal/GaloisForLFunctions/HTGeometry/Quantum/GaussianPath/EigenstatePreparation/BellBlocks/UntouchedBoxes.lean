@@ -26,7 +26,7 @@ fraction of the prefix wires, even when that set uses the entire draw. -/
 theorem gaussian_untouched_boxes {w : ℕ} (hw : 0<w) (ref : Fin w × PathPauliDirections → ℝ)
     (η : ℝ) (hη : 0<η) :
     ∃ p > (0:ℝ), ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ m : ℕ in atTop,
-      ∀ F : Finset ℕ, (F.card:ℝ)<p*m → ∃ k<m,
+      ∀ F : Finset ℕ, (F.card:ℝ)<p*m → ∃ k < m,
         (∀ i : Fin w, w*k+i.val∉F) ∧ ∀ a : Fin w × PathPauliDirections,
           |ω (w*k+a.1.val,a.2)-ref a|≤η := by
   classical

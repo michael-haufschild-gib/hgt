@@ -65,7 +65,7 @@ theorem gaussian_untouched_dimer (δ : ℝ) (hδ : 0<δ) :
   filter_upwards [eventually_ge_atTop (3*N+8)] with n hn
   intro u H F hF
   let m := (n+1)/3
-  have hm : N≤m := by dsimp only [m]; omega
+  have hm : N ≤ m := by dsimp only [m]; omega
   have hsize : (n:ℝ)+2≤6*m := by
     exact_mod_cast (show n+2≤6*m by dsimp only [m]; omega)
   let G := F.image Fin.val
@@ -81,7 +81,7 @@ theorem gaussian_untouched_dimer (δ : ℝ) (hδ : 0<δ) :
   intro a i
   have hlocal := dimer_replacement_error u e (div_nonneg hδ.le (by norm_num : (0:ℝ)≤42))
     (box_error ω n k e rfl hbox)
-  exact (dimer_bloch_signal u e a i).trans (hlocal.trans_eq (by dsimp only [η]; ring))
+  exact (dimer_bloch_signal u e a i).trans (hlocal.trans_eq (by ring))
 
 #print axioms gaussian_untouched_dimer
 end

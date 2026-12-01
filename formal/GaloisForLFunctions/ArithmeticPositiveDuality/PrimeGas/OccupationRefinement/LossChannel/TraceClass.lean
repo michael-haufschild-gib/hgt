@@ -44,7 +44,7 @@ theorem traceClass_time_law (s : Conserving) (t r : Duration) {T : Gas →L[ℂ]
   apply time_law _ t.property r.property s.property
   apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (trace_diagonal h c d)
   intro a
-  let u : Duration := ⟨t.val+r.val,add_pos t.property r.property⟩
+  let u : Duration := ⟨t.val+r.val,show 0<t.val+r.val from add_pos t.property r.property⟩
   rw [contribution,norm_mul]
   apply mul_le_of_le_one_left (norm_nonneg _)
   change ‖pulse s.val u.val a c * conj (pulse s.val u.val a d)‖ ≤ 1

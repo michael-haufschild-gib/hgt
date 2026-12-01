@@ -40,6 +40,7 @@ private theorem replacement (u : PathShell n) (e : Fin (n+1)) :
 
 private theorem incident_edge (e : Fin (n+1)) (a b : Fin 3) :
     Sum.inr (e,(a,b)) ∈ incident e := by
+  classical
   apply mem_biUnion.mpr
   exact ⟨e.castSucc,by simp [sites],mem_filter.mpr ⟨mem_univ _,Or.inl rfl⟩⟩
 

@@ -44,6 +44,7 @@ theorem sorted_field_germ {I : Type*} [Fintype I] [DecidableEq I] {A Z : Matrix 
   have hw : (fun a => w t a+v*d a)=w (t+v) := by
     funext i
     fin_cases i <;> simp [w,d]
+  change (sortedEnsembleSpectrum hP (fun a => w t a+v*d a) j:ℂ)=_
   rw [hw,hsort]
 
 #print axioms sorted_field_germ

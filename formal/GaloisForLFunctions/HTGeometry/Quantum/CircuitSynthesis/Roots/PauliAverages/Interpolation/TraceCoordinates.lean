@@ -10,11 +10,9 @@ noncomputable section
 variable {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
 private abbrev Mat (I : Type*) := Matrix I I ℂ
 
-private theorem phase_re (x : ℝ) : (phaseValue x).re=Real.cos x := by
-  simp [phaseValue,Complex.exp_mul_I]
+private theorem phase_re (x : ℝ) : (phaseValue x).re=Real.cos x := Complex.exp_ofReal_mul_I_re x
 
-private theorem phase_im (x : ℝ) : (phaseValue x).im=Real.sin x := by
-  simp [phaseValue,Complex.exp_mul_I]
+private theorem phase_im (x : ℝ) : (phaseValue x).im=Real.sin x := Complex.exp_ofReal_mul_I_im x
 
 /-- On energy level $i$, the bracket mean for the $l$-th circuit
 power is twice $i$ times the mean sine of the pairwise angular gaps. -/
@@ -39,10 +37,14 @@ theorem trace_coordinates (V : unitary (Mat I)) (θ : I → ℝ) (l : ℕ) :
   ext i j
   by_cases hij : i=j
   · subst j
+    simp only [Matrix.sub_apply,Matrix.smul_apply,Matrix.diagonal_apply_eq,
+      Matrix.star_eq_conjTranspose,Matrix.diagonal_conjTranspose]
+    change conj τ*p i-τ*conj (p i)=((2*sineReading θ l i:ℝ):ℂ)*Complex.I
     apply Complex.ext <;>
-      simp [Matrix.smul_apply,Matrix.star_eq_conjTranspose,Matrix.conjTranspose_apply,Complex.star_def,
-        Complex.mul_re,Complex.mul_im,hr,hi,p,phase_re,phase_im,sineReading] <;> ring
-  · simp [Matrix.smul_apply,Matrix.star_eq_conjTranspose,Matrix.conjTranspose_apply,hij,Ne.symm hij]
+      simp only [Complex.sub_re,Complex.sub_im,Complex.mul_re,Complex.mul_im,Complex.conj_re,
+        Complex.conj_im,hr,hi,p,phase_re,phase_im,sineReading,Complex.ofReal_re,
+        Complex.ofReal_im,Complex.I_re,Complex.I_im] <;> ring
+  · simp [Matrix.smul_apply,Matrix.star_eq_conjTranspose,hij]
 
 /-- Exponentiating one bracket multiplies each eigenvector by the
 exponential of its own real sine reading. -/

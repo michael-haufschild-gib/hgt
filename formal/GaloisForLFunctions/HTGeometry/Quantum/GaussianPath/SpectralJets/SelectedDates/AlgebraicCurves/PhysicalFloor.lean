@@ -1,3 +1,4 @@
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SelectedDates.AlgebraicCurves.Outside.Card
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SelectedDates.AlgebraicCurves.PhysicalPhases
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.ExactContacts.CoarseVisits.FreeBasisFloor
 
@@ -8,16 +9,6 @@ open scoped Matrix.Norms.L2Operator
 namespace GaloisForLFunctions.HTGeometry.SpectralJets.SelectedDates.AlgebraicCurves
 open ExactContacts.CoarseVisits PrecisionReturns
 noncomputable section
-
-private theorem card_outside {I : Type} [Fintype I] [DecidableEq I] (i j : I) (hne : i≠j) :
-    Fintype.card (Outside i j)=Fintype.card I-2 := by
-  let S := (univ.erase i).erase j
-  let e : Outside i j ≃ ↥S := Equiv.subtypeEquivRight (fun k => by
-    change (k≠i ∧ k≠j) ↔ k ∈ (Finset.univ.erase i).erase j
-    simp [and_comm])
-  rw [Fintype.card_congr e,Fintype.card_coe]
-  simp only [S,card_erase_of_mem (mem_erase.mpr ⟨hne.symm,mem_univ _⟩),card_erase_of_mem (mem_univ i),card_univ]
-  omega
 
 /-- At the first scalar visit at error one tenth after the actual robust
 crossing, some positive error costs more than floor((2^N−3)/16) gates

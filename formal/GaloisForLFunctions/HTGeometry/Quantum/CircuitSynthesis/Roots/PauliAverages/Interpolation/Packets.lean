@@ -52,7 +52,7 @@ theorem packet_star (V : unitary (Mat I)) (θ : I → ℝ) :
   by_cases h : i=j
   · subst j
     simp [phaseValue,←Complex.exp_conj]
-  · simp [h]
+  · simp [h,Ne.symm h]
 
 theorem packet_shift (V : unitary (Mat I)) (θ : I → ℝ) (a : ℝ) :
     packet V (fun i => a+θ i)=phaseValue a • packet V θ := by

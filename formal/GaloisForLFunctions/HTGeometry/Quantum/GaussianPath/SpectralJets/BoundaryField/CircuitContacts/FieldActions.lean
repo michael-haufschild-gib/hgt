@@ -31,7 +31,8 @@ theorem nonconstant_action_germ {J : Type*} [Fintype J] (g : J→ℂ→ℂ) (w :
   have hloc : ∀ᶠ v : ℝ in 𝓝 0, a (t+v)=a t := ha.mono fun v hv =>
     Complex.ofReal_injective (mul_left_cancel₀ hχ (hv.trans he₀.symm))
   have hshift : Tendsto (fun y : ℝ => y-t) (𝓝 t) (𝓝 0) := by
-    simpa only [sub_self] using (continuous_id.sub continuous_const).tendsto t
+    have hc : Continuous (fun y : ℝ => y-t) := continuous_id.sub continuous_const
+    simpa only [sub_self] using hc.tendsto t
   have hmem : {y | a y=a t} ∈ 𝓝 t :=
     (hshift.eventually hloc).mono fun y hy => by
       change a (t+(y-t)) = a t at hy

@@ -19,9 +19,10 @@ private theorem at_vacuum (s : ℂ) (t : ℝ) (n k : ℕ+) :
     contribution s t (entries (occupied n)) 1 1 k = if k=n then ((‖pulse s t n 1‖^2:ℝ):ℂ) else 0 := by
   by_cases eqn : k=n
   · subst k
+    rw [if_pos rfl]
     simp only [contribution,coefficient,entries,occupied,mul_one,Finsupp.single_eq_same,
-      Complex.mul_conj,Complex.normSq_eq_norm_sq,if_pos rfl]
-  · simp [contribution,entries,occupied,Finsupp.single_apply,eqn,Ne.symm eqn]
+      Complex.mul_conj,Complex.normSq_eq_norm_sq]
+  · simp [contribution,entries,occupied,eqn]
 
 private theorem direct (s : ℂ) (t : ℝ) (n : ℕ+) :
     evolve s t (entries (occupied n)) 1 1 = ((‖pulse s t n 1‖^2:ℝ):ℂ) := by
@@ -37,8 +38,8 @@ private theorem cut (s : ℂ) {t r : ℝ} (ht : 0<t) (hr : 0<r) (n : ℕ+) :
   rw [erase s ht hr _ 1 1 sum,tsum_eq_single n (fun k hk => by rw [at_vacuum,if_neg hk,mul_zero]),
     at_vacuum,if_pos rfl]
 
-/-- Compare two measured vacuum probabilities for the same occupied input.
-The pooled probability is strictly positive at every complex exponent. -/
+/-- Ratio of the two-stage and pooled vacuum weights of one occupied input.
+The pooled loss amplitude is nonzero at every complex exponent. -/
 def vacuumRatio (s : ℂ) (t r : ℝ) (n : ℕ+) :=
   (evolve s r (evolve s t (entries (occupied n))) 1 1).re /
     (evolve s (t+r) (entries (occupied n)) 1 1).re

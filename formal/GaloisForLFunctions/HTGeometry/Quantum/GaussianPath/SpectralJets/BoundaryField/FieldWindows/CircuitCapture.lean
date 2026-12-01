@@ -82,7 +82,7 @@ theorem gaussian_fixed_date_circuit_capture :
   have hu := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto (hμ w T hw hp ht) hclosed
   rw [finiteTorusHaarProbabilityMeasure_toMeasure_eq_volume] at hu
   apply le_trans _ hu
-  apply Filter.limsup_le_limsup
+  refine Filter.limsup_le_limsup ?_
   filter_upwards [hp,hw.eventually_lt_const hρ] with n hn hn'
   rw [field_measure _ _ _ _ _ hclosed.measurableSet]
   apply measure_mono_ae

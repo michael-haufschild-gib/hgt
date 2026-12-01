@@ -15,9 +15,9 @@ private theorem trap_rank_lt (a b : J→ℕ) (R : J→J→Prop) {i j : J}
   by_cases hi : a i≤b i
   · have hj := hd.mp hi
     have hl : b j<b i := lt_of_not_ge fun hle => hb (hI.out ha (hs j he) ⟨hi,hle⟩)
-    simp only [forwardRank,if_pos hi,if_pos hj,neg_lt_neg_iff,Int.ofNat_lt]
-    exact hl
-  · have hj := fun hh => hi (hd.mpr hh)
+    simp only [forwardRank,if_pos hi,if_pos hj]
+    omega
+  · have hj : ¬a j≤b j := fun hh => hi (hd.mpr hh)
     have hl : b i<b j := lt_of_not_ge fun hle => hb (hI.out (hs j he) ha ⟨hle,(lt_of_not_ge hi).le⟩)
     simp only [forwardRank,if_neg hi,if_neg hj,Int.ofNat_lt]
     exact hl
@@ -39,10 +39,11 @@ theorem ordered_intervals (a b : J→ℕ) (R : J→J→Prop)
   · have hj := hp.mp hi
     simpa only [r,if_pos hi,if_pos hj] using
       trap_rank_lt a b R hi (by simpa [c,hi,hj] using hh) hij
-  · have hj := fun h => hi (hp.mpr h)
+  · have hj : ¬P j := fun h => hi (hp.mpr h)
     have hd : b i≤a i ↔ b j≤a j := by simpa [c,hi,hj] using hh
     have hr := trap_rank_lt b a (fun k l => R l k) ((h j).resolve_left hj) hd.symm hij
-    simpa only [r,if_neg hi,if_neg hj] using neg_lt_neg hr
+    simp only [r,if_neg hi,if_neg hj]
+    omega
 
 /-- A single rank and four colors order every finite or infinite test
 list on the wires of a merger-only circuit. -/

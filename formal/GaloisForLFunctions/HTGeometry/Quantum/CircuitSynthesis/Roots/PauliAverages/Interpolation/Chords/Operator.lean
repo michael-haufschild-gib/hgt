@@ -14,9 +14,15 @@ def affine (A B : Mat I) (u : ℝ) := ((1-u:ℝ):ℂ) • A+(u:ℂ) • B
 private theorem basis_norm (V : unitary (Mat I)) (X : Mat I) : ‖inBasis V X‖=‖X‖ := by
   exact l2_opNorm_unitary_conj_eq V.2 X
 
+omit [Nonempty I] in
 private theorem basis_one (V : unitary (Mat I)) : inBasis V 1=1 := by
   simp only [inBasis,mul_one,(Unitary.mem_iff.mp V.2).2]
 
+omit [Nonempty I] in
+private theorem basis_add (V : unitary (Mat I)) (X Y : Mat I) :
+    inBasis V X+inBasis V Y=inBasis V (X+Y) := by simp only [inBasis,mul_add,add_mul]
+
+omit [Nonempty I] in
 /-- In the intermediate unitary frame, the chord is diagonal with
 the scalar interpolation factors as entries. -/
 theorem frame_chord (A V : unitary (Mat I)) (θ : I → ℝ) (u : ℝ) :
@@ -25,13 +31,13 @@ theorem frame_chord (A V : unitary (Mat I)) (θ : I → ℝ) (u : ℝ) :
   have htop : star (A.val*packet V (fun i => u*θ i))*A.val=star (packet V (fun i => u*θ i)) := by
     rw [star_mul,mul_assoc,(Unitary.mem_iff.mp A.2).1,mul_one]
   rw [affine,mul_add,Matrix.mul_smul,Matrix.mul_smul,←mul_assoc _ A.val,htop,packet_star,packet_add]
-  simp only [packet,inBasis_smul,inBasis,←add_mul,←mul_add]
-  congr 2
+  simp only [packet,inBasis_smul,basis_add]
+  apply congrArg (inBasis V)
   ext i j
   by_cases h : i=j
   · subst j
     simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,Matrix.diagonal_apply_eq,chord]
-    congr 2 <;> unfold phaseValue <;> congr 2 <;> push_cast <;> ring
+    rw [neg_mul,show -(u*θ i)+θ i=(1-u)*θ i by ring]
   · simp [Matrix.smul_apply,h]
 
 theorem operator_chord (A V : unitary (Mat I)) (θ : I → ℝ) {u r : ℝ}

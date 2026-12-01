@@ -14,7 +14,8 @@ namespace GlobalTheory.Reciprocity
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
 
-private def completedIntegerAlgebraMap : CompletedIntegers v →+* CompletedIntegers w :=
+/-- The completion map restricts to a map of valuation rings. -/
+def completedIntegerAlgebraMap : CompletedIntegers v →+* CompletedIntegers w :=
   ((AdicLiesOver.completionMap v w).comp (CompletedIntegers v).subtype).codRestrict _
     (fun x => by
       change Valued.v (AdicLiesOver.completionMap v w x.val) ≤ 1
@@ -27,7 +28,8 @@ private theorem completedIntegerAlgebraMap_toCompletedIntegers (r : 𝓞 K) :
   apply Subtype.ext
   exact algebraMap_completion_algebraMap_int v w r
 
-private theorem completionReduction_algebraMap (x : CompletedIntegers v) :
+/-- Reducing the completion map gives the map of residue fields. -/
+theorem completionReduction_algebraMap (x : CompletedIntegers v) :
     completionReduction w (completedIntegerAlgebraMap v w x) =
       algebraMap (𝓞 K ⧸ v.asIdeal) (𝓞 L ⧸ w.asIdeal) (completionReduction v x) := by
   obtain ⟨r, hr⟩ := exists_int_valued_sub_lt_one v x.val x.2
@@ -99,7 +101,8 @@ private theorem completedIntegerNorm_prod_decomposition (x : CompletedIntegers w
     change σ x.val = decompositionMulEquiv v w ((decompositionMulEquiv v w).symm σ) x.val
     rw [MulEquiv.apply_symm_apply])
 
-private theorem quotientStabilizerHom_bijective (he : w.asIdeal.ramificationIdx (𝓞 K) = 1) :
+/-- At an unramified prime, the decomposition group acts faithfully on the residue field. -/
+theorem quotientStabilizerHom_bijective (he : w.asIdeal.ramificationIdx (𝓞 K) = 1) :
     Function.Bijective (Ideal.Quotient.stabilizerHom w.asIdeal v.asIdeal Gal(L/K)) := by
   letI := v.isMaximal
   letI := w.isMaximal

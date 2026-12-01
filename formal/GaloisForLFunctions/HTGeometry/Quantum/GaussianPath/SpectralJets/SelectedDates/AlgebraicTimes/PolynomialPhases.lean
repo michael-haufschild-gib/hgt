@@ -47,16 +47,16 @@ theorem ae_phase_polynomials {m : ℕ} {I : Type*} [Fintype I] {U : Set (Fin m �
         (∃ j∈p.support, complexParameterEval x (p.coeff j)≠0) →
         MvPolynomial.eval₂ (complexParameterEval x) (fun i => energyPhase (w i x) t) p≠0 := by
     let a (j : ↥p.support) (x : Fin m → ℝ) := complexParameterEval x (p.coeff j.val)
-    let λ' (j : ↥p.support) (x : Fin m → ℝ) := -Complex.I*(monomialFrequency (fun i => w i x) j.val:ℂ)
+    let rate (j : ↥p.support) (x : Fin m → ℝ) := -Complex.I*(monomialFrequency (fun i => w i x) j.val:ℂ)
     have hac (j : ↥p.support) : AnalyticOnNhd ℝ (a j) U := fun x _ =>
       (Complex.ofRealCLM.analyticAt _).comp (analytic_parameterEval _ x)
-    have hwa (j : ↥p.support) : AnalyticOnNhd ℝ (λ' j) U := by
+    have hwa (j : ↥p.support) : AnalyticOnNhd ℝ (rate j) U := by
       intro x hx
       apply analyticAt_const.mul
       apply (Complex.ofRealCLM.analyticAt _).comp
       exact Finset.analyticAt_fun_sum _ fun i _ => analyticAt_const.mul (ha i x hx)
     have alg (q : Fin m → ℚ) (hq : (fun i => (q i:ℝ))∈U) (j : ↥p.support) :
-        IsAlgebraic ℚ (a j (fun i => (q i:ℝ))) ∧ IsAlgebraic ℚ (λ' j (fun i => (q i:ℝ))) := by
+        IsAlgebraic ℚ (a j (fun i => (q i:ℝ))) ∧ IsAlgebraic ℚ (rate j (fun i => (q i:ℝ))) := by
       let K := algebraicClosure ℚ ℂ
       constructor
       · change IsAlgebraic ℚ (((parameterEval (fun i => (q i:ℝ)) (p.coeff j.val)):ℝ):ℂ)
@@ -66,9 +66,9 @@ theorem ae_phase_polynomials {m : ℕ} {I : Type*} [Fintype I] {U : Set (Fin m �
         apply K.mul_mem (K.neg_mem (mem_algebraicClosure_iff.mpr GaloisForLFunctions.RHTower.isAlgebraic_I))
         simp only [monomialFrequency,Complex.ofReal_sum,Complex.ofReal_mul,Complex.ofReal_natCast]
         exact K.sum_mem fun i _ => K.mul_mem (K.natCast_mem _) (mem_algebraicClosure_iff.mpr (halg q hq i))
-    filter_upwards [ae_exponential_sum_ne_zero hU a λ' hac hwa alg] with x hx hu hi t ht htalg hcoef
+    filter_upwards [ae_exponential_sum_ne_zero hU a rate hac hwa alg] with x hx hu hi t ht htalg hcoef
     obtain ⟨j,hj,hne⟩ := hcoef
-    have inj : Function.Injective (fun j => λ' j x) := by
+    have inj : Function.Injective (fun j => rate j x) := by
       intro v u h
       apply Subtype.ext
       exact injective_monomialFrequency hi (Complex.ofReal_injective

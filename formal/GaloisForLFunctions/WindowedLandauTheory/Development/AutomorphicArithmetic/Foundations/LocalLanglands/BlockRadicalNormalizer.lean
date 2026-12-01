@@ -37,7 +37,7 @@ theorem conj_mem_blockUnipotentRadical_of_blockTriangular
   rw [h]
   exact (blockTriangular_mul_isStrictBlockUpper hg hu).mul_blockTriangular hgi
 
-theorem apply_mem_coinvariantKer_of_conjugation {G V : Type} [Group G]
+theorem apply_mem_coinvariantKer_of_conjugation {G V : Type*} [Group G]
     [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ G V) {H H' : Subgroup G}
     {g : G} (hg : ∀ u ∈ H, g * u * g⁻¹ ∈ H') {v : V}
     (hv : v ∈ Coinvariants.ker (ρ.comp H.subtype)) :
@@ -59,7 +59,7 @@ theorem apply_mem_coinvariantKer_of_conjugation {G V : Type} [Group G]
   | smul c x _ hx => rw [map_smul]; exact Submodule.smul_mem _ c hx
 
 theorem blockTriangular_apply_mem_blockCoinvariantKer
-    {V : Type} [AddCommGroup V] [Module ℂ V]
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
     (ρ : Representation ℂ (GL (Fin n) k) V)
     {g : GL (Fin n) k} (hg : g.val.BlockTriangular b) {v : V}
     (hv : v ∈ Coinvariants.ker (ρ.comp (blockUnipotentRadical k b).subtype)) :

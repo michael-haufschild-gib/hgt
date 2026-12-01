@@ -1,4 +1,5 @@
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
+import Mathlib.FieldTheory.IntermediateField.Basic
 import Mathlib.Analysis.Complex.Basic
 
 /-! # Rational phase functions without poles on the physical time orbit -/

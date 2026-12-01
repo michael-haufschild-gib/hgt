@@ -32,23 +32,25 @@ theorem projection_simple_root_null {m : ℕ} {W : Set ((Fin m → ℝ) × ℝ)}
   have chart (p : ↥Z) : ∃ O, IsOpen O ∧ p.val∈O ∧ volume (Prod.fst '' (O∩Z))=0 := by
     rcases p with ⟨⟨x,t⟩,hw,hz,hder,hzero⟩
     obtain ⟨f,hf,hx,hgraph⟩ := root_graph (hF _ hw) hz hder
-    obtain ⟨A,hA,B,hB,hbox⟩ := mem_nhds_prod_iff.mp ((hW.mem_nhds hw).and hgraph)
-    obtain ⟨V,hVB,hoV,htV⟩ := mem_nhds_iff.mp hB
+    have hnear : ∀ᶠ q in 𝓝 (x,t), q∈W ∧ (F q=0 ↔ f q.1=q.2) :=
+      Filter.Eventually.and (hW.mem_nhds hw) hgraph
+    obtain ⟨A,hA,B,hB,hbox⟩ := mem_nhds_prod_iff.mp hnear
+    obtain ⟨V,hVB,hoV,htV⟩ := _root_.mem_nhds_iff.mp hB
     have hV : ∀ᶠ y in 𝓝 x, f y∈V := hf.continuousAt.eventually (hoV.mem_nhds (hx.symm ▸ htV))
-    obtain ⟨U,hU,hoU,hxU⟩ := mem_nhds_iff.mp (hA.and (hV.and hf.eventually_analyticAt))
+    obtain ⟨U,hU,hoU,hxU⟩ := _root_.mem_nhds_iff.mp (inter_mem hA (hV.and hf.eventually_analyticAt))
     have row {y} (hy : y∈U) : (y,f y)∈W ∧ F (y,f y)=0 := by
       obtain ⟨hmem,heq⟩ := hbox (show (y,f y)∈A ×ˢ B from ⟨(hU hy).1,hVB (hU hy).2.1⟩)
       exact ⟨hmem,heq.mpr rfl⟩
     let g (y : Fin m → ℝ) := G (y,f y)
     have hg : AnalyticOnNhd ℝ g U := fun y hy => (hG _ (row hy).1).comp
-      (analyticAt_id.prod (hU hy).2.2)
+      (f:=fun y => (y,f y)) (analyticAt_id.prod (hU hy).2.2)
     have hn : volume {y∈U | g y=0}=0 := by
       apply AlgebraicCurves.analytic_zero_null hoU hg
       intro y hy r hr hsub
       obtain ⟨v,hd,hv⟩ := hD.exists_mem_open isOpen_ball (nonempty_ball.mpr hr)
       exact ⟨v,hv,hsep v hd _ (row (hsub hv)).1 (row (hsub hv)).2⟩
     refine ⟨U ×ˢ V,hoU.prod hoV,⟨hxU,htV⟩,measure_mono_null ?_ hn⟩
-    rintro _ ⟨⟨y,v⟩,⟨huy,hvv⟩,hp,rfl⟩
+    rintro _ ⟨⟨y,v⟩,⟨⟨huy,hvv⟩,hp⟩,rfl⟩
     have he := (hbox (show (y,v)∈A ×ˢ B from ⟨(hU huy).1,hVB hvv⟩)).2.mp hp.2.1
     exact ⟨huy,by simpa only [g,he] using hp.2.2.2⟩
   choose O ho hm hn using chart

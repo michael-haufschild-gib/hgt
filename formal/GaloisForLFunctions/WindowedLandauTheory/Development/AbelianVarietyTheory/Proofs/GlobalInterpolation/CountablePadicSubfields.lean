@@ -11,7 +11,7 @@ open Polynomial IntermediateField
 
 namespace GlobalTheory.CompactRepField
 
-private theorem denseRange_of_isAlgClosed_padicAlgCl (l : ℕ) [Fact l.Prime] (Ω : Type) [Field Ω]
+theorem denseRange_of_isAlgClosed_padicAlgCl (l : ℕ) [Fact l.Prime] (Ω : Type) [Field Ω]
     [IsAlgClosed Ω] (j : Ω →+* PadicAlgCl l) : DenseRange j := by
   rw [Metric.denseRange_iff]
   intro a δ δpos

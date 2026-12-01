@@ -42,19 +42,24 @@ private theorem infiniteUnitsFromFibres_apply
   subst v
   rfl
 
-theorem mem_range_ideleNorm_of_localIntegralPreimages (x : IdeleGroup K)
+/-- Assemble local norm preimages with integral components away from a finite set. -/
+theorem exists_ideleNorm_preimage_integralOutside (x : IdeleGroup K)
+    {T : Set (HeightOneSpectrum (𝓞 L))} (hT : T.Finite)
     (hf : ∀ v : HeightOneSpectrum (𝓞 K),
       ∃ y : ∀ w : finitePlacesAbove L v, (w.val.adicCompletion L)ˣ,
-        (∀ w, y w ∈ (Submonoid.ofClass (w.val.adicCompletionIntegers L)).units) ∧
+        (∀ w, w.val ∉ T → y w ∈ (Submonoid.ofClass (w.val.adicCompletionIntegers L)).units) ∧
           finiteLocalNorm L v y = finiteProj v x)
     (hi : ∀ v : InfinitePlace K, infiniteProj v x ∈ (infiniteLocalNorm L v).range) :
-    x ∈ (ideleNorm (K := K) (L := L)).range := by
+    ∃ y : IdeleGroup L, ideleNorm y = x ∧
+      ∀ w ∉ T, finiteProj w y ∈ (Submonoid.ofClass (w.adicCompletionIntegers L)).units := by
   choose yf hf hf' using hf
   choose yi hi using hi
-  let y := ofLocalUnits ⟨finiteUnitsFromFibres yf, Filter.Eventually.of_forall fun w =>
-    hf (w.under (𝓞 K)) ⟨w, (mem_finitePlacesAbove L _ w).mpr ⟨rfl⟩⟩⟩
+  have hf₀ (w : HeightOneSpectrum (𝓞 L)) (hw : w ∉ T) :
+      finiteUnitsFromFibres yf w ∈ (Submonoid.ofClass (w.adicCompletionIntegers L)).units :=
+    hf (w.under (𝓞 K)) ⟨w, (mem_finitePlacesAbove L _ w).mpr ⟨rfl⟩⟩ hw
+  let y := ofLocalUnits ⟨finiteUnitsFromFibres yf, hT.eventually_cofinite_notMem.mono hf₀⟩
     (infiniteUnitsFromFibres yi)
-  refine ⟨y, ext_of_localUnits (fun v => ?_) (fun w => ?_)⟩
+  refine ⟨y, ext_of_localUnits (fun v => ?_) (fun w => ?_), fun w hw => ?_⟩
   · rw [finiteProj_ideleNorm, ← hf' v]
     apply congrArg (finiteLocalNorm L v)
     funext w
@@ -63,6 +68,21 @@ theorem mem_range_ideleNorm_of_localIntegralPreimages (x : IdeleGroup K)
     apply congrArg (infiniteLocalNorm L w)
     funext v
     exact (infiniteProj_ofLocalUnits _ _ _).trans (infiniteUnitsFromFibres_apply yi w v.val v.2)
+  · rw [show finiteProj w y = finiteUnitsFromFibres yf w from finiteProj_ofLocalUnits _ _ _]
+    exact hf₀ w hw
+
+theorem mem_range_ideleNorm_of_localIntegralPreimages (x : IdeleGroup K)
+    (hf : ∀ v : HeightOneSpectrum (𝓞 K),
+      ∃ y : ∀ w : finitePlacesAbove L v, (w.val.adicCompletion L)ˣ,
+        (∀ w, y w ∈ (Submonoid.ofClass (w.val.adicCompletionIntegers L)).units) ∧
+          finiteLocalNorm L v y = finiteProj v x)
+    (hi : ∀ v : InfinitePlace K, infiniteProj v x ∈ (infiniteLocalNorm L v).range) :
+    x ∈ (ideleNorm (K := K) (L := L)).range := by
+  obtain ⟨y, hy, -⟩ := exists_ideleNorm_preimage_integralOutside x Set.finite_empty
+    (fun v => by
+      obtain ⟨t, ht, hN⟩ := hf v
+      exact ⟨t, fun w _ => ht w, hN⟩) hi
+  exact ⟨y, hy⟩
 
 end GlobalTheory.Reciprocity
 

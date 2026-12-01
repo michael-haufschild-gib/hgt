@@ -21,8 +21,8 @@ private theorem alg_sum {J : Type*} [Fintype J] (g : J→ℂ→ℂ)
   rw [←sum_germs (fun i z => c i*g i z) h hs]
   apply K.sum_mem
   intro i _
-  rw [←ofMero_mul,←algebraMap_complex_meroGerm]
-  exact K.mul_mem (K.algebraMap_mem _) (mem_algebraicClosure_iff.mpr (ha i))
+  exact K.mul_mem (K.algebraMap_mem (c i))
+    (show ofMero (g i) (hg i).meromorphicAt∈K from mem_algebraicClosure_iff.mpr (ha i))
 
 /-- No polynomial in the phases with polynomial field coefficients can
 vanish on a real field interval when every nonzero integer action is

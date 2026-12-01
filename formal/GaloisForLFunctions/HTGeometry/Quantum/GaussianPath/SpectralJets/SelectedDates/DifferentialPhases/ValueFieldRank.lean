@@ -46,7 +46,8 @@ theorem value_field_rank {n : ℕ} (K : IntermediateField k L) (x y : Fin n → 
     simp only [Fin.cons_succ] at hc
     have hh := congrArg Z hc
     simp only [map_add,map_sum,map_smul,hz,smul_zero,Finset.sum_const_zero,add_zero,map_zero] at hh
-    have hc0 := (smul_eq_zero.mp hh).resolve_right hu
+    rw [←IsScalarTower.algebraMap_smul (A:=L) (M:=L), smul_eq_mul] at hh
+    have hc0 : c 0 = 0 := (map_eq_zero (algebraMap K L)).mp ((mul_eq_zero.mp hh).resolve_right hu)
     rw [hc0,zero_smul,zero_add] at hc
     exact Fin.cases hc0 ((Fintype.linearIndependent_iff.mp hk) (fun i => c i.succ) hc)
   rw [←rank_kaehlerDifferential_eq_trdeg]

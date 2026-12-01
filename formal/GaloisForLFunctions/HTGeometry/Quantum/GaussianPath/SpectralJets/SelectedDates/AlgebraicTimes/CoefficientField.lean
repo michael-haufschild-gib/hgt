@@ -34,7 +34,10 @@ private theorem clear_phase_denominators {m : ℕ} {I : Type*} (x : Fin m → �
     have hcval : (c:ℂ)=φ a/φ b := by simpa only [φ,eval_complex_parameters,AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using hc'
     have hb : φ b≠0 := by
       intro h
-      exact hc (Subtype.ext (hcval.trans (by rw [h,div_zero])))
+      apply hc
+      apply Subtype.ext
+      change (c:ℂ)=0
+      rw [hcval,h,div_zero]
     refine ⟨b,hb,C a,?_⟩
     rw [map_C,map_C,←map_mul]
     exact congrArg C (((eq_div_iff hb).mp hcval).symm.trans (mul_comm ..))

@@ -2,6 +2,7 @@ import Mathlib.Analysis.Complex.Basic
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.RepresentationTheory.Coinvariants
 import Mathlib.Tactic.NoncommRing
+import Mathlib.Topology.Algebra.Group.Matrix
 
 /-! The unipotent radical in block coordinates consists of invertible
 matrices whose difference from the identity has strictly upper

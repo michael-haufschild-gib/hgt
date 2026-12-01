@@ -21,8 +21,7 @@ private theorem in_fiber (K : Kernel) (C : ℕ+ → ℂ) (n : ℕ+) (i : n.val.d
       ((‖K (divisorsAntidiagonalFactors n i).1 (divisorsAntidiagonalFactors n i).2‖^2 : ℝ):ℂ) * C n := by
   let x := divisorsAntidiagonalFactors n i
   have prod : x.1*x.2=n := PNat.coe_injective (divisorsAntidiagonalFactors_eq i)
-  change _ * C (x.1*x.2) = _
-  rw [prod]
+  exact congrArg (fun l => ((‖K x.1 x.2‖^2 : ℝ):ℂ) * C l) prod
 
 private theorem fiber_norm (K : Kernel) (C : ℕ+ → ℂ) (n : ℕ+) :
     (∑' i : n.val.divisorsAntidiagonal, ‖splitTerm K C (histories ⟨n,i⟩)‖) = mass K n * ‖C n‖ := by
@@ -45,7 +44,8 @@ theorem sum_histories (K : Kernel) (C : ℕ+ → ℂ) (h : Summable (fun n => ma
     refine ⟨fun _ => (hasSum_fintype _).summable,?_⟩
     simpa only [fiber_norm] using h
   have sm : Summable (splitTerm K C) := Summable.of_norm (histories.summable_iff.mp absSum)
-  rw [← sm.tsum_prod, ← histories.tsum_eq (splitTerm K C), (histories.summable_iff.mpr sm).tsum_sigma]
+  have grouped : Summable (fun i => splitTerm K C (histories i)) := Summable.of_norm absSum
+  rw [← sm.tsum_prod, ← histories.tsum_eq (splitTerm K C), grouped.tsum_sigma]
   exact tsum_congr (fiber_sum K C)
 
 #print axioms sum_histories

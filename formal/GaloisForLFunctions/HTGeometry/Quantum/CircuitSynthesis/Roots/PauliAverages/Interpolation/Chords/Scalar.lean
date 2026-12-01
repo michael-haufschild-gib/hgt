@@ -17,7 +17,7 @@ private theorem sine_cubic (x : ℝ) : |sin x-x| ≤ |x|^3/6 := by
   have he : sin x-x=x*(sinc x-1) := by rw [sinc_of_ne_zero h]; field_simp
   rw [he,abs_mul]
   calc
-    _ ≤ |x|*(x^2/6) := mul_le_mul_of_nonneg_left (abs_real_sinc_sub_one_le_sq_div_six x) (abs_nonneg _)
+    _ ≤ |x| * (x^2/6) := mul_le_mul_of_nonneg_left (abs_real_sinc_sub_one_le_sq_div_six x) (abs_nonneg _)
     _ = _ := by rw [pow_succ |x| 2,sq_abs]; ring
 
 /-- Linear imaginary terms cancel, leaving a cubic error; the real
@@ -26,17 +26,16 @@ theorem chord_components {u : ℝ} (hu : 0 ≤ u) (hu' : u ≤ 1) (x : ℝ) :
     0 ≤ 1-(chord u x).re ∧ 1-(chord u x).re ≤ x^2/8 ∧ |(chord u x).im| ≤ |x|^3/48 := by
   let v := 1-u
   have hv : 0 ≤ v := sub_nonneg.mpr hu'
-  have huv : u+v=1 := by dsimp [v]; ring
   have hq : u*v ≤ 1/4 := by dsimp [v]; nlinarith only [sq_nonneg (u-1/2)]
   have h₂ : u*v*(u^2+v^2) ≤ 1/8 := by
     have hid : u*v*(u^2+v^2)=u*v-2*(u*v)^2 := by dsimp [v]; ring
     rw [hid]
     nlinarith only [sq_nonneg (u*v-1/4)]
   have hr : 1-(chord u x).re=v*(1-cos (-u*x))+u*(1-cos (v*x)) := by
-    simp [chord,phaseValue,Complex.exp_mul_I,v,Complex.add_re,Complex.mul_re_ofReal]
+    simp only [chord,phaseValue,v,Complex.add_re,Complex.re_ofReal_mul,Complex.exp_ofReal_mul_I_re]
     ring
   have hi : (chord u x).im=v*(sin (-u*x)-(-u*x))+u*(sin (v*x)-v*x) := by
-    simp [chord,phaseValue,Complex.exp_mul_I,v,Complex.add_im,Complex.mul_im_ofReal]
+    simp only [chord,phaseValue,v,Complex.add_im,Complex.im_ofReal_mul,Complex.exp_ofReal_mul_I_im]
     ring
   rw [hr,hi]
   refine ⟨add_nonneg (mul_nonneg hv (sub_nonneg.mpr (cos_le_one _)))

@@ -3,38 +3,16 @@ import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PhaseBoundary.Finit
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PhaseBoundary.FiniteCertificates.FiniteTransitions
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PhaseBoundary.FiniteCertificates.PhysicalContacts
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SelectedDates.AlgebraicTimes.PauliFields.FrozenEntries
 
 /-! # Arithmetic of genuine circuit-distance transitions on the frozen chain -/
 
 open Matrix Filter Set MeasureTheory Topology
 open scoped Matrix.Norms.L2Operator
 namespace GaloisForLFunctions.HTGeometry.SpectralJets.SelectedDates.AlgebraicTimes
-open PhaseBoundary.FiniteCertificates PhaseBoundary.FiniteCertificates.SpectralCoordinates
+open PhaseBoundary PhaseBoundary.FiniteCertificates PhaseBoundary.FiniteCertificates.SpectralCoordinates
 open PrecisionReturns
 noncomputable section
-
-private theorem physical_field (k : ℕ) (ω : PathPauliDisorder) :
-    let N := k+3
-    let u := pathPauliDisorderShell ω (k+1)
-    let H : selfAdjoint (Square (Bits N)) := ⟨pathHamiltonian u,isSelfAdjoint_pathHamiltonian u⟩
-    let F := complexParameterField (fun j => u (pathCoeffEquiv (k+1) j))
-    let K := algebraicClosure F ℂ
-    Complex.I∈K ∧ EntriesIn K H.val ∧ ∀ j, (H.2.isHermitian.eigenvalues j:ℂ)∈K := by
-  intro N u H F K
-  have hi : Complex.I∈K := mem_algebraicClosure_iff.mpr (GaloisForLFunctions.RHTower.isAlgebraic_I.tower_top F)
-  have hx (a) : ((u (pathCoeffEquiv (k+1) a):ℝ):ℂ)∈K := K.algebraMap_mem
-    ⟨_,IntermediateField.subset_adjoin ℚ _ (Set.mem_range_self a)⟩
-  have hM : EntriesIn K H.val := by
-    intro i j
-    let e := qubitConfigFin N
-    have h := congrFun (congrFun (reindex_pathHamiltonian u) (e i)) (e j)
-    have he : H.val i j=spectralEnsembleMatrix (chainPauliFin N) (fun a => u (pathCoeffEquiv (k+1) a)) (e i) (e j) := by
-      simpa only [Matrix.reindex_apply,Matrix.submatrix_apply,e,Equiv.symm_apply_apply] using h
-    rw [he]
-    exact pauli_entries_mem K hi N _ hx _ _
-  refine ⟨hi,hM,fun j => mem_algebraicClosure_iff.mpr ?_⟩
-  exact algebraic_matrix_root H.val (fun i l => mem_algebraicClosure_iff.mp (hM i l))
-    (hermitianEigenvalue_matrixCharpolyRelation _ H.2.isHermitian j)
 
 /-- At a nonzero date algebraic over the frozen couplings, a positive
 level algebraic over those couplings cannot be entered or exited.
@@ -57,7 +35,7 @@ theorem gaussian_algebraic_time_avoids_frontier :
     simp only [Bits,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin]; dsimp only [d]; omega))
   obtain ⟨B,hB,hcover⟩ := orbit_level_tests R.subtype e H s r hε
   obtain ⟨p,hp,hzero⟩ := hcover t hf
-  obtain ⟨hi,hM,hE⟩ := physical_field k ω
+  obtain ⟨hi,hM,hE⟩ := frozen_matrix_entries k ω
   exact contact_dependent R.subtype e H K (fun a => a.property) hi hM hE (hmax k).injective p t hzero
     (hB p hp) (hw k (e.symm 0) t ht hta).algebraicClosure
 
@@ -82,8 +60,8 @@ theorem gaussian_first_contact_dates_transcendental :
     have hn := Nat.two_pow_pos N
     simp only [Bits,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin]; dsimp only [d]; omega))
   let K := algebraicClosure (complexParameterField x) ℂ
-  obtain ⟨hi,hM,hE⟩ := physical_field k ω
-  have hκ (r : ℚ) : ((Rat.castHom ℝ r:ℝ):ℂ)∈K := by simpa using K.ratCast_mem r
+  obtain ⟨hi,hM,hE⟩ := frozen_matrix_entries k ω
+  have hκ (r : ℚ) : ((Rat.castHom ℝ r:ℝ):ℂ)∈K := by simpa using SubfieldClass.ratCast_mem K r
   have tr (v : ℝ) (hv : 0<v) (h : ∃ p : EntryPolynomial N ℚ, entryEval (Rat.castHom ℝ) (relativeOrbit e H v) p=0 ∧
       ∃ u, entryEval (Rat.castHom ℝ) (relativeOrbit e H u) p≠0) : Transcendental (parameterField x) v := by
     obtain ⟨p,hp,hn⟩ := h

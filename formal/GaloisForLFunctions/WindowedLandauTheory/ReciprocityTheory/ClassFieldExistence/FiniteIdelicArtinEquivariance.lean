@@ -38,7 +38,7 @@ private theorem smul_algebraMap_ringOfIntegers_conj (t : Γ) (x : 𝓞 L) :
     t • algebraMap (𝓞 L) (𝓞 M) x = algebraMap (𝓞 L) (𝓞 M) (r t • x) :=
   RingOfIntegers.ext (t.restrictNormal_commutes L (x : L)).symm
 
-private theorem frobeniusElement_smul_eq_relativeAutConj (t : Γ)
+theorem frobeniusElement_smul_eq_relativeAutConj (t : Γ)
     {p : HeightOneSpectrum (𝓞 L)} (hp : IsUnramifiedPrime L M H p)
     (hpt : IsUnramifiedPrime L M H (r t • p)) :
     frobeniusElement L M H (r t • p) =

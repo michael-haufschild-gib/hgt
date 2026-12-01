@@ -1,3 +1,4 @@
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.ExteriorCharacters.Supports.PrincipalWeights.DiagonalTwist
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.ExteriorCharacters.UnitaryCoefficients
 
 /-! # Distinct energy subsets in exterior characters -/
@@ -13,16 +14,6 @@ private abbrev Mat (I : Type*) := Matrix I I ℂ
 of the fixed matrix. Each selected coordinate occurs exactly once. -/
 def subsetCharacter (A : Mat I) (p : I → ℂ) (q : ℕ) : ℂ :=
   ∑ S ∈ univ.powersetCard q, (A.submatrix (Subtype.val : S → I) Subtype.val).det*∏ i ∈ S, p i
-
-private theorem twisted_minor (A : Mat I) (p : I → ℂ) (S : Finset I) :
-    ((A*diagonal p).submatrix (Subtype.val : S → I) Subtype.val).det=
-      (A.submatrix (Subtype.val : S → I) Subtype.val).det*∏ i ∈ S, p i := by
-  have h : (A*diagonal p).submatrix (Subtype.val : S → I) Subtype.val=
-      A.submatrix (Subtype.val : S → I) Subtype.val * diagonal (fun i : S => p i) := by
-    ext i j
-    simp only [submatrix_apply,Matrix.mul_diagonal]
-  rw [h,det_mul,det_diagonal,←prod_attach S p]
-  rfl
 
 /-- The characteristic coefficient is the signed sum at one exterior degree. -/
 theorem charpoly_diagonal_twist (A : Mat I) (p : I → ℂ) (q : ℕ) (hq : q≤Fintype.card I) :

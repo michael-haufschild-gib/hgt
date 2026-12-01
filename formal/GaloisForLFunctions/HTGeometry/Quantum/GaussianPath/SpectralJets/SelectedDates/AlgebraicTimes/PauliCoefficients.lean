@@ -46,7 +46,7 @@ theorem rational_pauli_energy (N : â„•) (q : Fin (Fintype.card (ChainLabel N)) â
   apply pauli_entries_mem K (mem_algebraicClosure_iff.mpr GaloisForLFunctions.RHTower.isAlgebraic_I)
   intro a
   rw [Complex.ofReal_ratCast]
-  exact K.ratCast_mem _
+  exact SubfieldClass.ratCast_mem K _
 
 #print axioms rational_pauli_energy
 end

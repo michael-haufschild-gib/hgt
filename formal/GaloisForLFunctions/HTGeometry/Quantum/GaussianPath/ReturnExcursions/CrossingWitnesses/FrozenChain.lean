@@ -7,7 +7,7 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.Exte
 /-! # A signed energy reading separating the original crossing from every fit -/
 
 open Matrix Finset Filter MeasureTheory Complex
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix.Norms.L2Operator ComplexConjugate
 namespace GaloisForLFunctions.HTGeometry.ReturnExcursions.CrossingWitnesses
 open AngularWindings.PhysicalTubes PrecisionReturns PhaseBoundary.FiniteCertificates.BudgetComparisons
 noncomputable section
@@ -15,6 +15,14 @@ private abbrev Mat (I : Type*) := Matrix I I ℂ
 
 def energyReading {I : Type*} [Fintype I] (E : I → ℝ) (b : I → ℂ) (t : ℝ) :=
   ∑ i, Complex.exp (-(Complex.I*((t:ℂ)*(E i:ℂ))))*b i
+
+private theorem crossing_separation {K P : ℕ} (H : selfAdjoint (Mat (Fin K → Bool)))
+    {t : ℝ} (hh : orbitCircuitDistance H P t=9/80) (C : TwoQubitCircuit K)
+    (hc : C.gateCount≤P) (z : ℂ) (hz : ‖z‖=1) :
+    9/80≤‖unitaryEvolution H.val t-z • C.eval.val‖ := by
+  rw [←hh]
+  apply (hasProjectiveCircuitApproximation_iff_infDist (unitaryEvolution H.val t) P _).mp
+  exact ⟨z,hz,C,hc,le_rfl⟩
 
 /-- Each cheap circuit has a contractive linear witness which vanishes
 on all its scalar multiples. Its energy reading starts high at the
@@ -39,9 +47,8 @@ theorem gaussian_crossing_witness :
   have hσ : orbitCircuitDistance H P σ=9/80 := ((hk 0 (Nat.zero_le _)).1 0).2.1
   let U : unitary (Mat (Fin K → Bool)) :=
     ⟨unitaryEvolution H.val σ,unitaryEvolution_mem_unitary H.2 _⟩
-  have hf (z : ℂ) (hz : ‖z‖=1) : 9/80≤‖U.val-z • C.eval.val‖ := by
-    rw [←hσ]
-    exact (hasProjectiveCircuitApproximation_iff_infDist ..).mp ⟨z,hz,C,hC,le_rfl⟩
+  have hf (z : ℂ) (hz : ‖z‖=1) : 9/80≤‖U.val-z • C.eval.val‖ :=
+    crossing_separation H hσ C hC z hz
   let d := Real.sqrt ((9/80:ℝ)^2-(9/80:ℝ)^4/4)
   have hd (c : ℂ) : d≤‖U.val-c • C.eval.val‖ :=
     (Real.sqrt_le_iff.mpr ⟨norm_nonneg _,scalar_line_gap U C.eval (by norm_num) hf c⟩)
@@ -83,9 +90,8 @@ theorem gaussian_zero_at_crossing :
   let U : unitary (Mat (Fin K → Bool)) :=
     ⟨unitaryEvolution H.val σ,unitaryEvolution_mem_unitary H.2 _⟩
   have hf (z : ℂ) (hz : ‖z‖=1) : 9/80≤‖C.eval.val-z • U.val‖ := by
-    rw [reverse_phase _ _ z hz,←hσ]
-    exact (hasProjectiveCircuitApproximation_iff_infDist ..).mp
-      ⟨conj z,(Complex.norm_conj z).trans hz,C,hC,le_rfl⟩
+    rw [reverse_phase _ _ z hz]
+    exact crossing_separation H hσ C hC (conj z) ((Complex.norm_conj z).trans hz)
   let d := Real.sqrt ((9/80:ℝ)^2-(9/80:ℝ)^4/4)
   have hd (c : ℂ) : d≤‖C.eval.val-c • U.val‖ :=
     Real.sqrt_le_iff.mpr ⟨norm_nonneg _,scalar_line_gap C.eval U (by norm_num) hf c⟩

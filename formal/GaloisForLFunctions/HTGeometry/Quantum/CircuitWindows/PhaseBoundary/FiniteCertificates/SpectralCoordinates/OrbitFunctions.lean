@@ -46,18 +46,20 @@ theorem contact_dependent {R : Type*} [CommRing R] (κ : R →+* ℝ) {N d : ℕ
     change conj (V.val i k*conj (V.val j k))=V.val j k*conj (V.val i k)
     rw [map_mul,Complex.conj_conj,mul_comm]
   have hnorm (k) (t : ℝ) : ‖q k t‖=1 := by
-    simp [q,anchorPhase,norm_div,Complex.norm_exp]
+    simp [q,anchorPhase,Complex.norm_exp]
   have hq (k : Bits N) : q k∈S ∧ (fun t => conj (q k t))∈S := by
     by_cases hk : k=b
     · subst k
       have h1 : q b=1 := funext fun t => div_self (Complex.exp_ne_zero _)
       rw [h1]
-      simpa only [Pi.one_apply,map_one] using And.intro S.one_mem S.one_mem
+      constructor
+      · exact S.one_mem
+      · simpa only [Pi.one_apply,map_one] using constant_mem_phaseFunctionRing K z ⟨1,K.one_mem⟩
     · refine ⟨coordinate_mem_phaseFunctionRing K z ⟨k,hk⟩,?_⟩
       simp_rw [←Complex.inv_eq_conj (hnorm k _)]
       exact invCoordinate_mem_phaseFunctionRing K z ⟨k,hk⟩ fun t => norm_ne_zero_iff.mp (by rw [hnorm]; exact one_ne_zero)
   have he (i j : Bits N) (t : ℝ) : relativeOrbit e H t i j=∑ k, c i j k*q k t := by
-    change ((V.val*diagonal _)*(V⁻¹).val) i j=_
+    unfold relativeOrbit projectiveSpectralMatrix
     rw [Matrix.mul_apply]
     apply Finset.sum_congr rfl
     intro k _
@@ -67,11 +69,17 @@ theorem contact_dependent {R : Type*} [CommRing R] (κ : R →+* ℝ) {N d : ℕ
   have hu (i j) : (fun t => relativeOrbit e H t i j)∈S ∧ (fun t => conj (relativeOrbit e H t i j))∈S := by
     constructor
     · simp_rw [he]
-      change (∑ k, (fun _ : ℝ => c i j k) * q k)∈S
-      exact S.sum_mem fun k _ => S.mul_mem (constant_mem_phaseFunctionRing K z ⟨_,hm i j k⟩) (hq k).1
+      have hsum : (∑ k, (fun _ : ℝ => c i j k) * q k)∈S :=
+        S.sum_mem fun k _ => S.mul_mem (constant_mem_phaseFunctionRing K z ⟨_,hm i j k⟩) (hq k).1
+      convert hsum using 1
+      funext t
+      simp only [Finset.sum_apply,Pi.mul_apply]
     · simp_rw [he,map_sum,map_mul,hc]
-      change (∑ k, (fun _ : ℝ => c j i k)*(fun t => conj (q k t)))∈S
-      exact S.sum_mem fun k _ => S.mul_mem (constant_mem_phaseFunctionRing K z ⟨_,hm j i k⟩) (hq k).2
+      have hsum : (∑ k, (fun _ : ℝ => c j i k)*(fun t => conj (q k t)))∈S :=
+        S.sum_mem fun k _ => S.mul_mem (constant_mem_phaseFunctionRing K z ⟨_,hm j i k⟩) (hq k).2
+      convert hsum using 1
+      funext t
+      simp only [Finset.sum_apply,Pi.mul_apply]
   have h := (eval_zero_iff K z (polynomial_mem K z κ hκ (relativeOrbit e H) hI hu p) hfree).mp (by exact_mod_cast hz)
   obtain ⟨u,hu⟩ := hn
   exact hu (by exact_mod_cast h u)

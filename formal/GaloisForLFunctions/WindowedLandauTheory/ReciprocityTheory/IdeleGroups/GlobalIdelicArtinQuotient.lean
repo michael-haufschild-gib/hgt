@@ -17,7 +17,7 @@ local notation "M" => maximalAbelianExtension K Ω
 local notation "C" => CompactIdeleClassQuotient K
 
 omit [NumberField K] in
-private theorem restrictAbPi_eq_of_le {L L' : 𝒜} (h : (L : IntermediateField K Ω) ≤ L')
+theorem restrictAbPi_eq_of_le {L L' : 𝒜} (h : (L : IntermediateField K Ω) ≤ L')
     {g g' : M ≃ₐ[K] M} (hg : restrictAbPi K Ω g L' = restrictAbPi K Ω g' L') :
     restrictAbPi K Ω g L = restrictAbPi K Ω g' L := by
   letI := L.2.2

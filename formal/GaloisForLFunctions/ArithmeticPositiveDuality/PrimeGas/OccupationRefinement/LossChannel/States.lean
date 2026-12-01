@@ -14,7 +14,7 @@ private theorem finite_terms (s : ℂ) (t : ℝ) (R : FiniteMatrix) (c d : ℕ+)
   let pair (a : ℕ+) := (a*c,a*d)
   have inj : Function.Injective pair := fun a b h =>
     mul_right_cancel (show a*c=b*c from congrArg Prod.fst h)
-  have relevant := R.finite_support.preimage inj.injOn
+  have relevant := R.hasFiniteSupport.preimage inj.injOn
   apply summable_of_ne_finset_zero (s := relevant.toFinset)
   intro a ha
   have absent : R (pair a) = 0 := by
@@ -66,7 +66,7 @@ theorem wave_time_law (s : Conserving) (t r : Duration) (f g : Gas) :
     evolve s.val r.val (evolve s.val t.val (rankOne f g)) = evolve s.val (t.val+r.val) (rankOne f g) := by
   funext c d
   exact time_law s.val t.property r.property s.property _ c d
-    (reduced_sum s ⟨t.val+r.val,add_pos t.property r.property⟩ f g c d).summable.norm
+    (reduced_sum s ⟨t.val+r.val,show 0<t.val+r.val from add_pos t.property r.property⟩ f g c d).summable.norm
 
 #print axioms finite_time_iff
 #print axioms partial_trace

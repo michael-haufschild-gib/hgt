@@ -15,6 +15,8 @@ theorem ae_algebraic_time_transfer {m : ℕ} {W : Set ((Fin m → ℝ) × ℝ)}
       IsAlgebraic ℚ t → G (fun i => (x i:ℝ),t)≠0) :
     ∀ᵐ x ∂(volume : Measure (Fin m → ℝ)), ∀ t, (x,t)∈W → IsAlgebraic (parameterField x) t → G (x,t)≠0 := by
   letI : Countable (Parameters m) := AddMonoidAlgebra.coeff_injective.countable
+  letI : Countable (Parameters m)[X] :=
+    (AddMonoidAlgebra.coeff_injective.comp (Polynomial.toFinsuppIso (Parameters m)).injective).countable
   let δ (q : (Parameters m)[X]) (u : (Fin m → ℝ) × ℝ) := timeValue q.derivative u
   let U (q : (Parameters m)[X]) := W ∩ {u | δ q u≠0}
   let B (q : (Parameters m)[X]) := {p∈U q | timeValue q p=0 ∧
@@ -28,7 +30,7 @@ theorem ae_algebraic_time_transfer {m : ℕ} {W : Set ((Fin m → ℝ) × ℝ)}
     exact hsep x t hu.1 (rational_specialization x t q h hu.2)
   filter_upwards [ae_all_iff.mpr fun q => measure_eq_zero_iff_ae_notMem.mp (hz q)] with x hx t hw ht hzero
   obtain ⟨q,hq,hd⟩ := exists_simple_time_equation x ht
-  exact hx q ⟨(x,t),⟨hw,hd⟩,hq,(timeValue_vertical q x t).trans_ne hd,hzero,rfl⟩
+  exact hx q ⟨(x,t),⟨⟨hw,hd⟩,hq,(timeValue_vertical q x t).trans_ne hd,hzero⟩,rfl⟩
 
 #print axioms ae_algebraic_time_transfer
 end

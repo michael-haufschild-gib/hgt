@@ -26,16 +26,20 @@ theorem analytic_parameterEval {m : ℕ} (p : Parameters m) (x : Fin m → ℝ) 
   | C r => simp only [parameterEval,MvPolynomial.eval₂Hom_C]; exact analyticAt_const
   | add p q hp hq => simpa only [map_add,Pi.add_def] using hp.add hq
   | mul_X p i hp =>
-    have hi : AnalyticAt ℝ (fun y : Fin m → ℝ => y i) x := (ContinuousLinearMap.proj i).analyticAt x
+    have hi : AnalyticAt ℝ (fun y : Fin m → ℝ => y i) x := (ContinuousLinearMap.proj (R:=ℝ) i).analyticAt x
     simpa only [map_mul,parameterEval,MvPolynomial.eval₂Hom_X',Pi.mul_def] using hp.mul hi
 
 theorem analytic_timeValue {m : ℕ} (p : (Parameters m)[X]) (u : (Fin m → ℝ) × ℝ) :
     AnalyticAt ℝ (timeValue p) u := by
   induction p using Polynomial.induction_on' with
-  | add p q hp hq => simpa only [timeValue,eval₂_add,Pi.add_def] using hp.add hq
+  | add p q hp hq =>
+    change AnalyticAt ℝ (fun v => (p+q).eval₂ (parameterEval v.1) v.2) u
+    simp only [eval₂_add]
+    exact hp.add hq
   | monomial n a =>
-    simpa only [timeValue,eval₂_monomial,Pi.mul_def,Pi.pow_def,Function.comp_def] using
-      ((analytic_parameterEval a u.1).comp analyticAt_fst).mul (analyticAt_snd.pow n)
+    change AnalyticAt ℝ (fun v => (monomial n a).eval₂ (parameterEval v.1) v.2) u
+    simp only [eval₂_monomial]
+    exact ((analytic_parameterEval a u.1).comp analyticAt_fst).mul (analyticAt_snd.pow n)
 
 theorem timeValue_vertical {m : ℕ} (p : (Parameters m)[X]) (x : Fin m → ℝ) (t : ℝ) :
     fderiv ℝ (timeValue p) (x,t) (0,1)=timeValue p.derivative (x,t) := by

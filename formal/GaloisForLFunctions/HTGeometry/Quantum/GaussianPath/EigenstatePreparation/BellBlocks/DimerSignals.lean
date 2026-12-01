@@ -48,6 +48,7 @@ theorem commuting_first_signal (H : selfAdjoint (Mat I)) (R A B C : Mat I) (i : 
     rw [hd,mul_add,mul_add,hsq]
     abel
   · have hn := (norm_mul_le B C).trans ((mul_le_mul hnB hnC (norm_nonneg _) zero_le_one).trans_eq (one_mul 1))
+    norm_num
     linarith only [hn]
 
 /-- A Pauli anticommuting with A and commuting with B uses AC/2. -/
@@ -67,6 +68,7 @@ theorem commuting_second_signal (H : selfAdjoint (Mat I)) (R A B C : Mat I) (i :
     have hd : A*C+(B*C+B*C)-(-(A*C)+(B*C+B*C))=A*C+A*C := by abel
     rw [hd,mul_add,hsq,two_nsmul]
   · have hn := (norm_mul_le A C).trans ((mul_le_mul hnA hnC (norm_nonneg _) zero_le_one).trans_eq (one_mul 1))
+    norm_num
     linarith only [hn]
 
 /-- When both stabilizers anticommute with the probe, the inverse of
@@ -94,6 +96,7 @@ theorem anticommuting_signal (H : selfAdjoint (Mat I)) (R A B C : Mat I) (i : I)
     abel
   · have hT : ‖T‖≤3 := (norm_sub_le _ _).trans (by linarith only [norm_add_le B B,hnA,hnB])
     have hn := (norm_mul_le T C).trans ((mul_le_mul hT hnC (norm_nonneg _) (by norm_num)).trans_eq (mul_one _))
+    norm_num
     linarith only [hn]
 
 #print axioms anticommuting_signal

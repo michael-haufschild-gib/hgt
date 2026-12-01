@@ -21,7 +21,7 @@ variable (K Ω : Type) [Field K] [NumberField K] [Field Ω] [Algebra K Ω] [IsAl
   [NumberField L] [IsAlgClosure L Ω]
   (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
 
-private theorem exists_finiteAbelianStage_normalOver
+theorem exists_finiteAbelianStage_normalOver
     (R : IntermediateField L Ω) [FiniteDimensional L R] [IsAbelianGalois L R] :
     ∃ T : IntermediateField L Ω, R ≤ T ∧ FiniteDimensional L T ∧
       IsAbelianGalois L T ∧ IsGalois K (T.restrictScalars K) := by
@@ -41,7 +41,7 @@ private theorem exists_finiteAbelianStage_normalOver
   exact ⟨T, IntermediateField.le_normalClosure (R.restrictScalars K),
     inferInstance, inferInstance, IsGalois.normalClosure K (R.restrictScalars K) Ω⟩
 
-private theorem relativeAutConj_restrictNormalHom
+theorem relativeAutConj_restrictNormalHom
     {P : Type} [Field P] [Algebra K P] [Algebra L P] [Algebra P Ω]
     [IsScalarTower K P Ω] [IsScalarTower L P Ω] [IsScalarTower K L P]
     [Normal K P] [Normal L P]
