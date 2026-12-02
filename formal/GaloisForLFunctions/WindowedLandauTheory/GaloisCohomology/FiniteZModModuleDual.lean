@@ -13,7 +13,7 @@ theorem exists_stdAddChar_eq (n : ℕ) [NeZero n] (z : ℂ) (hz : z ^ n = 1) :
   push_cast
   ring
 
-theorem bijective_dual_addChar (n : ℕ) [NeZero n] (A : Type) [AddCommGroup A]
+theorem bijective_dual_addChar (n : ℕ) [NeZero n] (A : Type*) [AddCommGroup A]
     [Module (ZMod n) A] :
     Function.Bijective fun (φ : Module.Dual (ZMod n) A) ↦
       AddChar.compAddMonoidHom ZMod.stdAddChar (LinearMap.toAddMonoidHom φ) := by
@@ -44,13 +44,13 @@ end GlobalTheory.StandardAdditiveCharacter
 
 namespace GlobalTheory.ZModDual
 
-theorem stdAddChar_comp_bijective (n : ℕ) [NeZero n] (A : Type) [AddCommGroup A]
+theorem stdAddChar_comp_bijective (n : ℕ) [NeZero n] (A : Type*) [AddCommGroup A]
     [Module (ZMod n) A] :
     Function.Bijective fun φ : Module.Dual (ZMod n) A =>
       ((ZMod.stdAddChar (N := n)).compAddMonoidHom φ.toAddMonoidHom : AddChar A ℂ) := by
   exact GlobalTheory.StandardAdditiveCharacter.bijective_dual_addChar n A
 
-theorem card_dual_eq (n : ℕ) [NeZero n] (A : Type) [AddCommGroup A] [Module (ZMod n) A]
+theorem card_dual_eq (n : ℕ) [NeZero n] (A : Type*) [AddCommGroup A] [Module (ZMod n) A]
     [Finite A] : Nat.card (Module.Dual (ZMod n) A) = Nat.card A := by
   classical
   have := Fintype.ofFinite A

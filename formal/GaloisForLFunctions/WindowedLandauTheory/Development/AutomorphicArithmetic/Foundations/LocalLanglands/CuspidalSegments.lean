@@ -1,3 +1,4 @@
+import GaloisForLFunctions.WindowedLandauTheory.Development.AutomorphicArithmetic.Foundations.LocalLanglands.CuspidalSegmentData
 import GaloisForLFunctions.WindowedLandauTheory.Development.AutomorphicArithmetic.Foundations.GaloisRepresentations.LocalWeilDeligne.CuspidalCorrespondence
 import GaloisForLFunctions.WindowedLandauTheory.Development.AutomorphicArithmetic.Foundations.GaloisRepresentations.LocalWeilDeligne.WeilDeligneSumInvariants
 import GaloisForLFunctions.WindowedLandauTheory.Development.AutomorphicArithmetic.Foundations.GaloisRepresentations.LocalWeilDeligne.WeilDeligneSegment
@@ -17,24 +18,9 @@ namespace GlobalTheory.LocLanglands
 variable {F Ω : Type} [Field F] [NumberField F] [Field Ω] [Algebra F Ω] [IsAlgClosure F Ω]
   {A : ValuationSubring Ω} {v : HeightOneSpectrum (𝓞 F)} {h : IsPlaceOver A v}
 
-/-- A nonempty interval of unramified twists of a cuspidal class. -/
-structure Segment (k : Type) [Field k] [TopologicalSpace k] where
-  first : IrrGL k
-  isCusp_first : first.IsCusp
-  len : ℕ
-  len_pos : 0 < len
-
 local notation "Fv" => HeightOneSpectrum.adicCompletion F v
 
 namespace Segment
-
-def term (Δ : Segment Fv) (j : Fin Δ.len) : IrrGL Fv :=
-  Δ.first.unramifiedTwist v (j.val : ℝ)
-
-theorem isCusp_term (Δ : Segment Fv) (j : Fin Δ.len) : (Δ.term j).IsCusp :=
-  Δ.isCusp_first.detTwist _ (isOpen_ker_completionAbsPow v (j.val : ℝ))
-
-def terms (Δ : Segment Fv) : List (IrrGL Fv) := List.ofFn Δ.term
 
 def parameter (r : IrrGL Fv → WD h) (Δ : Segment Fv) : WD h := (r Δ.first).lpSegment Δ.len
 

@@ -20,9 +20,9 @@ private theorem overlap_le {n : ℕ} (u : PathShell n) (t : ℝ) (C : TwoQubitCi
   have h := norm_add_le (probeCovariance u t C) (regTrace W*regTrace U)
   change ‖(regTrace (W*U)-regTrace W*regTrace U)+regTrace W*regTrace U‖ ≤ _ at h
   rw [sub_add_cancel,norm_mul] at h
-  exact h.trans (add_le_add_left ((mul_le_of_le_one_left (norm_nonneg _)
+  exact h.trans (add_le_add le_rfl ((mul_le_of_le_one_left (norm_nonneg _)
     (norm_regTrace_le_one (Unitary.star_mem C.eval.property))).trans_eq
-      (congrArg norm (regTrace_evolution u t))) _)
+      (congrArg norm (regTrace_evolution u t))))
 
 /-- At a limiting scaled time Nt²=x, the empty circuit passes every overlap
 threshold below exp(−6x). Every circuit passing a higher threshold needs a
@@ -42,7 +42,7 @@ theorem gaussian_critical_gate_transition :
   let a := exp (-6*x)
   have ha : 0 < a := exp_pos _
   have hlim : Tendsto (fun n => ‖shellTrace (u n) (t n)‖) atTop (𝓝 a) := by
-    simpa only [Complex.norm_real,Real.norm_eq_abs,abs_of_pos ha] using (hw t x ht).norm
+    simpa only [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (Real.exp_pos _),a,u] using (hw t x ht).norm
   constructor
   · intro κ hκ
     simpa only [regTrace_evolution] using hlim.eventually_const_lt hκ
@@ -66,6 +66,7 @@ theorem gaussian_critical_gate_transition :
     have hN : (0:ℝ) < (n+2:ℕ) := by positivity
     apply (le_div_iff₀ hN).mp
     apply (div_le_iff₀ hKR).mpr
+    change b^4 ≤ K*R^2*((C.gateCount:ℝ)/(n+2:ℕ)) at hh
     simpa only [mul_comm (K*R^2)] using hh
 
 #print axioms gaussian_critical_gate_transition

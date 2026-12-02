@@ -1,4 +1,5 @@
 import GaloisForLFunctions.WindowedLandauTheory.ReciprocityTheory.ClassFieldExistence.FiniteCompletionNormResidueLifts
+import GaloisForLFunctions.WindowedLandauTheory.ReciprocityTheory.ClassFieldExistence.FinitePrimeRamificationIndex
 import GaloisForLFunctions.WindowedLandauTheory.ReciprocityTheory.ClassFieldExistence.LocalProductNormPowers
 import GaloisForLFunctions.WindowedLandauTheory.ReciprocityTheory.ClassFieldExistence.NormUnitRayRefinement
 
@@ -24,26 +25,13 @@ local instance : Fintype G := Fintype.ofFinite _
 
 local notation "D" => Module.finrank K L
 
-private theorem nonempty_finitePlacesAbove (v : HeightOneSpectrum (𝓞 K)) :
+private theorem nonempty_finiteNormPlace (v : HeightOneSpectrum (𝓞 K)) :
     Nonempty (finitePlacesAbove L v) := by
   obtain ⟨P, hP, hPv⟩ := exists_isMaximal_liesOver K L v
   letI : P.LiesOver v.asIdeal := hPv
   let w : HeightOneSpectrum (𝓞 L) :=
     ⟨P, hP.isPrime, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot P⟩
   exact ⟨⟨w, (mem_finitePlacesAbove L v w).mpr hPv⟩⟩
-
-private theorem ramificationIdx_eq_one_of_isUnramifiedPrime
-    (v : HeightOneSpectrum (𝓞 K)) (w : finitePlacesAbove L v)
-    (hv : IsUnramifiedPrime K L G v) : w.val.asIdeal.ramificationIdx (𝓞 K) = 1 := by
-  letI := v.isMaximal
-  letI : Finite (𝓞 K ⧸ v.asIdeal) := v.asIdeal.finiteQuotientOfFreeOfNeBot v.ne_bot
-  letI : Finite v.asIdeal.ResidueField :=
-    Finite.of_surjective _ v.asIdeal.bijective_algebraMap_quotient_residueField.surjective
-  have he : Nat.card (w.val.asIdeal.inertia G) = Ideal.ramificationIdxIn v.asIdeal (𝓞 L) :=
-    Ideal.card_inertia_eq_ramificationIdxIn v.asIdeal w.val.asIdeal
-  rw [Ideal.ramificationIdxIn_eq_ramificationIdx v.asIdeal w.val.asIdeal G,
-    hv w.val.asIdeal w.val.isMaximal inferInstance, Subgroup.card_bot] at he
-  exact he.symm
 
 theorem exists_integral_fibre_of_pow (v : HeightOneSpectrum (𝓞 K))
     (x : (v.adicCompletion K)ˣ)
@@ -65,7 +53,7 @@ theorem exists_integral_fibre_of_unramified
       (∀ w, y w ∈ (Submonoid.ofClass (w.val.adicCompletionIntegers L)).units) ∧
         finiteLocalNorm L v y = x := by
   classical
-  obtain ⟨w⟩ := nonempty_finitePlacesAbove (L := L) v
+  obtain ⟨w⟩ := nonempty_finiteNormPlace (L := L) v
   obtain ⟨a, ha, hx'⟩ := exists_norm_lift_of_residueUnit v w.val
     (ramificationIdx_eq_one_of_isUnramifiedPrime v w hv) x hx
   let y := Pi.mulSingle (M := fun u : finitePlacesAbove L v => (u.val.adicCompletion L)ˣ) w a

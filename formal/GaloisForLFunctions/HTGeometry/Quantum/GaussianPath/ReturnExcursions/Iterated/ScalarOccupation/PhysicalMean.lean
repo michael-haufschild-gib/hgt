@@ -64,7 +64,7 @@ theorem gaussian_initial_residence_mean_bound :
     | zero => change (↑(0:ℕ):ℝ)≤0; norm_num
     | succ n ih =>
       rw [Nat.cast_succ]
-      exact (add_le_add_left ih 1).trans (inc n)
+      linarith only [ih,inc n]
   have hv : Tendsto v atTop atTop := tendsto_atTop_mono hnv tendsto_natCast_atTop_atTop
   filter_upwards [(hl.comp hv).eventually_const_lt hp,eventually_gt_atTop (0:ℕ)] with n hn hnpos
   have hvn : 0<v n := (show 0<(n:ℝ) by exact_mod_cast hnpos).trans_le (hnv n)

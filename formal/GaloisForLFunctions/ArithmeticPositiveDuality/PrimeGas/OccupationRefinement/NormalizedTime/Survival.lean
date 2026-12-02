@@ -13,15 +13,16 @@ def singlePrime (p : Nat.Primes) : ℕ+ := ⟨p.val,p.property.pos⟩
 def raw (s : ℂ) (t : ℝ) := kernel s (emit t) (survive t)
 def odds (p : Nat.Primes) (t : ℝ) := emit t p.val / survive t p.val
 
-private theorem pair_sum (p : Nat.Primes) (F : ℕ × ℕ → ℝ) :
+theorem pair_sum (p : Nat.Primes) (F : ℕ × ℕ → ℝ) :
     ∑ d ∈ p.val.divisorsAntidiagonal, F d = F (1,p.val)+F (p.val,1) := by
   have ne : (1,p.val) ≠ (p.val,1) := fun h => p.property.ne_one (congrArg Prod.fst h).symm
   rw [_root_.RHTower.divisorsAntidiagonal_of_prime p.property,sum_insert (by simpa only [mem_singleton] using ne),
     sum_singleton]
 
-private theorem prime_mass (s : ℂ) (p : Nat.Primes) (t : Duration) :
-    mass (raw s t.val) (singlePrime p) =
-      (survive t.val p.val)^(2*s.re)+(emit t.val p.val)^(2*s.re) := by
+/-- The two factorizations of a prime exhaust survival and emission. -/
+theorem prime_branches (p : Nat.Primes) (t : Duration) :
+    branch (emit t.val) (survive t.val) 1 p.val = survive t.val p.val ∧
+    branch (emit t.val) (survive t.val) p.val 1 = emit t.val p.val := by
   let u := emit t.val
   let v := survive t.val
   have left : branch u v 1 p.val = survive t.val p.val :=
@@ -32,11 +33,22 @@ private theorem prime_mass (s : ℂ) (p : Nat.Primes) (t : Duration) :
     rw [pair_sum p (fun d => branch u v d.1 d.2),left] at h
     change _ = 1 - survive t.val p.val
     linarith only [h]
-  change mass (kernel s u v) (singlePrime p)=_
-  simp only [mass, kernel_norm s (emit_pos t.property) (survive_pos t.val)]
-  change (∑ i : p.val.divisorsAntidiagonal, (branch u v i.val.1 i.val.2)^(2*s.re))=_
-  rw [univ_eq_attach,sum_attach _ (fun d : ℕ × ℕ => (branch u v d.1 d.2)^(2*s.re)),
-    pair_sum p (fun d => (branch u v d.1 d.2)^(2*s.re)),left,right]
+  exact ⟨left,right⟩
+
+private theorem prime_mass (s : ℂ) (p : Nat.Primes) (t : Duration) :
+    mass (raw s t.val) (singlePrime p) =
+      (survive t.val p.val)^(2*s.re)+(emit t.val p.val)^(2*s.re) := by
+  let F (d : ℕ × ℕ) := (branch (emit t.val) (survive t.val) d.1 d.2)^(2*s.re)
+  calc
+    _ = ∑ i : p.val.divisorsAntidiagonal, F i.val := by
+      unfold mass
+      apply sum_congr rfl
+      intro i _
+      exact kernel_norm s (emit_pos t.property) (survive_pos t.val) _ _
+    _ = ∑ d ∈ p.val.divisorsAntidiagonal, F d := by rw [univ_eq_attach,sum_attach _ F]
+    _ = _ := by
+      rw [pair_sum p F]
+      exact congrArg₂ (fun a b : ℝ => a^(2*s.re)+b^(2*s.re)) (prime_branches p t).1 (prime_branches p t).2
 
 def survival (s : ℂ) (g : ℕ+ → ℂ) (p : Nat.Primes) (t : Duration) :=
   ‖gained g (raw s t.val) 1 (singlePrime p)‖^2
@@ -51,7 +63,8 @@ theorem odds_add (p : Nat.Primes) (t r : ℝ) :
     (1-survive t p.val)/survive t p.val+(1-survive r p.val)/survive r p.val+
       ((1-survive t p.val)/survive t p.val)*((1-survive r p.val)/survive r p.val)
   rw [H]
-  field_simp [(survive_pos t p).ne',(survive_pos r p).ne'] <;> ring
+  field_simp [(survive_pos t p).ne',(survive_pos r p).ne']
+  ring
 
 /-- The squared survival amplitude is independent of every isometric
 column gain, including its phase and its dependence on time and occupation. -/
@@ -59,10 +72,11 @@ theorem survival_eq (s : ℂ) {g : ℕ+ → ℂ} (p : Nat.Primes) (t : Duration)
     (iso : isometric (gained g (raw s t.val))) : survival s g p t = 1/(1+(odds p t.val)^(2*s.re)) := by
   rw [survival,gained_probability iso,one_mul,prime_mass]
   change ‖kernel s (emit t.val) (survive t.val) 1 (singlePrime p)‖^2 / _ = _
-  rw [kernel_norm s (emit_pos t.property) (survive_pos t.val)]
-  have left : branch (emit t.val) (survive t.val) 1 (singlePrime p).val = survive t.val p.val :=
-    vacuum_probability t.val (singlePrime p)
-  rw [left,odds,Real.div_rpow (emit_pos t.property p).le (survive_pos t.val p).le]
+  have numerator : ‖kernel s (emit t.val) (survive t.val) 1 (singlePrime p)‖^2 =
+      (survive t.val p.val)^(2*s.re) :=
+    (kernel_norm s (emit_pos t.property) (survive_pos t.val) 1 (singlePrime p)).trans
+      (congrArg (fun x : ℝ => x^(2*s.re)) (prime_branches p t).1)
+  rw [numerator,odds,Real.div_rpow (emit_pos t.property p).le (survive_pos t.val p).le]
   let a := (survive t.val p.val)^(2*s.re)
   let b := (emit t.val p.val)^(2*s.re)
   have posA : 0<a := Real.rpow_pos_of_pos (survive_pos t.val p) _

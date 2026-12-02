@@ -36,7 +36,7 @@ theorem circuit_deficit_advantage {n : ℕ} (u : PathShell n) (s : ℕ) (t : ℝ
   let U := unitaryEvolution H.val t
   have hU : U∈unitary (Reg _) := unitaryEvolution_mem_unitary H.2 t
   obtain ⟨z,hz,C,hC,he⟩ := (hasProjectiveCircuitApproximation_iff_infDist U s (orbitCircuitDistance H s t)).mpr le_rfl
-  let Y := z • (C.eval : Reg _)
+  let Y := z • C.eval.val
   let S := C.touchedSites
   let K : selfAdjoint (Reg (n+2)) := ⟨_,isSelfAdjoint_pathHamiltonianOnSites Sᶜ u⟩
   let V := unitaryEvolution K.val t

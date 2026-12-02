@@ -63,6 +63,7 @@ theorem deficit_floor_iff (U C : Mat I) (hU : U∈unitary (Mat I)) (hC : C∈uni
       rw [mul_pow,hbsq]
       nlinarith only [images_sq U C hU hC v,h₁]
     apply (sq_le_sq₀ ha (sqrt_nonneg _)).mp
+    change a^2 ≤ (deficit U C)^2
     linarith only [pow_le_pow_left₀ (norm_nonneg _) hh 2,hbsq,hquad]
 
 /-- Operator perturbations of a unitary change its complementary chord
@@ -79,7 +80,7 @@ theorem deficit_perturb (U V C : Mat I) (hU : U∈unitary (Mat I))
   · exact h.trans (le_add_of_nonneg_left (sqrt_nonneg _))
   have hlow := (deficit_floor_iff U C hU hC ha ha').mp le_rfl
   have hh := (deficit_floor_iff V C hV hC (sub_nonneg.mpr (le_of_not_ge h))
-    ((sub_le_self a (norm_nonneg ‖U-V‖)).trans ha')).mpr (by
+    ((sub_le_self a (norm_nonneg (U-V))).trans ha')).mpr (by
     intro v
     have he : op (U+C) v=op (U-V) v+op (V+C) v := by
       rw [←_root_.add_apply,←map_add]; congr 2; abel

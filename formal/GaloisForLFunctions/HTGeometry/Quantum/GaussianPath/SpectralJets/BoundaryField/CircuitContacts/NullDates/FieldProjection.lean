@@ -14,6 +14,7 @@ def fieldPhaseValue (w : J→ℝ→ℝ) (t y : ℝ) (i : J) : ℂ :=
 private def phaseTest (w : J→ℝ→ℝ) (p : MvPolynomial J ℂ[X]) (u : ℝ×ℝ) :=
   p.eval₂ (Polynomial.evalRingHom (u.2:ℂ)) (fieldPhaseValue w u.1 u.2)
 
+omit [Fintype J] in
 private theorem analytic_phase_test (w : J→ℝ→ℝ) (p : MvPolynomial J ℂ[X]) (t y : ℝ)
     (hw : ∀ i, AnalyticAt ℝ (w i) y) : AnalyticAt ℝ (phaseTest w p) (t,y) := by
   have hcast : AnalyticAt ℝ (fun u : ℝ×ℝ => (u.2:ℂ)) (t,y) :=
@@ -32,10 +33,15 @@ private theorem analytic_phase_test (w : J→ℝ→ℝ) (p : MvPolynomial J ℂ[
       (Complex.ofRealCLM.analyticAt _).comp (f:=fun u : ℝ×ℝ => w i u.2) hr
     exact analyticAt_cexp.restrictScalars.comp
       (f:=fun u : ℝ×ℝ => (-Complex.I*(u.1:ℂ))*(w i u.2:ℂ)) ((hI.mul htime).mul hgap)
+  change AnalyticAt ℝ (fun z : ℝ×ℝ => p.eval₂ (Polynomial.evalRingHom (z.2:ℂ)) (fieldPhaseValue w z.1 z.2)) (t,y)
   induction p using MvPolynomial.induction_on with
-  | C q => simpa only [phaseTest,MvPolynomial.eval₂_C,Polynomial.coe_evalRingHom] using hc q
-  | add p q hp hq => simpa only [phaseTest,MvPolynomial.eval₂_add,Pi.add_def] using hp.add hq
-  | mul_X p i hp => simpa only [phaseTest,MvPolynomial.eval₂_mul,MvPolynomial.eval₂_X,Pi.mul_def] using hp.mul (hz i)
+  | C q => simpa only [MvPolynomial.eval₂_C,Polynomial.coe_evalRingHom] using hc q
+  | add p q hp hq =>
+    simp only [MvPolynomial.eval₂_add]
+    exact hp.add hq
+  | mul_X p i hp =>
+    simp only [MvPolynomial.eval₂_mul,MvPolynomial.eval₂_X]
+    exact hp.mul (hz i)
 
 /-- At a regular field, analytic algebraic germs for the energy gaps
 and nonconstant integral actions imply that every nonzero polynomial

@@ -65,7 +65,7 @@ theorem scalar_record_charge {N : ℕ} (H : selfAdjoint (Reg N)) (P : ℕ) (v σ
       (rise_mass H hu hhard (hpre i))
     rintro t ⟨ht,hlo,hhi⟩
     exact ⟨ht,hlo,hpost i t hlo hhi ht⟩
-  have hcoe : A ∩ Ico (v 0) (v n) =ᵐ[volume] A ∩ Icc (v 0) (v n) := by
+  have hcoe : (A ∩ Ico (v 0) (v n) : Set ℝ) =ᵐ[volume] (A ∩ Icc (v 0) (v n) : Set ℝ) := by
     filter_upwards [Ico_ae_eq_Icc (μ:=volume) (a:=v 0) (b:=v n)] with t ht
     exact propext (and_congr_right fun _ => iff_of_eq ht)
   rw [←measureReal_congr hcoe]

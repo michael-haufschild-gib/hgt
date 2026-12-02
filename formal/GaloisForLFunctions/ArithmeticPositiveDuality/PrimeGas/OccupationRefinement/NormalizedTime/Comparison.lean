@@ -36,7 +36,8 @@ private theorem three_parts {x y : ℝ} (hx : 0<x) (hy : 0<y) (a : ℝ) :
     dsimp only [B,C,F]
     rw [Real.div_rpow hx.le hd.le,Real.div_rpow hy.le hd.le,
       Real.div_rpow (mul_pos hx hy).le hd.le,Real.mul_rpow hx.le hy.le]
-    field_simp [pd.ne'] <;> ring
+    field_simp [pd.ne']
+    ring
   change (a<1 → _ < 1/C) ∧ (a=1 → _ = 1/C) ∧ (1<a → 1/C < _)
   have prod : (1/(1+x^a))*(1/(1+y^a))=1/B := by rw [div_mul_div_comm,one_mul]
   rw [prod]

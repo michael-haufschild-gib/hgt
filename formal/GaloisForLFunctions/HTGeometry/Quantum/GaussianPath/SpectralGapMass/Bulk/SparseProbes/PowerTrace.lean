@@ -29,7 +29,8 @@ private theorem test_powers {N : ℕ} {A B : Reg N} (ha : A ∈ unitary _) (hb :
 private theorem supported_pow {N : ℕ} {S : Finset (Fin N)} {A : Reg N} (ha : IsSiteSupported S A)
     (k : ℕ) : IsSiteSupported S (A^k) := by
   induction k with
-  | zero => simpa only [pow_zero] using IsSiteSupported.one S
+  | zero => simpa only [pow_zero] using
+      (isSiteSupported_one (B:=fun _ : Fin N => Bool)).mono (Finset.empty_subset S)
   | succ k ih => rw [pow_succ]; exact ih.matrix_mul ha
 
 private theorem inserted_powers {n : ℕ} (u v : PathShell n) (t : ℝ) (k : ℕ)

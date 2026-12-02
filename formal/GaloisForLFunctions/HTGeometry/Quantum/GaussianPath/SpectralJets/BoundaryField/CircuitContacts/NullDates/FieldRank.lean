@@ -19,6 +19,7 @@ private theorem eval_lineCoefficient (F : Subfield ℂ) (y : ℝ) :
   apply MvPolynomial.ringHom_ext
   · intro c
     simp [lineCoefficient]
+    rfl
   · intro i
     simp [lineCoefficient]
 
@@ -30,8 +31,11 @@ theorem gaussian_null_date_phase_rank :
     ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ (k : ℕ) (r : Config k) (F : Subfield ℂ) [Countable F],
       ∀ S : Set ℝ, volume S=0 → ∀ᵐ y : ℝ ∂(volume : Measure ℝ), ∀ t∈S, t≠0 →
         AlgebraicIndependent (sampledField F (fun _ : Fin 1 => y)) (fieldPhaseValue (fieldGaps ω k r) t y) := by
-  filter_upwards [gaussian_null_date_polynomial] with ω hw k r F _ S hS
+  filter_upwards [gaussian_null_date_polynomial] with ω hw k r F hF S hS
+  letI : Countable F := hF
+  letI : Countable (MvPolynomial (Fin 1) F) := AddMonoidAlgebra.coeff_injective.countable
   let P := MvPolynomial {i : Config k // i≠r} (MvPolynomial (Fin 1) F)
+  letI : Countable P := AddMonoidAlgebra.coeff_injective.countable
   let ψ := lineCoefficient F
   have h (q : P) : ∀ᵐ y : ℝ ∂(volume : Measure ℝ), q.map ψ≠0 → ∀ t∈S, t≠0 →
       (q.map ψ).eval₂ (Polynomial.evalRingHom (y:ℂ)) (fieldPhaseValue (fieldGaps ω k r) t y)≠0 := by

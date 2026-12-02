@@ -40,7 +40,7 @@ theorem selected_neighbour_tail {Y I : Type*} [MeasurableSpace Y] [Fintype I] [D
     simpa only [measureReal_def,ENNReal.ofReal_toReal (measure_ne_top _ _)] using ENNReal.ofReal_le_ofReal hh
   have hμ : (ν.prod μ) E≤ENNReal.ofReal b := by
     rw [Measure.prod_apply hmeas]
-    simpa only [lintegral_const,measure_univ,mul_one] using lintegral_mono hrow
+    simpa only [lintegral_const,measure_univ,mul_one] using lintegral_mono (μ:=ν) hrow
   simpa only [measureReal_def,ENNReal.toReal_ofReal hb] using ENNReal.toReal_mono ENNReal.ofReal_ne_top hμ
 
 #print axioms selected_neighbour_tail

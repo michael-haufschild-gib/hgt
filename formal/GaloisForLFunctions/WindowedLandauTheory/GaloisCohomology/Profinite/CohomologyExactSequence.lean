@@ -8,6 +8,17 @@ open CategoryTheory ShortComplex
 
 universe u
 
+theorem shortExact_of_injective_of_surjective {k G : Type u} [CommRing k] [Group G]
+    (S : ShortComplex (Rep.{u} k G)) (hf : Function.Injective S.f.hom)
+    (hex : ∀ b, S.g.hom b = 0 → ∃ a, S.f.hom a = b) (hg : Function.Surjective S.g.hom) :
+    S.ShortExact where
+  exact := by
+    rw [← ShortComplex.exact_map_iff_of_faithful _ (forget₂ (Rep.{u} k G) (ModuleCat.{u} k)),
+      ShortComplex.moduleCat_exact_iff]
+    exact hex
+  mono_f := (Rep.mono_iff_injective _).2 hf
+  epi_g := (Rep.epi_iff_surjective _).2 hg
+
 variable {k G : Type u} [CommRing k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 theorem cochainsMap_zero {A B : Rep.{u} k G} [IsDiscreteRep A] [IsDiscreteRep B] :

@@ -1,6 +1,7 @@
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.BoundaryField.CircuitContacts.NullDates.FieldProjection
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.BoundaryField.CircuitContacts.FieldActions
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.BoundaryField.NestedPrefixes.ConditionalLaw
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.BoundaryField.JointHaar
 
 /-! # Exclusion of algebraic phase relations over prescribed null date sets -/
 
@@ -42,7 +43,6 @@ theorem gaussian_null_date_polynomial :
   intro t ht
   let c := -Complex.I*(t:ℂ)
   have hc : c≠0 := mul_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) (Complex.ofReal_ne_zero.mpr ht)
-  let E := orderedBoundaryEnergy ω k
   let e := Fintype.equivFin (Config k)
   let perm := (e.trans (Tuple.sort ((boundaryHermitian ω k y).eigenvalues ∘ e.symm))).trans e.symm
   have hin : Function.Injective (boundaryHermitian ω k y).eigenvalues := by
@@ -60,18 +60,20 @@ theorem gaussian_null_date_polynomial :
   let g (i : {i : Config k // i≠r}) (z : ℂ) := c*(f i.val z-f r z)
   have hg i : AnalyticAt ℂ (g i) 0 := analyticAt_const.mul ((hf i.val).sub (hf r))
   have hag (i : {i : Config k // i≠r}) := scaled_gap_germ (hf i.val) (hf r) (halg i.val) (halg r) c (hg i).meromorphicAt
+  have hlevels (i : Config k) : ∀ᶠ v : ℝ in 𝓝 0,
+      f i v=(orderedBoundaryEnergy ω k (y+v) i:ℂ) := hval i
   have hr : ∀ᶠ v : ℝ in 𝓝 0, ∀ i, g i v=c*(fieldGaps ω k r i (y+v):ℂ) := by
-    filter_upwards [Filter.eventually_all.mpr hval] with v hv i
-    simp only [g,fieldGaps,orderedBoundaryEnergy,Complex.ofReal_sub,e,hv]
+    filter_upwards [Filter.eventually_all.mpr hlevels] with v hv i
+    simp only [g,fieldGaps,Complex.ofReal_sub,hv]
   refine ⟨g,hg,hag,?_,hr⟩
   intro m hm C
-  apply nonconstant_action_germ g _ hg hc hr m _ C
+  refine nonconstant_action_germ g _ hg hc hr m ?_ C
   intro a
   have hne : liftPacket r m≠0 := by
     intro hz
     apply hm
     funext i
-    simpa only [lift_off_anchor,Pi.zero_apply] using congrFun hz i.val
+    simpa only [liftPacket,dif_neg i.property,Pi.zero_apply] using congrFun hz i.val
   apply measure_eq_zero_iff_ae_notMem.mpr
   filter_upwards [hnull k {a} (measure_singleton a)] with z hz h
   apply hz (liftPacket r m) hne (lift_sum r m)

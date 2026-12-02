@@ -18,7 +18,7 @@ theorem circuit_incident_fourth {n : ℕ} (u : PathShell n) (t : ℝ) (C : TwoQu
     (2* |t| *Real.sqrt (∑ l ∈ C.touchedSites.biUnion pathIncidentLabels, (u l)^2))^4 ≤ 672*t^4*C.gateCount*(∑ l : PathLabel n, |u l|^4) := by
   let L := C.touchedSites.biUnion pathIncidentLabels
   let m := ∑ l ∈ L, (u l)^2
-  have hm : 0≤m := sum_nonneg fun _ _ => sq_nonneg _
+  have hm : 0 ≤ m := sum_nonneg fun _ _ => sq_nonneg _
   have hc : (L.card:ℝ) ≤ 42*(C.gateCount:ℝ) := by
     have h : L.card ≤ 42*C.gateCount := calc
       _ ≤ 21*C.touchedSites.card := pathIncident_union_card C.touchedSites
@@ -58,8 +58,7 @@ theorem gaussian_circuit_covariance :
   intro t C
   apply (circuit_covariance_fourth _ t C).trans
   exact (mul_le_mul_of_nonneg_left hn (by positivity)).trans_eq (by
-    field_simp [show ((n+2:ℕ):ℝ)≠0 by positivity]
-    ring)
+    field_simp [show ((n+2:ℕ):ℝ)≠0 by positivity])
 
 /-- The empty circuit asymptotically attains the best normalized trace
 overlap with every sublinear budget throughout bounded Nt². Circuit and
@@ -99,7 +98,8 @@ theorem gaussian_empty_overlap_optimal :
   have h₁ := norm_add_le (z n) (regTrace W*regTrace U)
   change ‖(regTrace (W*U)-regTrace W*regTrace U)+regTrace W*regTrace U‖ ≤ _ at h₁
   rw [sub_add_cancel,norm_mul] at h₁
-  exact h₁.trans (by linarith only [hn,mul_le_of_le_one_left (norm_nonneg (regTrace U)) hW])
+  change ‖regTrace W‖≤1 at hW
+  exact h₁.trans ((add_le_add hn.le (mul_le_of_le_one_left (norm_nonneg _) hW)).trans_eq (add_comm ..))
 
 #print axioms gaussian_circuit_covariance
 #print axioms gaussian_empty_overlap_optimal

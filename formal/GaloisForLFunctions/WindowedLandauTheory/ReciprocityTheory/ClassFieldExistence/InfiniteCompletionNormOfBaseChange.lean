@@ -88,7 +88,8 @@ theorem sum_infiniteCompletion_finrank :
   rw [← Finset.sum_attach (s := infinitePlacesAbove L v)]
   exact Finset.sum_congr rfl fun w _ => (InfinitePlace.inertiaDeg_eq_finrank v w.val).symm
 
-private def infiniteCompletionTensorEquiv :
+/-- Scalar extension to an infinite completion is the product of the completions above it. -/
+def infiniteCompletionTensorEquiv :
     v.Completion ⊗[K] L ≃ₐ[v.Completion] InfiniteCompletionsAbove L v :=
   AlgEquiv.ofBijective (infiniteCompletionTensorMap L v) ⟨
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
@@ -96,6 +97,14 @@ private def infiniteCompletionTensorEquiv :
       (by rw [Module.finrank_baseChange, Module.finrank_pi_fintype, sum_infiniteCompletion_finrank])).mpr
       (infiniteCompletionTensorMap_surjective L v),
     infiniteCompletionTensorMap_surjective L v⟩
+
+theorem infiniteCompletionTensorEquiv_tmul (a : v.Completion) (x : L) :
+    infiniteCompletionTensorEquiv L v (a ⊗ₜ[K] x) =
+      algebraMap v.Completion (InfiniteCompletionsAbove L v) a *
+        algebraMap L (InfiniteCompletionsAbove L v) x := by
+  change infiniteCompletionTensorMap L v (a ⊗ₜ[K] x) = _
+  simp only [infiniteCompletionTensorMap, Algebra.TensorProduct.lift_tmul,
+    Algebra.ofId_apply, IsScalarTower.toAlgHom_apply]
 
 theorem algebraMap_norm_eq_prod_infiniteCompletion_norms (x : L) :
     algebraMap K v.Completion (Algebra.norm K x) =

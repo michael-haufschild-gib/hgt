@@ -38,16 +38,14 @@ private theorem physical_ratios {F : Type*} [Field F] [Algebra F ℂ]
   congr 1
   ring
 
-/-- Reveal all couplings except the terminal longitudinal field. Any null
-set of nonzero absolute dates then misses every entry or exit from a
-prescribed positive circuit-distance level, at every gate budget, almost
-surely in the remaining field. The date set and level may use the exterior. -/
-theorem gaussian_conditional_transition_dates :
-    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ (k : ℕ) (ε : ℝ), 0<ε → ∀ S : Set ℝ, volume S=0 →
-      ∀ᵐ y : ℝ ∂(volume : Measure ℝ), let H : selfAdjoint (Square (Config k)) :=
-        ⟨boundaryHamiltonian ω k y,(boundaryHermitian ω k y).isSelfAdjoint⟩
-        ∀ s : ℕ, ∀ t∈S, t≠0 → t∉frontier {u | orbitCircuitDistance H s u=ε} := by
-  filter_upwards [gaussian_null_date_phase_rank,gaussian_boundary_projective_slopes] with ω hω hs k ε hε S hS
+/-- The entries of the pencil and the prescribed height generate one
+countable coefficient field that detects every budget's transitions. -/
+theorem exists_transition_spectral_field (ω : PathPauliDisorder) (k : ℕ) {ε : ℝ} (hε : 0<ε) :
+    ∃ F : Subfield ℂ, Countable F ∧ ∀ y, MaximallyProjectiveEnergy (orderedBoundaryEnergy ω k y) →
+      ∀ t, (∀ r, AlgebraicIndependent (sampledField F (fun _ : Fin 1 => y))
+        (fieldPhaseValue (fieldGaps ω k r) t y)) →
+      let H : selfAdjoint (Square (Config k)) := ⟨boundaryHamiltonian ω k y,(boundaryHermitian ω k y).isSelfAdjoint⟩
+      ∀ s : ℕ, t∉frontier {u | orbitCircuitDistance H s u=ε} := by
   let N := k+3
   let A := pathHamiltonian (pathPauliDisorderShell ω (k+1))
   let Z := SpinExtension.lastPauli (k+2) 2
@@ -56,10 +54,8 @@ theorem gaussian_conditional_transition_dates :
   let F := Subfield.closure B
   haveI : Countable F := GaloisForLFunctions.countable_subfield_closure
     ((((countable_singleton (ε:ℂ)).insert Complex.I).union (countable_range _)).union (countable_range _))
-  have hphase := ae_all_iff.mpr fun r : Config k => hω k r F S hS
-  obtain ⟨C,hC,hgood⟩ := hs k
-  filter_upwards [hphase,measure_eq_zero_iff_ae_notMem.mp (hC.measure_zero volume)] with y hy hreg
-  intro H s t ht ht0 hfront
+  refine ⟨F,inferInstance,?_⟩
+  intro y hsimple t hphase H s hfront
   let L := sampledField F (fun _ : Fin 1 => y)
   let K := algebraicClosure L ℂ
   have hFL {z : ℂ} (hz : z∈B) : z∈L := L.algebraMap_mem (⟨z,Subfield.subset_closure hz⟩ : F)
@@ -79,7 +75,7 @@ theorem gaussian_conditional_transition_dates :
   have hin : Function.Injective H.2.isHermitian.eigenvalues := by
     intro u v huv
     apply perm.symm.injective
-    apply (hgood y hreg).1.injective
+    apply hsimple.injective
     change H.2.isHermitian.eigenvalues (perm (perm.symm u))=H.2.isHermitian.eigenvalues (perm (perm.symm v))
     simpa only [Equiv.apply_symm_apply] using huv
   let d := 2^N-1
@@ -91,8 +87,26 @@ theorem gaussian_conditional_transition_dates :
   let a : R := ⟨ε,heps⟩
   obtain ⟨T,hT,hcover⟩ := orbit_level_tests R.subtype e H s a hε
   obtain ⟨q,hq,hz⟩ := hcover t hfront
-  have hr := physical_ratios (F:=L) ω k t y (fun r => hy r t ht ht0) (e.symm 0)
+  have hr := physical_ratios (F:=L) ω k t y hphase (e.symm 0)
   exact contact_dependent R.subtype e H K (fun z => z.property) hi hM hE hin q t hz (hT q hq) hr.algebraicClosure
+
+/-- Reveal all couplings except the terminal longitudinal field. Any null
+set of nonzero absolute dates then misses every entry or exit from a
+prescribed positive circuit-distance level, at every gate budget, almost
+surely in the remaining field. The date set and level may use the exterior. -/
+theorem gaussian_conditional_transition_dates :
+    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ (k : ℕ) (ε : ℝ), 0<ε → ∀ S : Set ℝ, volume S=0 →
+      ∀ᵐ y : ℝ ∂(volume : Measure ℝ), let H : selfAdjoint (Square (Config k)) :=
+        ⟨boundaryHamiltonian ω k y,(boundaryHermitian ω k y).isSelfAdjoint⟩
+        ∀ s : ℕ, ∀ t∈S, t≠0 → t∉frontier {u | orbitCircuitDistance H s u=ε} := by
+  filter_upwards [gaussian_null_date_phase_rank,gaussian_boundary_projective_slopes] with ω hω hs k ε hε S hS
+  obtain ⟨F,hF,hfront⟩ := exists_transition_spectral_field ω k hε
+  letI : Countable F := hF
+  obtain ⟨C,hC,hgood⟩ := hs k
+  have hphase := ae_all_iff.mpr fun r : Config k => hω k r F S hS
+  filter_upwards [hphase,measure_eq_zero_iff_ae_notMem.mp (hC.measure_zero volume)] with y hy hreg
+  intro H s t ht ht0
+  exact hfront y (hgood y hreg).1 t (fun r => hy r t ht ht0) s
 
 #print axioms gaussian_conditional_transition_dates
 end
