@@ -72,9 +72,9 @@ theorem phase_derivative (w : J→ℝ) (u : (J →₀ ℕ) → K)
   rw [hslope]
   simpa only [expansion] using hsum
 
+omit [Fintype J] in
 /-- A vanishing polynomial cannot divide its frequency derivative on a
 nonzero torus when different monomials have different frequencies. -/
-omit [Fintype J] in
 theorem not_dvd_weight {u : (J →₀ ℕ) → K} (hu : Function.Injective u)
     {z : J→ℂ} (hz : ∀ i, z i≠0) {p : MvPolynomial J K} (hp : p≠0) (h : aeval z p=0) :
     ¬p ∣ weightCoefficients u p := by

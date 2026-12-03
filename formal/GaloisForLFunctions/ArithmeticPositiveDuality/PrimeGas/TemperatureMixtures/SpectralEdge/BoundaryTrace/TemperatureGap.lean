@@ -14,8 +14,7 @@ def inverseTemperatureGap (μ : Law) (r : Level) := energy 2 / Real.log (edge μ
 
 private theorem physical_gap (μ : Law) (r : Level) :
     inverseTemperatureGap μ r = energy 2 * logCost μ r := by
-  rw [inverseTemperatureGap,logCost,← inv_div,Real.log_inv,div_eq_mul_inv]
-  rfl
+  rw [inverseTemperatureGap,logCost,ratio,← Real.log_inv,inv_div,div_eq_mul_inv]
 
 /-- The inverse logarithmic gap and inverse fractional gap differ by at most one. -/
 private theorem scalar_bounds {t : ℝ} (ht : 0 ≤ t) (h : t < 1) :
@@ -44,7 +43,7 @@ private theorem integrable_log_iff (μ : Law) (strict : ∀ᵐ r ∂(μ : Measur
     apply hi.mono' meas.aestronglyMeasurable
     filter_upwards [strict] with r h
     have bounds := scalar_bounds (ratio_nonneg μ r) h
-    rw [Real.norm_of_nonneg bounds.1]
+    rw [Real.norm_of_nonneg (show 0 ≤ logCost μ r from bounds.1)]
     exact bounds.2.1
   · intro hi
     apply ((integrable_const (μ := (μ : Measure Level)) (1:ℝ)).add hi).mono' (measurable_gap μ).aestronglyMeasurable

@@ -23,8 +23,10 @@ theorem integrated_geometric (μ : Law) (hr : 0 < edge μ) :
     (((ratio_continuous μ).pow k).measurable.ennreal_ofReal).aemeasurable)]
   apply tsum_congr
   intro k
-  rw [dyadic_moment μ hr,ofReal_integral_eq_lintegral_ofReal
-    (integrable_cont μ ((ratio_continuous μ).pow k)) (.of_forall fun r => pow_nonneg (ratio_nonneg μ r) k)]
+  rw [dyadic_moment μ hr]
+  exact (ofReal_integral_eq_lintegral_ofReal (f := fun r : Level => ratio μ r ^ k)
+    (integrable_cont μ ((ratio_continuous μ).pow k))
+    (.of_forall fun r => pow_nonneg (ratio_nonneg μ r) k)).symm
 
 theorem geometric_iff (μ : Law) (hr : 0 < edge μ) (s : ℂ) (hs : s.re=traceBoundary μ) :
     traceDomain μ s ↔ (∫⁻ r, geometric μ r ∂(μ : Measure Level)) < ⊤ := by
@@ -84,7 +86,7 @@ theorem gap_criterion (μ : Law) (hr : 0 < edge μ) (s : ℂ) (hs : s.re=traceBo
       filter_upwards [ae_lt_top (geometric_measurable μ) finite.ne,ratio_le_one μ hr] with r h le
       apply lt_of_le_of_ne le
       intro eqn
-      simpa only [geometric,eqn,ENNReal.ofReal_one,tsub_self,ENNReal.inv_zero,lt_self_iff_false] using h
+      simp only [geometric,eqn,ENNReal.ofReal_one,tsub_self,ENNReal.inv_zero,lt_self_iff_false] at h
     exact ⟨strict,(measurable_gap μ).aestronglyMeasurable,
       (hasFiniteIntegral_iff_ofReal (gap_nonnegative μ hr)).mpr ((integral_eq strict) ▸ finite)⟩
   · rintro ⟨strict,hi⟩

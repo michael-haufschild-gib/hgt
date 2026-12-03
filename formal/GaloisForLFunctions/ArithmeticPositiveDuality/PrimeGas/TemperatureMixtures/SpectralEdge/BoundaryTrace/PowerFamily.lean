@@ -20,7 +20,7 @@ theorem draw_continuous (a : Shape) : Continuous (draw a) :=
   (continuous_const.sub (continuous_power a.property.le)).subtype_mk _
 
 def family (a : Shape) : Law :=
-  (⟨volume,inferInstance⟩ : Law).map (draw_continuous a).aemeasurable
+  ProbabilityMeasure.map (⟨volume,inferInstance⟩ : Law) (draw_continuous a).aemeasurable
 
 private theorem reversed_order (a : Shape) (t u : Level) : draw a t ≤ draw a u ↔ u ≤ t := by
   change 1-t.val^a.val ≤ 1-u.val^a.val ↔ u.val ≤ t.val
@@ -74,7 +74,7 @@ theorem family_edge (a : Shape) : edge (family a)=1 := by
   exact (ENNReal.ofReal_pos.mpr ht).ne' impossible
 
 theorem family_atom (a : Shape) : atom (family a)=0 := by
-  apply measureReal_eq_zero_iff.mpr
+  rw [atom,measureReal_eq_zero_iff (measure_ne_top _ _)]
   apply measure_mono_null _ (no_atoms a (⟨1,zero_le_one,le_rfl⟩ : Level))
   intro r h
   apply Subtype.ext
@@ -85,6 +85,8 @@ private theorem power_integrable (a : Shape) :
   have eqv := integrableOn_iff_comap_subtypeVal
     (f := fun t : ℝ => t^(-a.val)) (μ := (volume : Measure ℝ))
     (s := Set.Icc (0:ℝ) 1) measurableSet_Icc
+  change Integrable ((fun t : ℝ => t^(-a.val)) ∘ (Subtype.val : Level → ℝ))
+    ((volume : Measure ℝ).comap Subtype.val) ↔ _
   rw [← eqv,integrableOn_Icc_iff_integrableOn_Ioo,intervalIntegral.integrableOn_Ioo_rpow_iff zero_lt_one]
   constructor <;> intro h <;> linarith only [h]
 
@@ -92,7 +94,8 @@ private theorem power_integrable (a : Shape) :
 partition exactly for shape strictly less than one. -/
 theorem family_domain (a : Shape) (s : ℂ) (hs : s.re=traceBoundary (family a)) :
     traceDomain (family a) s ↔ a.val < 1 := by
-  rw [gap_criterion _ (family_edge a ▸ zero_lt_one) s hs,and_iff_right (family_atom a)]
+  have hr : 0 < edge (family a) := by rw [family_edge]; exact zero_lt_one
+  rw [gap_criterion _ hr s hs,and_iff_right (family_atom a)]
   change Integrable (gapCost (family a)) (volume.map (draw a)) ↔ _
   rw [integrable_map_measure (measurable_gap _).aestronglyMeasurable (draw_continuous a).aemeasurable]
   have point (t : Level) : (gapCost (family a) ∘ draw a) t = t.val^(-a.val) := by

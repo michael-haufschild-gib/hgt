@@ -31,7 +31,8 @@ theorem reading_integral (μ : Law) (hr : 0 < edge μ) (n : ℕ+) :
   have inv : scale (1/2-splitBoundary μ) = (edge μ)⁻¹ := by
     apply (mul_right_inj' hr.ne').mp
     rw [edge_product μ hr,mul_inv_cancel₀ hr.ne']
-  simp only [reading,gain_integral,Complex.ofReal_re,inv,ratio,div_eq_mul_inv]
+  rw [reading,gain_integral,Complex.ofReal_re,inv]
+  simp only [ratio,div_eq_mul_inv]
 
 theorem reading_antitone (μ : Law) (hr : 0 < edge μ) : Antitone (reading μ) := by
   intro i j hij

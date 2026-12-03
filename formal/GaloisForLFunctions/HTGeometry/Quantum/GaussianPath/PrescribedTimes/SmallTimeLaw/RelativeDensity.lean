@@ -29,8 +29,10 @@ theorem gaussian_inverse_scale_law {q : ℝ} (hq : 0 < q) :
     let μ := Measure.pi fun _ : ι => gaussianReal 0 1
     μ.map (fun x : ι → ℝ => q⁻¹ • x) = μ.withDensity (fun x => ENNReal.ofReal (likelihood q x)) := by
   intro μ
-  have hg := ENNReal.measurable_ofReal.comp (measurable_likelihood (ι:=ι) q)
-  have hρ := ENNReal.measurable_ofReal.comp (measurable_coordinateGaussianDensityReal (ι:=ι))
+  have hg : Measurable (fun x : ι → ℝ => ENNReal.ofReal (likelihood q x)) :=
+    ENNReal.measurable_ofReal.comp (measurable_likelihood q)
+  have hρ : Measurable (fun x : ι → ℝ => ENNReal.ofReal (coordinateGaussianDensityReal x)) :=
+    ENNReal.measurable_ofReal.comp measurable_coordinateGaussianDensityReal
   dsimp only [μ]
   rw [gaussian_dilation_density (inv_pos.mpr hq),measure_pi_gaussianReal_eq_withDensity,←withDensity_mul _ hρ hg]
   apply congrArg ((volume : Measure (ι → ℝ)).withDensity)

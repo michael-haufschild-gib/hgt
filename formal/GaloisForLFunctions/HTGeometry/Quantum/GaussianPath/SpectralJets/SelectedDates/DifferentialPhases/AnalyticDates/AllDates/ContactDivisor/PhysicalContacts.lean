@@ -92,7 +92,6 @@ private theorem factor_orders {J K : Type*} [Field K] [Algebra K ℂ] (z : ℝ�
       obtain ⟨a,ha⟩ := dvd r ((mul_eq_zero.mp ht).resolve_left hn)
       exact ⟨a,by rw [ha,pow_two,mul_assoc]⟩
     · rintro ⟨r,rfl⟩
-      change read (p^2*r) t=0 ∧ deriv (read (p^2*r)) t=0
       rw [pow_two,mul_assoc,dmul]
       simp only [read,map_mul,h₀,zero_mul,mul_zero,add_zero,and_self]
   · intro m r
@@ -127,7 +126,7 @@ private theorem simple_of_rank {I F : Type*} [Fintype I] [DecidableEq I] [Field 
   have hfb (i : Fin n) : f i≠b := by
     intro hh
     have ht := hi.transcendental i
-    rw [hh,div_self (Complex.exp_ne_zero _)] at ht
+    rw [hh,div_self (show anchorPhase E b t≠0 from Complex.exp_ne_zero _)] at ht
     exact ht isAlgebraic_one
   let g (i : Fin n) : J := ⟨f i,hfb i⟩
   have hind : AlgebraicIndependent K (z t ∘ g) := by
@@ -143,13 +142,13 @@ private theorem simple_of_rank {I F : Type*} [Fintype I] [DecidableEq I] [Field 
       rw [show Fintype.card J=Fintype.card I-Fintype.card {i : I // i=b} from
         Fintype.card_subtype_compl (·=b),Fintype.card_subtype_eq],hc]
     omega
-  let u (d : J →₀ ℕ) : K := ⟨(monomialFrequency w d:ℂ),by
-    simp only [monomialFrequency,Complex.ofReal_sum,Complex.ofReal_mul,Complex.ofReal_natCast]
+  let u (d : J →₀ ℕ) : K := ⟨(ExactContacts.monomialFrequency w d:ℂ),by
+    simp only [ExactContacts.monomialFrequency,Complex.ofReal_sum,Complex.ofReal_mul,Complex.ofReal_natCast]
     exact K.sum_mem fun i _ => K.mul_mem (K.natCast_mem _) (by
       change (((E i.val-E b:ℝ):ℂ))∈K
       rw [Complex.ofReal_sub]
       exact K.sub_mem (hE _) (hE _))⟩
-  have hu (d) : algebraMap K ℂ (u d)=(monomialFrequency w d:ℂ) := rfl
+  have hu (d) : algebraMap K ℂ (u d)=(ExactContacts.monomialFrequency w d:ℂ) := rfl
   have hinj : Function.Injective u := fun a b hab =>
     injective_monomialFrequency (maximallyProjectiveEnergy_projectiveFrequency_independent E hm _)
       (Complex.ofReal_injective (congrArg (fun x : K => (x:ℂ)) hab))
@@ -213,7 +212,8 @@ theorem gaussian_sweep_tie_flatness :
           ∃ b : Bits N, let J := {i : Bits N // i≠b}
             let read (a : MvPolynomial J K) (t : ℝ) := aeval (fun i => energyPhase (projectiveFrequency E b i) t) a
             ∃ p : MvPolynomial J K, Irreducible p ∧ read p v=0 ∧
-              (firstVisit H σ S (1/10)<v ∨ ∀ r, read r v≠0 → ∀ M : ℝ, 0<M →
+              (∀ q, read q v=0 ↔ p ∣ q) ∧
+              (firstVisit H σ S (1/10)<v ∨ orbitCircuitDistance H S v=1/10 ∧ ∀ r, read r v≠0 → ∀ M : ℝ, 0<M →
                 ∀ᶠ t in 𝓝[<] v, M*|orbitCircuitDistance H S t-1/10|<‖read (p*r) t‖) := by
   filter_upwards [gaussian_first_contact_simple_divisor] with ω hω
   filter_upwards [hω] with k hk
@@ -221,8 +221,8 @@ theorem gaussian_sweep_tie_flatness :
   obtain ⟨σ,hσ,hcross,hpre,_,hvis⟩ := hk
   refine ⟨σ,hσ,hcross,hpre,?_⟩
   intro s hs v S
-  obtain ⟨b,p,hp,hzero,hder,_,hlim⟩ := hvis s hs
-  refine ⟨b,p,hp,hzero,?_⟩
+  obtain ⟨b,p,hp,hzero,hder,hkernel,hlim⟩ := hvis s hs
+  refine ⟨b,p,hp,hzero,fun q => (hkernel q).1,?_⟩
   by_cases hearly : firstVisit H σ S (1/10)<v
   · exact Or.inl hearly
   right
@@ -238,6 +238,15 @@ theorem gaussian_sweep_tie_flatness :
       (hasProjectiveCircuitApproximation_iff_infDist ..).mp ⟨z,hz,C,hC.trans hs,h⟩
     rw [←hh,hcross] at hdist
     norm_num at hdist
+  have hout : 1/10<orbitCircuitDistance H S σ := by
+    by_contra! h
+    exact hearly (((firstVisit_isLeast H σ S he).2
+      ⟨le_rfl,(hasProjectiveCircuitApproximation_iff_infDist ..).mpr h⟩).trans_lt hv)
+  have htied : firstVisit H σ S (1/10)=v := by
+    apply le_antisymm _ (le_of_not_gt hearly)
+    obtain ⟨z,hz,C,hC,h⟩ := hfit.2
+    exact (firstVisit_isLeast H σ S he).2 ⟨hfit.1,z,hz,C,hC.trans (Nat.le_add_right ..),h⟩
+  refine ⟨htied ▸ (PhaseBoundary.FiniteCertificates.firstVisit_left_contact H S σ he hout).2.1,?_⟩
   let B := 84*‖u‖^2
   have hquad : ∀ᶠ t in 𝓝[<] v, |orbitCircuitDistance H S t-1/10|≤B*|t-v|^2 := by
     filter_upwards [self_mem_nhdsWithin,nhdsWithin_le_nhds (lt_mem_nhds hv)] with t ht ha
@@ -248,7 +257,7 @@ theorem gaussian_sweep_tie_flatness :
     rw [abs_of_nonneg (sub_nonneg.mpr hlarge.le)]
     apply sub_le_iff_le_add'.mpr
     exact (PhaseBoundary.FiniteCertificates.BudgetComparisons.bond_increment u s t v).trans
-      (add_le_add_right ((hasProjectiveCircuitApproximation_iff_infDist ..).mp hfit.2) _)
+      (add_le_add ((hasProjectiveCircuitApproximation_iff_infDist ..).mp hfit.2) le_rfl)
   intro r hr M hM
   let a := ‖deriv (read p) v‖*‖read r v‖
   have ha : 0<a := mul_pos (norm_pos_iff.mpr hder) (norm_pos_iff.mpr hr)
@@ -256,12 +265,14 @@ theorem gaussian_sweep_tie_flatness :
     simpa only [pow_one] using (hlim 1 r).mono_left (nhdsLT_le_nhdsNE v)
   have hsmall : Tendsto (fun t : ℝ => M*B*|t-v|) (𝓝[<] v) (𝓝 0) := by
     have hc : Continuous (fun t : ℝ => M*B*|t-v|) := by fun_prop
-    simpa only [sub_self,abs_zero,mul_zero] using (hc.continuousAt (x:=v)).continuousWithinAt (s:=Iio v)
+    have hh : Tendsto (fun t : ℝ => M*B*|t-v|) (𝓝[<] v) (𝓝 (M*B*|v-v|)) :=
+      hc.continuousAt.continuousWithinAt
+    simpa only [sub_self,abs_zero,mul_zero] using hh
   filter_upwards [hquad,hsmall.eventually_lt hratio ha,self_mem_nhdsWithin] with t hq hlt ht
-  have ht' : 0<|t-v| := abs_pos.mpr (sub_ne_zero.mpr (show t<v from ht).ne)
+  have ht' : 0 < |t-v| := abs_pos.mpr (sub_ne_zero.mpr (show t<v from ht).ne)
   have hh := (lt_div_iff₀ ht').mp hlt
   calc M*|orbitCircuitDistance H S t-1/10| ≤ M*(B*|t-v|^2) := mul_le_mul_of_nonneg_left hq hM.le
-       _ = M*B*|t-v|*|t-v| := by ring
+       _ = M * B * |t-v| * |t-v| := by ring
        _ < _ := hh
 
 #print axioms gaussian_sweep_tie_flatness

@@ -6,6 +6,15 @@ noncomputable section
 namespace GaloisForLFunctions.ArithmeticPositiveDuality.PrimeGas.TemperatureMixtures.SpectralEdge.BoundarySeries
 open Filter Topology
 
+theorem powers_atTop (p : ℕ+) (hp : 2 ≤ p) : Tendsto (fun k : ℕ => p^k) atTop atTop := by
+  have grow := tendsto_pow_atTop_atTop_of_one_lt (show 1<p.val from
+    (show (1:ℕ)<2 by decide).trans_le hp)
+  apply tendsto_atTop.2
+  intro N
+  filter_upwards [grow.eventually (eventually_ge_atTop N.val)] with k hk
+  change N.val ≤ (p^k).val
+  rwa [PNat.pow_coe]
+
 /-- Sampling a decreasing nonnegative sequence once per fixed block preserves summability. -/
 private theorem fixed_blocks {f : ℕ → ℝ} (hf : ∀ n, 0 ≤ f n) (mono : Antitone f)
     (B : ℕ) (hb : 0 < B) :
@@ -37,8 +46,7 @@ theorem repeated_reading (μ : Law) (hr : 0 < edge μ) (s : ℂ) (hs : s.re=trac
     exact full.of_nonneg_of_le (fun k => reading_nonneg μ _) (fun k =>
       reading_antitone μ hr (pow_le_pow_left' hp k))
   · intro observed
-    have large := (tendsto_pow_atTop_atTop_of_one_lt (show 1<(2:ℕ+) by decide)).eventually
-      (eventually_ge_atTop p)
+    have large := (powers_atTop 2 le_rfl).eventually (eventually_ge_atTop p)
     obtain ⟨B,hB,hpos⟩ := (large.and (eventually_gt_atTop (0:ℕ))).exists
     apply (fixed_blocks nn anti B hpos).mp
     apply observed.of_nonneg_of_le (fun k => nn _)
