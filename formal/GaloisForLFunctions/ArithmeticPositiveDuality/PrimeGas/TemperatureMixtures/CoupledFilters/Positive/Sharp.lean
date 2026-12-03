@@ -13,15 +13,15 @@ theorem strictly_positive_locus (s : ℂ) :
     (∃ J : Joint, (J : Measure (Level × Level)).map Prod.swap=(J : Measure _) ∧
       first J=second J ∧ (∀ᵐ w ∂(J : Measure (Level × Level)), 0<w.1.val ∧ 0<w.2.val) ∧
       0<weight (combined J) 2 ∧ factorizes J s ∧
-      (1/2<s.re → ¬Integrable (fun r : Level => Real.log r.val) (first J : Measure Level))) ↔
-      1/2≤s.re := by
+      (1/2 < s.re → ¬Integrable (fun r : Level => Real.log r.val) (first J : Measure Level))) ↔
+      1/2 ≤ s.re := by
   constructor
   · rintro ⟨J,_,_,_,pass,h,_⟩
     exact right_of_isometry pass h
   · intro right
     let a : Level := ⟨dilation s,(dilation_pos s).le,(dilation_le_one s).mpr right⟩
     have ha : 0<a.val := dilation_pos s
-    have hJ := matches s a rfl
+    have hJ := pair_factorizes s a rfl
     have pos := transmitting a ha
     have equal := equal_marginals a
     refine ⟨pair a,exchange a,equal,pos,positive_weight a ha,hJ,?_⟩

@@ -50,9 +50,9 @@ theorem transmitting (a : Level) (ha : 0<a.val) :
       (measurableSet_lt measurable_const (measurable_subtype_coe.comp measurable_snd))
   rw [law,ae_add_measure_iff]
   constructor
-  · rw [Measure.ae_smul_measure_iff (by norm_num : (2:ℝ≥0∞)⁻¹≠0)]
+  · apply Measure.ae_smul_measure
     exact (ae_map_iff Measurable.of_discrete.aemeasurable hm).mpr (.of_forall f)
-  · rw [Measure.ae_smul_measure_iff (by norm_num : (2:ℝ≥0∞)⁻¹≠0)]
+  · apply Measure.ae_smul_measure
     exact (ae_map_iff Measurable.of_discrete.aemeasurable hm).mpr (.of_forall r)
 
 private theorem average (a : Level) (f : Level × Level → ℝ) (hf : Continuous f) :
@@ -115,7 +115,7 @@ theorem positive_weight (a : Level) (ha : 0<a.val) : 0<weight (combined (pair a)
   rw [weight,exponent_two,eqn]
   exact mul_pos (by simpa only [x,pow_one] using ha) (pow_pos gx _)
 
-theorem matches (s : ℂ) (a : Level) (ha : a.val=dilation s) : factorizes (pair a) s := by
+theorem pair_factorizes (s : ℂ) (a : Level) (ha : a.val=dilation s) : factorizes (pair a) s := by
   apply (factorizes_iff_nat _ _).mpr
   intro k
   obtain ⟨l,r,c⟩ := readings a k
@@ -123,5 +123,5 @@ theorem matches (s : ℂ) (a : Level) (ha : a.val=dilation s) : factorizes (pair
   rfl
 
 #print axioms transmitting
-#print axioms matches
+#print axioms pair_factorizes
 end GaloisForLFunctions.ArithmeticPositiveDuality.PrimeGas.TemperatureMixtures.CoupledFilters.Positive

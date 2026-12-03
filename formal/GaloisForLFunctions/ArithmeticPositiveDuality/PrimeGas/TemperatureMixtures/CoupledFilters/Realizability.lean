@@ -40,7 +40,7 @@ private theorem source_shift (a : Level) (k : ℕ) :
 rightward shift. The signal on prime two is strictly positive in every witness. -/
 theorem attainable_iff (s : ℂ) :
     (∃ J : Joint, (J : Measure (Level × Level)).map Prod.swap = (J : Measure _) ∧
-      first J=second J ∧ 0<weight (combined J) 2 ∧ factorizes J s) ↔ 1/2≤s.re := by
+      first J=second J ∧ 0<weight (combined J) 2 ∧ factorizes J s) ↔ 1/2 ≤ s.re := by
   constructor
   · rintro ⟨J,_,_,pass,h⟩
     exact right_of_isometry pass h

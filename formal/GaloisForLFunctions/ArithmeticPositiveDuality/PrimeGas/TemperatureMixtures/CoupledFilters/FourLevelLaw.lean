@@ -54,13 +54,12 @@ theorem swap_law (t : Parameter) :
   rw [← integral_indicator_one hA,← integral_indicator_one hA]
   change (∫ w, f w ∂(joint t : Measure (Level × Level)).map Prod.swap) = ∫ w, f w ∂(joint t : Measure _)
   rw [integral_map measurable_swap.aemeasurable hf.aestronglyMeasurable,
-    integrate t _ (hf.comp measurable_swap),integrate t _ hf,Finset.sum_comm]
+    integrate t (fun w => f w.swap) (hf.comp measurable_swap),integrate t f hf,Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro i _
   apply Finset.sum_congr rfl
   intro j _
-  rw [symmetric _ j i]
-  rfl
+  exact congrArg (· * f (level i,level j)) (symmetric t.val j i)
 
 private theorem kernel (t : Parameter) (a b : ℕ) :
     (∫ w : Level × Level, w.1.val^a*w.2.val^b ∂(joint t : Measure _)) =

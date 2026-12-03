@@ -1,6 +1,7 @@
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.BoundaryField.NestedPrefixes.SingleObservation.CircuitWindows.ExplicitFejerResultantWaitLaws
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.ExteriorCharacters.DenseResonances.Partition
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.ExteriorCharacters.DenseResonances.Detuning
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.ExteriorCharacters.Supports.HammingPrice
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.ExteriorCharacters.Supports.PrincipalWeights.Physical
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.ExteriorCharacters.ElapsedWindow.CrossingContrast.EnergyPairs.Laboratory
 import Mathlib.LinearAlgebra.Vandermonde
@@ -66,6 +67,8 @@ open private finitePauliMatrix_trace_star_mul_eq_zero_of_ne from
   GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.AccuracyScales.TenthPlateau.CutConditionedTransport
 open private wave_add from
   GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.ExteriorCharacters.ElapsedWindow.Kernel
+open private norm_gaussianPDF_nonstationary_phase_le_aux from
+  GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.BoundaryField.NestedPrefixes.SingleObservation.CircuitWindows.EffectiveRk3ThresholdDichotomy
 open private
   fourier_arg_add norm_fourier_int
   lagrangeNumeratorPoly lagrangeTracePoly prod_erase_perm rename_lagrangeNumeratorPoly
@@ -73,7 +76,7 @@ open private
   hermitian_inner_self_im_zero terminalZ_isHermitian terminalZ_sq_eq_one
   abs_terminalZ_expectation_le_one quadForm_reindex_eq_conjUnitary_diag
   sortedFieldLevels_gap_of_discriminant_ge bootstrap_gap_and_lipschitz_on_Icc
-  abs_second_deriv_ordered_le abs_integral_gaussian_cexp_Icc_le
+  abs_second_deriv_ordered_le affine_sortedFieldLevels_first_and_second_deriv Reg
   extAnchor extCoordMap extBadBox extBadGap extOrderedBasis isOrthoEigenBasis_extOrderedBasis
   extPhaseDetuning extLiftToFin extTorusModes extTorusModes_props extParams_basic
   iterated_crossing_zero_eq_prefixCrossing
@@ -103,7 +106,7 @@ def vandermondeTorusPoint {J : Type*} [Fintype J] (p m : ℕ) (a : Fin m → ZMo
   fun q => ((((∑ j : Fin m, a j * (vandermondeNode p q) ^ j.val).val : ℝ) / (p : ℝ)) : UnitAddCircle)
 
 private theorem vandermondeTorusPoint_zero {J : Type*} [Fintype J] (p m : ℕ) :
-    vandermondeTorusPoint (J := J) p m 0 = 0 := by
+    vandermondeTorusPoint (J := J) p m (fun _ => 0) = 0 := by
   funext q
   simp [vandermondeTorusPoint]
 
@@ -112,7 +115,7 @@ private theorem fourier_nat_div_eq_pow (c : ℤ) (p n : ℕ) :
       (fourier c (((1 : ℝ) / (p : ℝ)) : UnitAddCircle)) ^ n := by
   induction n with
   | zero =>
-    simp [fourier_eval_zero]
+    simp
   | succ n ih =>
     have hsplit : (((n + 1 : ℕ) : ℝ) / (p : ℝ) : UnitAddCircle) =
         (((n : ℝ) / (p : ℝ)) : UnitAddCircle) + (((1 : ℝ) / (p : ℝ)) : UnitAddCircle) := by
@@ -122,10 +125,10 @@ private theorem fourier_nat_div_eq_pow (c : ℤ) (p n : ℕ) :
       ring
     rw [hsplit, fourier_arg_add, ih, pow_succ]
 
-private theorem fourier_zmod_sum_eq_zero {p : ℕ} (hp : p.Prime) {c : ℤ}
+private theorem fourier_zmod_sum_eq_zero {p : ℕ} [Fact p.Prime] {c : ℤ}
     (hc0 : c ≠ 0) (hcp : c.natAbs < p) :
     (∑ z : ZMod p, fourier c (((z.val : ℝ) / (p : ℝ)) : UnitAddCircle)) = 0 := by
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have hp : p.Prime := Fact.out
   let ζ : ℂ := fourier c (((1 : ℝ) / (p : ℝ)) : UnitAddCircle)
   have hζ_pow : ζ ^ p = 1 := by
     rw [← fourier_nat_div_eq_pow c p p]
@@ -134,21 +137,23 @@ private theorem fourier_zmod_sum_eq_zero {p : ℕ} (hp : p.Prime) {c : ℤ}
   have hζ_ne : ζ ≠ 1 := by
     intro h1
     dsimp only [ζ] at h1
-    rw [fourier_coe_apply, div_one] at h1
+    rw [fourier_coe_apply] at h1
+    simp only [Complex.ofReal_one, div_one] at h1
     obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp h1
-    have h2pi_ne : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
-      mul_ne_zero (Complex.ofReal_ne_zero.mpr Real.two_pi_pos.ne') Complex.I_ne_zero
-    have hkc : (c : ℂ) * ((1 : ℝ) / (p : ℝ) : ℂ) = (k : ℂ) := by
+    push_cast at hk
+    have h2pi_ne : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 :=
+      mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'))
+        Complex.I_ne_zero
+    have hkc : (c : ℂ) * (1 / (p : ℂ)) = (k : ℂ) := by
       apply mul_left_cancel₀ h2pi_ne
-      calc (2 * Real.pi * Complex.I : ℂ) * ((c : ℂ) * ((1 : ℝ) / (p : ℝ) : ℂ))
-          = 2 * ↑Real.pi * Complex.I * ↑c * ↑((1 : ℝ) / (p : ℝ)) := by ring
+      calc (2 * (Real.pi : ℂ) * Complex.I) * ((c : ℂ) * (1 / (p : ℂ)))
+          = 2 * ↑Real.pi * Complex.I * ↑c * (1 / ↑p) := by ring
         _ = ↑k * (2 * ↑Real.pi * Complex.I) := hk
-        _ = (2 * Real.pi * Complex.I : ℂ) * (k : ℂ) := by ring
+        _ = (2 * (Real.pi : ℂ) * Complex.I) * (k : ℂ) := by ring
     have hp_c_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
     have hceq : (c : ℂ) = (k : ℂ) * (p : ℂ) := by
-      have hmul := congrArg (· * (p : ℂ)) hkc
-      push_cast at hmul
-      simpa [div_mul_cancel₀ _ hp_c_ne] using hmul
+      rw [mul_one_div, div_eq_iff hp_c_ne] at hkc
+      exact hkc
     have hzeq : c = k * (p : ℤ) := by exact_mod_cast hceq
     have hdvd_int : (p : ℤ) ∣ c := ⟨k, by linarith⟩
     have hdvd_nat : p ∣ c.natAbs := by
@@ -172,17 +177,16 @@ private theorem fourier_zmod_sum_eq_zero {p : ℕ} (hp : p.Prime) {c : ℤ}
 
 private theorem mFourier_add {J : Type*} [Fintype J] (ν : J → ℤ) (u x : UnitAddTorus J) :
     UnitAddTorus.mFourier ν (u + x) = UnitAddTorus.mFourier ν u * UnitAddTorus.mFourier ν x := by
-  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Pi.add_apply, fourier_arg_add,
-    Finset.prod_mul_distrib]
+  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Pi.add_apply, fourier_arg_add]
+  exact Finset.prod_mul_distrib
 
 private theorem vandermonde_mode_sum_eq_zero {J : Type*} [Fintype J] [DecidableEq J]
-    {p m : ℕ} (hp : p.Prime) (hJ : Fintype.card J < p)
+    {p m : ℕ} [Fact p.Prime] (hJ : Fintype.card J < p)
     {ν : J → ℤ} (hν_ne : ν ≠ 0) (hν_deg : ∀ q : J, (ν q).natAbs < p)
     (hν_supp : (Finset.univ.filter fun q : J => ν q ≠ 0).card ≤ m)
     (u₀ : UnitAddTorus J) :
     (∑ a : Fin m → ZMod p,
       UnitAddTorus.mFourier ν (u₀ + vandermondeTorusPoint p m a)) = 0 := by
-  haveI : Fact p.Prime := ⟨hp⟩
   let S := Finset.univ.filter fun q : J => ν q ≠ 0
   let r := S.card
   have hr_pos : 0 < r := by
@@ -193,8 +197,8 @@ private theorem vandermonde_mode_sum_eq_zero {J : Type*} [Fintype J] [DecidableE
       exact hν_ne (funext hall)
     exact ⟨q₀, Finset.mem_filter.mpr ⟨Finset.mem_univ q₀, hq₀⟩⟩
   have hrm : r ≤ m := hν_supp
-  obtain ⟨emb_S, hemb_S⟩ := Function.Embedding.exists_of_card_eq_finset
-    (s := S) (by simp [r])
+  obtain ⟨emb_S, hemb_S⟩ : ∃ emb_S : Fin r ↪ J, Finset.univ.map emb_S = S :=
+    Function.Embedding.exists_of_card_eq_finset (s := S) (by rw [Fintype.card_fin])
   have hmFourier_S (a : Fin m → ZMod p) :
       UnitAddTorus.mFourier ν (vandermondeTorusPoint p m a) =
         ∏ i : Fin r, fourier (ν (emb_S i))
@@ -213,8 +217,9 @@ private theorem vandermonde_mode_sum_eq_zero {J : Type*} [Fintype J] [DecidableE
         by_contra hne
         exact hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ q, hne⟩)
       simp [hq0]
-    rw [hprod_S, ← hemb_S, Finset.prod_map]
-    rfl
+    rw [hprod_S]
+    conv_lhs => rw [← hemb_S]
+    rw [Finset.prod_map]
   let idxEquiv : Fin r ⊕ Fin (m - r) ≃ Fin m :=
     finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hrm))
   let coeffEquiv : ((Fin r → ZMod p) × (Fin (m - r) → ZMod p)) ≃ (Fin m → ZMod p) :=
@@ -256,9 +261,11 @@ private theorem vandermonde_mode_sum_eq_zero {J : Type*} [Fintype J] [DecidableE
       { toFun := fun a_lo => Vmat *ᵥ a_lo + rest
         invFun := fun y => Vmat⁻¹ *ᵥ (y - rest)
         left_inv := fun a_lo => by
+          dsimp only
           rw [add_sub_cancel_right, Matrix.mulVec_mulVec,
             Matrix.nonsing_inv_mul _ hdet_unit, Matrix.one_mulVec]
         right_inv := fun y => by
+          dsimp only
           rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hdet_unit,
             Matrix.one_mulVec, sub_add_cancel] }
     simp_rw [hmFourier_S, hpoly_split]
@@ -270,19 +277,19 @@ private theorem vandermonde_mode_sum_eq_zero {J : Type*} [Fintype J] [DecidableE
       refine Equiv.sum_comp affEquiv
         (fun y : Fin r → ZMod p =>
           ∏ i : Fin r, fourier (ν (emb_S i)) ((((y i).val : ℝ) / (p : ℝ)) : UnitAddCircle))
-    rw [hreidx, ← Fintype.prod_sum]
+    rw [hreidx, ← Fintype.prod_sum
+      (fun (i : Fin r) (z : ZMod p) => fourier (ν (emb_S i)) (((z.val : ℝ) / (p : ℝ)) : UnitAddCircle))]
     let i₀ : Fin r := ⟨0, hr_pos⟩
     refine Finset.prod_eq_zero (Finset.mem_univ i₀) ?_
-    have hi₀_mem : emb_S i₀ ∈ S := by
-      rw [← hemb_S]
-      exact Finset.mem_map.mpr ⟨i₀, Finset.mem_univ i₀, rfl⟩
+    have hi₀_mem : emb_S i₀ ∈ S :=
+      hemb_S ▸ Finset.mem_map_of_mem emb_S (Finset.mem_univ i₀)
     have hν_ne_zero : ν (emb_S i₀) ≠ 0 := (Finset.mem_filter.mp hi₀_mem).2
-    exact fourier_zmod_sum_eq_zero hp hν_ne_zero (hν_deg (emb_S i₀))
-  simp_rw [mFourier_add u₀, ← Finset.mul_sum]
+    exact fourier_zmod_sum_eq_zero hν_ne_zero (hν_deg (emb_S i₀))
+  simp_rw [mFourier_add ν u₀, ← Finset.mul_sum]
   rw [← coeffEquiv.sum_comp
     (fun a => UnitAddTorus.mFourier ν (vandermondeTorusPoint p m a)),
     Fintype.sum_prod_type]
-  simp_rw [hinner_zero, Finset.sum_const_zero, mul_zero]
+  simp only [hinner_zero, Finset.sum_const_zero, mul_zero]
 
 /-- Prime Vandermonde dual-code sparsity obstruction on `UnitAddTorus`:
 1. For every prime `p > max M |J|` and every nonnegative trigonometric polynomial supported on
@@ -309,6 +316,7 @@ theorem vandermonde_torus_majorant_sparsity_obstruction
   have hprime_floor : ∀ {p : ℕ}, p.Prime → max M (Fintype.card J) < p →
       (1 / (p : ℝ)) ^ m ≤ c₀ := by
     intro p hp hmax
+    haveI : Fact p.Prime := ⟨hp⟩
     have hMp : M < p := (le_max_left M (Fintype.card J)).trans_lt hmax
     have hJp : Fintype.card J < p := (le_max_right M (Fintype.card J)).trans_lt hmax
     let Q (u : UnitAddTorus J) : ℝ := c₀ + ∑ ν ∈ Λ, (d ν * UnitAddTorus.mFourier ν u).re
@@ -316,20 +324,22 @@ theorem vandermonde_torus_majorant_sparsity_obstruction
         ((p : ℝ) ^ m) * c₀ := by
       dsimp only [Q]
       rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fun,
-        Fintype.card_zmod, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow]
+        ZMod.card p, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow]
       have hosc_zero : (∑ a : Fin m → ZMod p,
           ∑ ν ∈ Λ, (d ν * UnitAddTorus.mFourier ν (u₀ + vandermondeTorusPoint p m a)).re) = 0 := by
         rw [Finset.sum_comm]
         refine Finset.sum_eq_zero fun ν hν => ?_
         simp_rw [← Complex.re_sum, ← Finset.mul_sum]
-        have hzero := vandermonde_mode_sum_eq_zero hp hJp (hΛ_ne ν hν)
+        have hzero := vandermonde_mode_sum_eq_zero hJp (hΛ_ne ν hν)
           (fun q => (hΛ_deg ν hν q).trans_lt hMp) (hΛ_supp ν hν) u₀
         rw [hzero, mul_zero, Complex.zero_re]
       rw [hosc_zero, add_zero]
     have hge_one : 1 ≤ ∑ a : Fin m → ZMod p, Q (u₀ + vandermondeTorusPoint p m a) := by
-      have h0 : Q (u₀ + vandermondeTorusPoint p m 0) ≤
+      let a₀ : Fin m → ZMod p := fun _ => 0
+      have h0 : Q (u₀ + vandermondeTorusPoint p m a₀) ≤
           ∑ a : Fin m → ZMod p, Q (u₀ + vandermondeTorusPoint p m a) :=
-        Finset.single_le_sum (fun a _ => hnonneg _) (Finset.mem_univ 0)
+        Finset.single_le_sum (f := fun a : Fin m → ZMod p => Q (u₀ + vandermondeTorusPoint p m a))
+          (fun a _ => hnonneg _) (Finset.mem_univ a₀)
       rw [vandermondeTorusPoint_zero, add_zero] at h0
       exact hpeak.trans h0
     rw [hsum_Q] at hge_one
@@ -735,7 +745,12 @@ private theorem pauliTupleSlopePolynomial_eval_ortho (k m : ℕ) (w : Fin m → 
 
 private theorem terminalZ_trace_eq_zero (k : ℕ) : (BoundaryField.terminalZ k).trace = 0 := by
   unfold BoundaryField.terminalZ
-  rw [Matrix.trace_reindex, SpinExtension.lastPauli_word]
+  have hre : (Matrix.reindex (qubitConfigFin (k + 3)) (qubitConfigFin (k + 3))
+      (SpinExtension.lastPauli (k + 2) 2)).trace =
+      (SpinExtension.lastPauli (k + 2) 2).trace :=
+    (qubitConfigFin (k + 3)).symm.sum_comp
+      (fun x => SpinExtension.lastPauli (k + 2) 2 x x)
+  rw [hre, SpinExtension.lastPauli_word]
   apply finitePauliMatrix_trace_eq_zero_of_ne_identity
   intro hnone
   have hlast := congrFun hnone (Fin.last (k + 2))
@@ -912,8 +927,9 @@ private theorem pauliTupleSlopePolynomial_ne_zero (k : ℕ) {m : ℕ} (hm : m �
             dsimp only [m_cfg]
             rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Equiv.sum_comp q_eqv ext_w, hext_sum,
               Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
-              Fintype.card_bool, zsmul_eq_mul]
-            change (D : ℤ) * S_sum - (D : ℤ) * S_sum = 0
+              Fintype.card_bool, nsmul_eq_mul]
+            dsimp only [D, S_sum]
+            push_cast
             ring
           have hm_slope : (∑ b : Fin K → Bool, (m_cfg b : ℝ) *
               deriv (fun u => BoundaryField.orderedBoundaryEnergy ω k u b) z) = 0 := by
@@ -961,10 +977,9 @@ private theorem pauliTupleSlopePolynomial_totalDegree (k : ℕ) {m : ℕ} (hm : 
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [smul_smul]; push_cast; rfl
   have heb2 : IsOrthoEigenBasis
-      (spectralEnsembleMatrix (chainPauliFin K) (fun a => 2 * x a)) e (fun j => 2 * E j) := by
-    refine ⟨heb.orth, fun j => ?_⟩
-    rw [h2mat, Matrix.smul_mulVec, heb.eigen j, smul_smul]
-    push_cast; rfl
+      (spectralEnsembleMatrix (chainPauliFin K) (fun a => 2 * x a)) e (fun j => 2 * E j) :=
+    ⟨heb.orth, fun j => by
+      rw [h2mat, Matrix.smul_mulVec, heb.eigen j, smul_smul]; push_cast; rfl, heb.complete⟩
   have hev1 := pauliTupleSlopePolynomial_eval_ortho k m w x heb
   have hev2 := pauliTupleSlopePolynomial_eval_ortho k m w (fun a => 2 * x a) heb2
   dsimp only at hev1 hev2
@@ -985,15 +1000,25 @@ private theorem pauliTupleSlopePolynomial_totalDegree (k : ℕ) {m : ℕ} (hm : 
           (((2 * E (ι q) : ℝ) : ℂ) - ((2 * E l : ℝ) : ℂ)) =
             (2 : ℂ) * ((E (ι q) : ℂ) - (E l : ℂ)) := fun _ => by push_cast; ring
       simp_rw [hsub]
-      rw [Finset.prod_mul_distrib, Finset.prod_const]
-      have hc : (Finset.univ.erase (ι q) : Finset (Fin D)).card = D - 1 := by simp [D]
-      rw [hc]
+      rw [Finset.prod_mul_distrib, Finset.prod_const,
+        Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
     simp_rw [hinner]
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
       ← pow_mul, mul_comm (D - 1) m]
-  simp_rw [hfac, mul_assoc]
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_embedding_eq,
-    Fintype.card_fin, Fintype.card_fin, ← pow_mul, mul_comm (m * (D - 1)) (D.descFactorial m)]
+  have hprod_eq : (∏ ι : Fin m ↪ Fin (2 ^ (k + 3)),
+      ((∏ q : Fin m, ∏ l ∈ Finset.univ.erase (ι q),
+        (((2 * E (ι q) : ℝ) : ℂ) - ((2 * E l : ℝ) : ℂ))) *
+        ∑ q : Fin m, (w q : ℂ) *
+          finiteComplexInner (e (ι q)) (BoundaryField.terminalZ k *ᵥ e (ι q)))) =
+      ∏ ι : Fin m ↪ Fin D,
+        ((2 : ℂ) ^ (m * (D - 1)) *
+          ((∏ q : Fin m, ∏ l ∈ Finset.univ.erase (ι q), ((E (ι q) : ℂ) - (E l : ℂ))) *
+            ∑ q : Fin m, (w q : ℂ) *
+              finiteComplexInner (e (ι q)) (BoundaryField.terminalZ k *ᵥ e (ι q)))) :=
+    Finset.prod_congr rfl fun ι _ => by rw [hfac ι, mul_assoc]
+  rw [hprod_eq, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+    Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin, ← pow_mul,
+    mul_comm (m * (D - 1)) (D.descFactorial m)]
 
 private theorem one_le_pauliTupleSlopePolynomial_lexHead (k : ℕ) {m : ℕ} (hm : m ≤ 2 ^ (k + 3))
     (w : Fin m → ℤ) (hw_cond : m < 2 ^ (k + 3) ∨ (∑ q : Fin m, w q) = 0) (hw_ne : w ≠ 0) :
@@ -1090,7 +1115,8 @@ theorem pauliTupleSlopePolynomial_integrality_degree_and_sublevel :
         have hre_self : finiteComplexInner (e (ι q)) (BoundaryField.terminalZ k *ᵥ e (ι q)) =
             ((finiteComplexInner (e (ι q)) (BoundaryField.terminalZ k *ᵥ e (ι q))).re : ℂ) := by
           apply Complex.ext <;> simp [him]
-        rw [hre_self, Complex.ofReal_mul, Complex.ofReal_intCast]
+        conv_lhs => rw [hre_self]
+        rw [Complex.ofReal_mul, Complex.ofReal_intCast]
       rw [hreal_sum, Complex.norm_real, Real.norm_eq_abs]
   · intro k m hm w D N_m d_m hw_cond hw_ne r hr0 hr1 R
     have hne := pauliTupleSlopePolynomial_ne_zero k hm w hw_cond hw_ne
@@ -1128,9 +1154,10 @@ theorem pauliTupleSlopePolynomial_integrality_degree_and_sublevel :
           refine Finset.sum_congr rfl fun q _ => ?_
           have him := hermitian_inner_self_im_zero (terminalZ_isHermitian k) (e (ι q))
           have hre_self : finiteComplexInner (e (ι q)) (BoundaryField.terminalZ k *ᵥ e (ι q)) =
-              ((finiteComplexInner (e (ι q)) (BoundaryField.terminalZ k *ᵥ e (ι q))).re : ℝ) := by
+              ((finiteComplexInner (e (ι q)) (BoundaryField.terminalZ k *ᵥ e (ι q))).re : ℂ) := by
             apply Complex.ext <;> simp [him]
-          rw [hre_self, Complex.ofReal_mul, Complex.ofReal_intCast]
+          conv_lhs => rw [hre_self]
+          rw [Complex.ofReal_mul, Complex.ofReal_intCast]
         rw [hreal_sum, Complex.norm_real, Real.norm_eq_abs]
     have hvand_le : (∏ ι : Fin m ↪ Fin D, ∏ q : Fin m,
         ∏ l ∈ Finset.univ.erase (ι q), |E (ι q) - E l|) ≤ (2 * R) ^ d_m := by
@@ -1140,7 +1167,9 @@ theorem pauliTupleSlopePolynomial_integrality_degree_and_sublevel :
             ≤ ∏ _l ∈ Finset.univ.erase (ι q), (2 * R) :=
               Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun l _ =>
                 (abs_sub _ _).trans (by linarith [hE_le (ι q), hE_le l])
-          _ = (2 * R) ^ (D - 1) := by simp [D]
+          _ = (2 * R) ^ (D - 1) := by
+              rw [Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+                Fintype.card_fin]
       have h2 (ι : Fin m ↪ Fin D) :
           (∏ q : Fin m, ∏ l ∈ Finset.univ.erase (ι q), |E (ι q) - E l|) ≤
             (2 * R) ^ (m * (D - 1)) := by
@@ -1165,7 +1194,8 @@ theorem pauliTupleSlopePolynomial_integrality_degree_and_sublevel :
       rw [← Finset.mul_prod_erase Finset.univ F_slp (Finset.mem_univ ι₀)]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
       refine (Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun ι _ => hF_le ι).trans_eq ?_
-      simp [Fintype.card_embedding_eq, N_m, D]
+      rw [Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+        Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin]
     have htot : ‖MvPolynomial.eval (fun a => (x a : ℂ)) (pauliTupleSlopePolynomial k m w)‖ ≤
         F_slp ι₀ * (2 * R) ^ d_m * (∑ q : Fin m, |(w q : ℝ)|) ^ (N_m - 1) := by
       rw [hnorm_ev]
@@ -1224,15 +1254,16 @@ private theorem card_supp_extLiftToFin_le (k m : ℕ) (hm1 : 1 ≤ m)
       exact q_eqv.symm.injective h
     · intro b hb
       exact ⟨q_eqv b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        simpa [extLiftToFin] using (Finset.mem_filter.mp hb).2⟩, q_eqv.symm_apply_apply b⟩
+        simpa [extLiftToFin, r_anc, q_eqv, K] using (Finset.mem_filter.mp hb).2⟩,
+        q_eqv.symm_apply_apply b⟩
   rw [hcard_eq]
   let S_off := (Finset.univ.filter fun q : {i : Fin K → Bool // i ≠ r_anc} => ν q ≠ 0).map
     ⟨Subtype.val, Subtype.val_injective⟩
   have hsub : S_cfg ⊆ insert r_anc S_off := by
     intro b hb
     by_cases hbr : b = r_anc
-    · exact Finset.mem_insert_of_mem (Finset.mem_insert_self _ _) |>.elim id fun _ =>
-        by simp [hbr]
+    · subst hbr
+      exact Finset.mem_insert_self _ _
     · apply Finset.mem_insert_of_mem
       refine Finset.mem_map.mpr ⟨⟨b, hbr⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
       have hne := (Finset.mem_filter.mp hb).2
@@ -1251,11 +1282,11 @@ private def sparseModeEmbedding (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD : m ≤
     (hν : ν ∈ sparseTorusModes k m) : Fin m ↪ Fin (2 ^ (k + 3)) :=
   let S₀ := Finset.univ.filter fun j : Fin (2 ^ (k + 3)) => extLiftToFin k ν j ≠ 0
   have hS₀_le : S₀.card ≤ m := card_supp_extLiftToFin_le k m hm1 hν
-  have hm_univ : m ≤ (Finset.univ : Finset (Fin (2 ^ (k + 3)))).card := by simpa using hmD
-  let S_full := (Finset.exists_superset_card_eq (Finset.subset_univ S₀) hS₀_le hm_univ).choose
+  have hm_univ : m ≤ Fintype.card (Fin (2 ^ (k + 3))) := by rw [Fintype.card_fin]; exact hmD
+  let S_full := (Finset.exists_superset_card_eq hS₀_le hm_univ).choose
   have hS_card : Fintype.card (Fin m) = S_full.card := by
     rw [Fintype.card_fin]
-    exact (Finset.exists_superset_card_eq (Finset.subset_univ S₀) hS₀_le hm_univ).choose_spec.2.symm
+    exact (Finset.exists_superset_card_eq hS₀_le hm_univ).choose_spec.2.symm
   (Function.Embedding.exists_of_card_eq_finset hS_card).choose
 
 private def sparseModeWeight (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD : m ≤ 2 ^ (k + 3))
@@ -1279,13 +1310,13 @@ private theorem sparseModeWeight_spec (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD :
   let c := extLiftToFin k ν
   let S₀ := Finset.univ.filter fun j : Fin D => c j ≠ 0
   have hS₀_le : S₀.card ≤ m := card_supp_extLiftToFin_le k m hm1 hν
-  have hm_univ : m ≤ (Finset.univ : Finset (Fin D)).card := by simpa [D] using hmD
-  let S_full := (Finset.exists_superset_card_eq (Finset.subset_univ S₀) hS₀_le hm_univ).choose
+  have hm_univ : m ≤ Fintype.card (Fin D) := by rw [Fintype.card_fin]; exact hmD
+  let S_full := (Finset.exists_superset_card_eq hS₀_le hm_univ).choose
   have hS₀_sub : S₀ ⊆ S_full :=
-    (Finset.exists_superset_card_eq (Finset.subset_univ S₀) hS₀_le hm_univ).choose_spec.1
+    (Finset.exists_superset_card_eq hS₀_le hm_univ).choose_spec.1
   have hS_card : Fintype.card (Fin m) = S_full.card := by
     rw [Fintype.card_fin]
-    exact (Finset.exists_superset_card_eq (Finset.subset_univ S₀) hS₀_le hm_univ).choose_spec.2.symm
+    exact (Finset.exists_superset_card_eq hS₀_le hm_univ).choose_spec.2.symm
   have hmap_ι : Finset.univ.map ι = S_full :=
     (Function.Embedding.exists_of_card_eq_finset hS_card).choose_spec
   have hc_zero_outside {j : Fin D} (hj : j ∉ S_full) : c j = 0 := by
@@ -1297,16 +1328,13 @@ private theorem sparseModeWeight_spec (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD :
     have hsub_sum : (∑ j ∈ S_full, g j) = ∑ j : Fin D, g j :=
       Finset.sum_subset (Finset.subset_univ S_full) fun j _ hnot => hg0 j (hc_zero_outside hnot)
     rw [← hsub_sum, ← hmap_ι, Finset.sum_map]
-    rfl
   obtain ⟨_, _, hS_props, hS_l1⟩ := extTorusModes_props k
   have hν_ext : ν ∈ extTorusModes k := (Finset.mem_filter.mp hν).1
   have hc_mem : c ∈ (extTorusModes k).image (extLiftToFin k) :=
     Finset.mem_image.mpr ⟨ν, hν_ext, rfl⟩
   obtain ⟨hbal_c, hne_c⟩ := hS_props c hc_mem
-  have hw_bal : (∑ q : Fin m, w q) = 0 := by
-    dsimp only [w, sparseModeWeight]
-    rw [← hsum_gen c (fun _ h => h)]
-    exact hbal_c
+  have hw_bal : (∑ q : Fin m, w q) = 0 :=
+    (hsum_gen c (fun _ h => h)).symm.trans hbal_c
   have hw_ne : w ≠ 0 := by
     intro hw0
     apply hne_c
@@ -1316,12 +1344,9 @@ private theorem sparseModeWeight_spec (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD :
       obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hj
       exact congrFun hw0 q
     · exact hc_zero_outside hj
-  have hw_l1 : (∑ q : Fin m, |(w q : ℝ)|) ≤ 2 * ((D : ℕ) : ℝ) * (extFejerCutoff k : ℝ) := by
-    dsimp only [w, sparseModeWeight]
-    rw [← hsum_gen (fun j => |(c j : ℝ)|) (fun _ h => by simp [h])]
-    exact hS_l1 ν hν_ext
+  have hw_l1 : (∑ q : Fin m, |(w q : ℝ)|) ≤ 2 * ((D : ℕ) : ℝ) * (extFejerCutoff k : ℝ) :=
+    (hsum_gen (fun j => |(c j : ℝ)|) (fun _ h => by simp [h])).symm.trans (hS_l1 ν hν_ext)
   refine ⟨hw_bal, hw_ne, hw_l1, fun f => ?_⟩
-  dsimp only [w, sparseModeWeight]
   exact hsum_gen (fun j => (c j : ℝ) * f j) (fun _ h => by simp [h])
 
 /-- Bad coupling-coordinate set for `(m - 1)`-sparse slope polynomials on prefix `k`. -/
@@ -1648,7 +1673,9 @@ private theorem tupleOrderedBasis_slope_lower {k m : ℕ} (hk10 : 10 ≤ k)
           ≤ ∏ _l ∈ Finset.univ.erase (ι q), (2 * extSpecCap k) :=
             Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun l _ =>
               (abs_sub _ _).trans (by linarith [hE_le (q_eqv.symm (ι q)), hE_le (q_eqv.symm l)])
-        _ = (2 * extSpecCap k) ^ (D - 1) := by simp [D]
+        _ = (2 * extSpecCap k) ^ (D - 1) := by
+            rw [Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+              Fintype.card_fin]
     have hmid (ι : Fin m ↪ Fin D) :
         (∏ q : Fin m, ∏ l ∈ Finset.univ.erase (ι q), |E_num_cq (ι q) - E_num_cq l|) ≤
           (2 * extSpecCap k) ^ (m * (D - 1)) := by
@@ -1673,7 +1700,8 @@ private theorem tupleOrderedBasis_slope_lower {k m : ℕ} (hk10 : 10 ≤ k)
     have herase : (∏ ι ∈ Finset.univ.erase ι₀, Ft ι) ≤
         (2 * (D : ℝ) * (extFejerCutoff k : ℝ)) ^ (D.descFactorial m - 1) := by
       refine (Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun ι _ => hFt_le ι).trans_eq ?_
-      simp [Fintype.card_embedding_eq, D]
+      rw [Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+        Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin]
     rw [← Finset.mul_prod_erase Finset.univ Ft (Finset.mem_univ ι₀)]
     have h0_eq : Ft ι₀ = |deriv (extPhaseDetuning η k ν) cq| := hξ'_cq_val.symm
     rw [h0_eq]
@@ -1716,22 +1744,28 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
   have hk10 : 10 ≤ k := by omega
   let K := k + 3
   let D : ℕ := 2 ^ K
-  have h32_2k : 32 ≤ 2 ^ k := (le_max_left 32 m).trans hk_pow
   have hm_2k : m ≤ 2 ^ k := (le_max_right 32 m).trans hk_pow
   have hmD : m ≤ D := by
     dsimp only [D, K]
     calc m ≤ 2 ^ k := hm_2k
       _ ≤ 2 ^ k * 8 := Nat.le_mul_of_pos_right _ (by decide)
       _ = 2 ^ (k + 3) := by rw [pow_add]; rfl
-  obtain ⟨_, hd_gap, _, hN_pos, _, hR0_ge1, hRspec_ge1, hr_gap_pos, _, hγ_pos, _, _, _, _, hκ_nn,
-    hε_pos, _⟩ := extParams_basic hk10
-  obtain ⟨hd_slp, hr_slp_pos, _, hm_min_pos, hMgrid_pos, _⟩ := tupleParams_basic hk10 hm2 hmD
+  obtain ⟨_, _, _, _, _, hR0_ge1, hRspec_ge1, _, _, hγ_pos, _, _, _, _, hκ_nn, _, _⟩ :=
+    extParams_basic hk10
+  obtain ⟨_, _, _, hm_min_pos, _, _⟩ := tupleParams_basic hk10 hm2 hmD
   -- Bound every constituent of `explicitTupleModeThreshold k m` by powers of `2` with exponent `≤ D ^ (2 * m + 5)`.
   have hD_ge : 2 ^ 23 ≤ D := by
     dsimp only [D, K]
     exact Nat.pow_le_pow_right (by decide) (by omega)
   have hD_pos : 0 < D := Nat.two_pow_pos K
   have hK_le_D : K ≤ D := (Nat.lt_two_pow_self (n := K)).le
+  have h4K20 : 4 * K + 20 ≤ D := by
+    have hlt4 : K - 4 + 1 ≤ 2 ^ (K - 4) := Nat.lt_two_pow_self (n := K - 4)
+    have h16 : 16 * (K - 4 + 1) ≤ D := by
+      calc 16 * (K - 4 + 1) ≤ 2 ^ 4 * 2 ^ (K - 4) := Nat.mul_le_mul_left 16 hlt4
+        _ = 2 ^ K := by rw [← pow_add]; congr 1; dsimp only [K]; omega
+    dsimp only [K] at h16 ⊢
+    omega
   -- 1. `2 * extSpecCap k ≤ 2 ^ (2 * K + 6)`
   have h2R_le : 2 * extSpecCap k ≤ (2 : ℝ) ^ (2 * K + 6) := by
     unfold extSpecCap extBoxRadius
@@ -1755,7 +1789,7 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
       rw [pow_add, mul_comm (2 ^ K)]
       omega
     have hexp_le : (K + 20) * (D - 1) ≤ D ^ 2 := by
-      have hKD : K + 20 ≤ D := by dsimp only [K] at hD_ge ⊢; omega
+      have hKD : K + 20 ≤ D := by omega
       calc (K + 20) * (D - 1) ≤ D * D := Nat.mul_le_mul hKD (Nat.sub_le D 1)
         _ = D ^ 2 := (sq D).symm
     have hnat : (2 * (204800 * D) + 1) ^ (D - 1) ≤ 2 ^ (D ^ 2) := by
@@ -1781,7 +1815,7 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
     have hparam_inv : 1 / extGapParam k ≤ (2 : ℝ) ^ (2 * D) := by
       unfold extGapParam
       rw [one_div, inv_div, div_eq_mul_inv, one_div, inv_pow, inv_inv]
-      have h3K_le_D : 3 * K ≤ D := by dsimp only [K] at hD_ge ⊢; omega
+      have h3K_le_D : 3 * K ≤ D := by omega
       calc 6 * (extGapDeg k : ℝ) * (2 : ℝ) ^ D
           ≤ (2 : ℝ) ^ (3 * K) * (2 : ℝ) ^ D := mul_le_mul_of_nonneg_right h6deg (by positivity)
         _ ≤ (2 : ℝ) ^ D * (2 : ℝ) ^ D :=
@@ -1794,7 +1828,7 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
           ≤ 2 * ((2 : ℝ) ^ (2 * K + 6)) ^ (D * D) :=
             mul_le_mul_of_nonneg_left
               (pow_le_pow_left₀ (by linarith only [hRspec_ge1]) h2R_le _) two_pos.le
-        _ = (2 : ℝ) ^ ((2 * K + 6) * (D * D) + 1) := by rw [← pow_mul, pow_succ']; ring
+        _ = (2 : ℝ) ^ ((2 * K + 6) * (D * D) + 1) := by rw [← pow_mul, ← pow_succ']
     have hden_inv : (extGapParam k ^ (extGapDeg k / 2))⁻¹ ≤
         (2 : ℝ) ^ (2 * D * D ^ 2) := by
       rw [← inv_pow, ← one_div]
@@ -1802,7 +1836,8 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
           ≤ ((2 : ℝ) ^ (2 * D)) ^ (extGapDeg k / 2) :=
             pow_le_pow_left₀ (by positivity) hparam_inv _
         _ ≤ ((2 : ℝ) ^ (2 * D)) ^ (D ^ 2) :=
-            pow_le_pow_right₀ (by norm_num) ((Nat.div_le_self _ 2).trans hgap_deg_le)
+            pow_le_pow_right₀ (one_le_pow₀ (by norm_num))
+              ((Nat.div_le_self _ 2).trans hgap_deg_le)
         _ = (2 : ℝ) ^ (2 * D * D ^ 2) := (pow_mul 2 (2 * D) (D ^ 2)).symm
     rw [div_eq_mul_inv]
     calc 2 * (2 * extSpecCap k) ^ (D * D) * (extGapParam k ^ (extGapDeg k / 2))⁻¹
@@ -1811,11 +1846,16 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
       _ = (2 : ℝ) ^ (((2 * K + 6) * (D * D) + 1) + 2 * D * D ^ 2) := (pow_add _ _ _).symm
       _ ≤ (2 : ℝ) ^ (D ^ 4) := by
           apply pow_le_pow_right₀ (by norm_num)
-          have h2K6 : 2 * K + 6 ≤ D := by dsimp only [K] at hD_ge ⊢; omega
+          have h2K6 : 2 * K + 6 ≤ D := by omega
           have h1 : (2 * K + 6) * (D * D) ≤ D * (D * D) := Nat.mul_le_mul_right _ h2K6
+          have h1_pos : 1 ≤ D * (D * D) := Nat.mul_pos hD_pos (Nat.mul_pos hD_pos hD_pos)
           have h2 : 2 * D * D ^ 2 = 2 * (D * (D * D)) := by ring
-          have h4 : D ^ 4 = D * (D * (D * D)) := by ring
-          nlinarith [hD_ge]
+          have h4_sum : ((2 * K + 6) * (D * D) + 1) + 2 * D * D ^ 2 ≤ 4 * (D * (D * D)) := by
+            omega
+          have h4_mul : 4 * (D * (D * D)) ≤ D * (D * (D * D)) :=
+            Nat.mul_le_mul_right _ (by omega : 4 ≤ D)
+          have h4_pow : D * (D * (D * D)) = D ^ 4 := by ring
+          exact h4_sum.trans (h4_mul.trans_eq h4_pow)
   -- 4. `tupleSlopeDeg k m ≤ D ^ (m + 2)` and `1 / tupleMinSlope k m ≤ 2 ^ (D ^ (m + 5))`
   have hm_le_D : m ≤ D := hmD
   have hdeg_le : tupleSlopeDeg k m ≤ D ^ (m + 2) := by
@@ -1859,7 +1899,7 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
           ≤ ((2 : ℝ) ^ (2 * K + 6)) ^ tupleSlopeDeg k m :=
             pow_le_pow_left₀ (by linarith only [hRspec_ge1]) h2R_le _
         _ ≤ ((2 : ℝ) ^ (2 * K + 6)) ^ (D ^ (m + 2)) :=
-            pow_le_pow_right₀ (by norm_num) hdeg_le
+            pow_le_pow_right₀ (one_le_pow₀ (by norm_num)) hdeg_le
         _ = (2 : ℝ) ^ ((2 * K + 6) * D ^ (m + 2)) := (pow_mul _ _ _).symm
     have h2DM_pow : (2 * ((D : ℕ) : ℝ) * (extFejerCutoff k : ℝ)) ^ (D.descFactorial m - 1) ≤
         (2 : ℝ) ^ ((2 * K + 20) * D ^ m) := by
@@ -1876,7 +1916,8 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
       calc (2 * ((D : ℕ) : ℝ) * ((204800 * D : ℕ) : ℝ)) ^ (D.descFactorial m - 1)
           ≤ ((2 : ℝ) ^ (2 * K + 20)) ^ (D.descFactorial m - 1) :=
             pow_le_pow_left₀ (by positivity) hbase_r _
-        _ ≤ ((2 : ℝ) ^ (2 * K + 20)) ^ (D ^ m) := pow_le_pow_right₀ (by norm_num) hexp_m
+        _ ≤ ((2 : ℝ) ^ (2 * K + 20)) ^ (D ^ m) :=
+            pow_le_pow_right₀ (one_le_pow₀ (by norm_num)) hexp_m
         _ = (2 : ℝ) ^ ((2 * K + 20) * D ^ m) := (pow_mul _ _ _).symm
     have hSlp_pow : (tupleSlopeParam k m ^ tupleSlopeDeg k m)⁻¹ ≤
         (2 : ℝ) ^ (D ^ (m + 3) * D ^ (m + 2)) := by
@@ -1885,7 +1926,7 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
           ≤ ((2 : ℝ) ^ (D ^ (m + 3))) ^ tupleSlopeDeg k m :=
             pow_le_pow_left₀ (by positivity) hSlpParamInv _
         _ ≤ ((2 : ℝ) ^ (D ^ (m + 3))) ^ (D ^ (m + 2)) :=
-            pow_le_pow_right₀ (by norm_num) hdeg_le
+            pow_le_pow_right₀ (one_le_pow₀ (by norm_num)) hdeg_le
         _ = (2 : ℝ) ^ (D ^ (m + 3) * D ^ (m + 2)) := (pow_mul _ _ _).symm
     calc 2 * (2 * extSpecCap k) ^ tupleSlopeDeg k m *
           (2 * ((D : ℕ) : ℝ) * (extFejerCutoff k : ℝ)) ^ (D.descFactorial m - 1) *
@@ -1903,7 +1944,7 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
           rw [hp_add, ← pow_add, ← pow_add, ← pow_add]
       _ ≤ (2 : ℝ) ^ (2 * D ^ (2 * m + 5)) := by
           apply pow_le_pow_right₀ (by norm_num)
-          have h2K20 : 2 * K + 20 ≤ D := by dsimp only [K] at hD_ge ⊢; omega
+          have h2K20 : 2 * K + 20 ≤ D := by omega
           have hm1_d : (2 * K + 6) * D ^ (m + 2) ≤ D * D ^ (m + 2) :=
             Nat.mul_le_mul_right _ (by omega)
           have hm2_d : (2 * K + 20) * D ^ m ≤ D * D ^ m :=
@@ -1935,7 +1976,7 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
       _ = (2 : ℝ) ^ ((2 * K + 20) + D ^ 4) := (pow_add _ _ _).symm
       _ ≤ (2 : ℝ) ^ (2 * D ^ 4) := by
           apply pow_le_pow_right₀ (by norm_num)
-          have h1 : 2 * K + 20 ≤ D := by dsimp only [K] at hD_ge ⊢; omega
+          have h1 : 2 * K + 20 ≤ D := by omega
           have h2 : D ≤ D ^ 4 := by
             calc D = D ^ 1 := (pow_one D).symm
               _ ≤ D ^ 4 := Nat.pow_le_pow_right hD_pos (by decide)
@@ -1986,10 +2027,10 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
     rw [Nat.cast_add, Nat.cast_one]
     calc (Nat.ceil X : ℝ) + 1 ≤ X + 2 := hceil_lt
       _ ≤ 2 * (2 : ℝ) ^ (K + 3 + 4 * D ^ (2 * m + 5)) := by linarith only [hX_le, h2_le]
-      _ = (2 : ℝ) ^ (K + 4 + 4 * D ^ (2 * m + 5)) := by rw [pow_succ']; congr 1; omega
+      _ = (2 : ℝ) ^ (K + 4 + 4 * D ^ (2 * m + 5)) := by rw [← pow_succ']; congr 1; omega
       _ ≤ (2 : ℝ) ^ (5 * D ^ (2 * m + 5)) := by
           apply pow_le_pow_right₀ (by norm_num)
-          have h1 : K + 4 ≤ D := by dsimp only [K] at hD_ge ⊢; omega
+          have h1 : K + 4 ≤ D := by omega
           have h2 : D ≤ D ^ (2 * m + 5) := by
             calc D = D ^ 1 := (pow_one D).symm
               _ ≤ D ^ (2 * m + 5) := Nat.pow_le_pow_right hD_pos (by omega)
@@ -2021,7 +2062,6 @@ private theorem explicitTupleModeThreshold_doubly_exp_upper {m : ℕ} (hm2 : 2 �
     have hm_ne : tupleMinSlope k m ≠ 0 := hm_min_pos.ne'
     dsimp only [D, K] at h4_ne ⊢
     field_simp [h4_ne, hm_ne]
-    ring
   rw [hcancel_osc]
   calc 2 * (tupleMicroGridCount k m : ℝ) * (extModeBound k : ℝ) *
         (2 + Real.sqrt 2 * extCurvCap k / tupleMinSlope k m) * (1 / tupleMinSlope k m)
@@ -2093,7 +2133,7 @@ private theorem tupleMicroGrid_step_bounds {k m : ℕ} (hk10 : 10 ≤ k) (hm2 : 
 theorem subfactorial_natFindFree_sparse_torus_threshold :
     (∀ {m : ℕ}, 2 ≤ m → ∀ᶠ k : ℕ in atTop,
       explicitTupleModeThreshold k m ≤ (2 : ℝ) ^ ((2 ^ (k + 3)) ^ (2 * m + 6))) ∧
-    (∀ {k m : ℕ} (hk10 : 10 ≤ k) (hm1 : 1 ≤ m) (_hm2 : 2 ≤ m) (hmD : m ≤ 2 ^ (k + 3)),
+    (∀ {k m : ℕ} (_hk10 : 10 ≤ k) (hm1 : 1 ≤ m) (_hm2 : 2 ≤ m) (hmD : m ≤ 2 ^ (k + 3)),
       let D : ℕ := 2 ^ (k + 3)
       pathPauliDisorderLaw (extCoordMap k ⁻¹' tupleBadIdx k hm1 hmD) ≤
         ENNReal.ofReal ((1 / 2 : ℝ) ^ D) ∧
@@ -2275,8 +2315,9 @@ theorem subfactorial_natFindFree_sparse_torus_threshold :
       rw [sub_zero, sub_zero, abs_sub_comm (ξ' cq)] at htri
       linarith only [hξ'_cq, hdiff_le, htri]
     have ht_pos : 0 < t_obs := (zero_lt_one.trans_le hT_one).trans_le ht_obs_ge
-    have hosc := abs_integral_gaussian_cexp_Icc_le hab ht_pos hm_min_pos hκ_nn hd1 hc1 hd2 hc2
-      hlo_all hcurv
+    have hosc := norm_gaussianPDF_nonstationary_phase_le_aux (φ := 0) hab ht_pos hm_min_pos hκ_nn
+      hd1 hc1 hd2 hc2 hlo_all hcurv
+    simp only [add_zero] at hosc
     refine hosc.trans ?_
     exact div_le_div_of_nonneg_left
       (add_nonneg two_pos.le (div_nonneg (mul_nonneg (Real.sqrt_nonneg 2) hκ_nn) hm_min_pos.le))
@@ -2305,8 +2346,8 @@ private def threeLevelCrossingReading {I : Type*} [Fintype I] [DecidableEq I] [N
         ring }
     1
     (fun A => by
-      let V := H.2.isHermitian.eigenvectorUnitary
-      let E := H.2.isHermitian.eigenvalues
+      dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+      rw [one_mul]
       have hconj_norm : ‖star V.val * A * V.val‖ = ‖A‖ := by
         have h := l2_opNorm_unitary_conj_eq (Unitary.star_mem V.2) A
         rwa [star_star] at h
@@ -2362,35 +2403,32 @@ private theorem threeLevelCrossingReading_spec {I : Type*} [Fintype I] [Decidabl
     dsimp only [L, threeLevelCrossingReading]
     exact LinearMap.mkContinuous_norm_le _ zero_le_one _
   have hzero_L : L (unitaryEvolution H.val σ) = 0 := by
-    have hspec := unitaryEvolution_spectral H.2.isHermitian σ
-    have hd_eq : (fun i : I => Complex.exp (-(Complex.I * (σ : ℂ) * (E i : ℂ)))) =
-        (fun i : I => wave (-σ * E i)) := by
-      funext i; rw [wave]; congr 1; push_cast; ring
-    rw [hspec, hd_eq]
+    rw [unitaryEvolution_spectral H.2.isHermitian σ]
     dsimp only [L, threeLevelCrossingReading, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
-      AddHom.coe_mk]
+      AddHom.coe_mk, E, V]
     rw [hdiag_conj]
     simp only [Matrix.diagonal_apply_eq]
-    calc (1 / 4 : ℂ) * wave (σ * E i₀) * wave (-σ * E i₀) +
-          (1 / 4 : ℂ) * wave (σ * E i₁) * wave (-σ * E i₁) -
-          (1 / 2 : ℂ) * wave (σ * E i₂) * wave (-σ * E i₂)
-        = (1 / 4 : ℂ) * (wave (σ * E i₀) * wave (-σ * E i₀)) +
-          (1 / 4 : ℂ) * (wave (σ * E i₁) * wave (-σ * E i₁)) -
-          (1 / 2 : ℂ) * (wave (σ * E i₂) * wave (-σ * E i₂)) := by ring
-      _ = (1 / 4 : ℂ) * 1 + (1 / 4 : ℂ) * 1 - (1 / 2 : ℂ) * 1 := by simp_rw [hwave_cancel]
-      _ = 0 := by ring
+    have hexp (i : I) : wave (σ * H.2.isHermitian.eigenvalues i) *
+        Complex.exp (-(Complex.I * ((σ : ℂ) * (H.2.isHermitian.eigenvalues i : ℂ)))) = 1 := by
+      rw [wave, ← Complex.exp_add]
+      have h0 : ((σ * H.2.isHermitian.eigenvalues i : ℝ) : ℂ) * Complex.I +
+          -(Complex.I * ((σ : ℂ) * (H.2.isHermitian.eigenvalues i : ℂ))) = 0 := by
+        push_cast; ring
+      rw [h0, Complex.exp_zero]
+    simp only [mul_assoc, hexp, mul_one]
+    ring
   have hwt0 : weights V L i₀ = (1 / 4 : ℂ) * wave (σ * E i₀) := by
     unfold weights
     dsimp only [L, threeLevelCrossingReading, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
       AddHom.coe_mk]
     rw [hdiag_conj]
-    simp [Matrix.diagonal_apply_eq, Ne.symm h01, Ne.symm h02]
+    simp [Matrix.diagonal_apply_eq, Ne.symm h01, Ne.symm h02, E]
   have hwt1 : weights V L i₁ = (1 / 4 : ℂ) * wave (σ * E i₁) := by
     unfold weights
     dsimp only [L, threeLevelCrossingReading, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
       AddHom.coe_mk]
     rw [hdiag_conj]
-    simp [Matrix.diagonal_apply_eq, h01, Ne.symm h12]
+    simp [Matrix.diagonal_apply_eq, h01, Ne.symm h12, E]
   refine ⟨hnorm_L, hzero_L, fun S => ⟨?_, ?_⟩⟩
   · unfold coefficient frequency
     rw [hwt0]
@@ -2444,7 +2482,6 @@ private theorem resolvedTerm_sub_adjusted_forwardTerm_ge {η : ℝ} (hη0 : 0 �
       exact if_neg fun h => h.2.not_ge halign
     rw [hres0, zero_sub]
     have hx_ne : x ≠ 0 := by intro h0; rw [h0, abs_zero] at hx8; norm_num at hx8
-    have hx_pos : 0 < |x| := lt_of_lt_of_le (by norm_num) hx8
     have hsinc : |Real.sinc x| ≤ 1 / 8 := by
       calc |Real.sinc x| ≤ 1 / |x| := by
             simpa only [one_div] using abs_real_sinc_le_inv_abs hx_ne
@@ -2937,8 +2974,6 @@ private theorem pairMass_shifted_resolution_le {I : Type*} [Fintype I] [Decidabl
   unfold shiftedModes
   let E := H.2.isHermitian.eigenvalues
   let g := E j - E i
-  let e_sub (S : ↥F) := ∑ k ∈ S.val, E k
-  let c_sub (S : ↥F) := circuitMinor H W S.val * wave (-σ * e_sub S)
   let osc (z : ℂ) (x : ℝ) : ℝ := z.re * Real.sinc x - z.im * oddWeight x
   have hterm_id (z : ℂ) (d : ℝ) :
       2 * forwardTerm z (w * d) - forwardTerm z (w * (d + g)) - forwardTerm z (w * (d - g)) =
@@ -2977,11 +3012,6 @@ private theorem pairMass_shifted_resolution_le {I : Type*} [Fintype I] [Decidabl
     calc |z.re * Real.sinc x| + |z.im * oddWeight x|
         ≤ ‖z‖ * (1 / (w * δ)) + ‖z‖ * (2 / (w * δ)) := add_le_add h1 h2
       _ = 3 * ‖z‖ / (w * δ) := by ring
-  have hc_norm (S : ↥F) : ‖c_sub S‖ ≤ 1 := by
-    dsimp only [c_sub]
-    rw [norm_mul, wave, Complex.norm_exp_ofReal_mul_I, mul_one]
-    exact principal_weight_le
-      (H.2.isHermitian.eigenvectorUnitary⁻¹ * W * H.2.isHermitian.eigenvectorUnitary)⁻¹ S.val
   let K_term (S T : Finset I) : ℝ :=
     let z := (circuitMinor H W S * wave (-σ * ∑ k ∈ S, E k)) *
       conj (circuitMinor H W T * wave (-σ * ∑ k ∈ T, E k))
@@ -3442,7 +3472,7 @@ private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
             mul_le_mul_of_nonneg_left hK3_le_D (by positivity)
         _ = 4 * C_norm * (D : ℝ) ^ 2 := by ring
     have h2_le : (2 : ℝ) ≤ 4 * (D : ℝ) ^ 2 := by
-      have h1D : (1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast hD_pos
+      have h1D : (1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast Nat.two_pow_pos K
       nlinarith
     push_cast
     nlinarith only [hfl_E, h2_le, hC]
@@ -3720,13 +3750,8 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
     let K := k + 3
     let P := nearHilbertContinuousCircuitBudget K
     let I_idx := PrefixIndex (k + 1)
-    let m_card := Fintype.card (ChainLabel K)
     let μ := pathPauliDisorderLaw
     letI : IsProbabilityMeasure μ := by dsimp [μ, pathPauliDisorderLaw]; infer_instance
-    have hm_eq : m_card = 12 * k + 27 := by
-      have hc := card_prefixIndex (k + 1)
-      rw [Fintype.card_fin] at hc
-      dsimp only [m_card, K]; omega
     let R_thr : ℝ := 1 / (80 * ((12 * k + 27 : ℕ) : ℝ) * t)
     have hR_pos : 0 < R_thr := by dsimp only [R_thr]; positivity
     let A_coord (i : I_idx) : Set PathPauliDisorder := {ω | R_thr ≤ |prefixPoint k ω i|}
@@ -3784,20 +3809,6 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
         (unitaryEvolution H.val v) (z • C.eval.val)
       rw [norm_sub_rev (unitaryEvolution H.val σ)] at htri
       have h180 : (1 / 80 : ℝ) ≤ (v - σ) * ‖H.val‖ := by linarith only [hsep, hfit, hstep, htri]
-      have hH_le : ‖H.val‖ ≤ ((12 * k + 27 : ℕ) : ℝ) * R_thr := by
-        rw [← hgen, numberedGenerator]
-        refine (norm_sum_le _ _).trans ?_
-        have hterm (l : PathLabel (k + 1)) :
-            ‖(prefixPoint k ω ((pathCoeffEquiv (k + 1)).symm l) : ℂ) •
-              finitePauliMatrix (pathWord l)‖ ≤ R_thr := by
-          rw [norm_smul, norm_finitePauliMatrix, mul_one, Complex.norm_real, Real.norm_eq_abs]
-          exact hcap _
-        refine (Finset.sum_le_sum fun l _ => hterm l).trans_eq ?_
-        have hcard_pl : Fintype.card (PathLabel (k + 1)) = 12 * k + 27 := by
-          rw [← Fintype.card_congr (pathCoeffEquiv (k + 1)), card_prefixIndex (k + 1)]
-          omega
-        simp [hcard_pl]
-      -- Wait: if `|prefixPoint k ω i| < R_thr` strictly (`hnot_union` gives `< R_thr`!), we get `< 1 / 80`!
       have hlt_cap (i : I_idx) : |prefixPoint k ω i| < R_thr :=
         lt_of_not_ge fun hi => hnot_union (mem_iUnion.mpr ⟨i, hi⟩)
       have hH_lt : ‖H.val‖ < ((12 * k + 27 : ℕ) : ℝ) * R_thr := by
