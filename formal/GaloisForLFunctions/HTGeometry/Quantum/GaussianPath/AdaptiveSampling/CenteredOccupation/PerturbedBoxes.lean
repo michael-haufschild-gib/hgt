@@ -34,10 +34,11 @@ private theorem clock_supported {A : ℝ} (hA : 0≤A) :
   exact (mul_le_mul_of_nonneg_left hu' hA).trans_eq (mul_one A)
 
 theorem transverse_supported (v : I → ℝ) {B : ℝ} (hB : 0<B) :
-    ∀ᵐ z ∂(transverseLaw v B : Measure _), ∀ i, ‖z i‖≤|v i|/(2*B) := by
+    ∀ᵐ z ∂(transverseLaw v B : Measure (UnitAddTorus I)), ∀ i, ‖z i‖≤|v i|/(2*B) := by
   rw [transverseLaw,finiteClockSampledPhaseProbabilityMeasure,ProbabilityMeasure.toMeasure_map]
-  have hm : MeasurableSet {z : UnitAddTorus I | ∀ i, ‖z i‖≤|v i|/(2*B)} :=
-    measurableSet_setOf_forall fun i => measurableSet_le (measurable_pi_apply i).norm measurable_const
+  have hm : MeasurableSet {z : UnitAddTorus I | ∀ i, ‖z i‖≤|v i|/(2*B)} := by
+    rw [Set.setOf_forall]
+    exact MeasurableSet.iInter fun i => measurableSet_le (measurable_pi_apply i).norm measurable_const
   apply (ae_map_iff (finiteClockPhasePoint_continuous v).aemeasurable hm).mpr
   filter_upwards [clock_supported (div_nonneg pi_pos.le hB.le)] with t ht i
   apply (show ‖finiteClockPhasePoint v t i‖≤‖t*v i/(2*π)‖ from QuotientAddGroup.norm_mk_le_norm).trans
@@ -57,13 +58,13 @@ theorem box_liminf (ω : I → ℝ) (a τ : ℝ) (v : I → ℝ) {B : ℝ} (hB :
   have hl := ProbabilityMeasure.le_liminf_measure_open_of_tendsto hc (isOpen_arcBox c w)
   rw [finiteTorusHaarProbabilityMeasure_toMeasure_eq_volume,volume_arcBox c w hw] at hl
   apply hl.trans (Filter.liminf_le_liminf (Eventually.of_forall fun N => ?_))
-  let λ' : Measure (UnitAddTorus I) := transverseLaw v B
+  let jitter : Measure (UnitAddTorus I) := transverseLaw v B
   let μ : Measure (UnitAddTorus I) := ν N
-  change (μ ∗ λ') (arcBox c w)≤μ (arcBox c y)
+  change (μ ∗ jitter) (arcBox c w)≤μ (arcBox c y)
   rw [Measure.conv,Measure.map_apply measurable_add (isOpen_arcBox c w).measurableSet]
   have hsub : (fun p : UnitAddTorus I × UnitAddTorus I => p.1+p.2) ⁻¹' arcBox c w
-      ≤ᵐ[μ.prod λ'] (arcBox c y) ×ˢ Set.univ := by
-    filter_upwards [(Measure.quasiMeasurePreserving_snd (μ:=μ) (ν:=λ')).ae (transverse_supported v hB)] with p hp
+      ≤ᵐ[μ.prod jitter] (arcBox c y) ×ˢ Set.univ := by
+    filter_upwards [(Measure.quasiMeasurePreserving_snd (μ:=μ) (ν:=jitter)).ae (transverse_supported v hB)] with p hp
     intro he
     refine ⟨fun i _ => ?_,mem_univ _⟩
     have hi : dist (p.1 i+p.2 i) (c i)<w i/2 := he i (mem_univ i)

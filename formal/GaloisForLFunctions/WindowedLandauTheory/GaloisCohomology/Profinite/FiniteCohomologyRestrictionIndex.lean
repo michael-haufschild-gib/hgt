@@ -22,7 +22,7 @@ attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
 omit [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)] in
 
-private theorem indResAdjunction_counit_app_hom_mk (A : Rep.{u} k G) (g : G) (a : A) :
+theorem indResAdjunction_counit_app_hom_mk (A : Rep.{u} k G) (g : G) (a : A) :
     ((indResAdjunction k S.subtype).counit.app A).hom
       (Representation.IndV.mk S.subtype (res S.subtype A).ρ g a) = A.ρ g⁻¹ a := by
   let B := res S.subtype A
@@ -37,7 +37,7 @@ private theorem indResAdjunction_counit_app_hom_mk (A : Rep.{u} k G) (g : G) (a 
   change c.hom (Representation.IndV.mk S.subtype B.ρ g a) = _
   rw [← hg, Rep.hom_comm_apply, h₁]
 
-private theorem unit_comp_indCoindIso_inv_comp_counit (A : Rep.{u} k G) :
+theorem unit_comp_indCoindIso_inv_comp_counit (A : Rep.{u} k G) :
     (resCoindAdjunction.{u, u} k S.subtype).unit.app A ≫ (indCoindIso (res S.subtype A)).inv ≫
       (indResAdjunction.{u} k S.subtype).counit.app A = S.index • 𝟙 A := by
   ext a

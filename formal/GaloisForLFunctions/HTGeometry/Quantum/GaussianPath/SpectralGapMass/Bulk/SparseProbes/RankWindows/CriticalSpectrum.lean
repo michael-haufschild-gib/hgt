@@ -16,7 +16,8 @@ private abbrev Reg (N : ℕ) := Matrix (Fin N→Bool) (Fin N→Bool) ℂ
 
 /-- The physical energy Gaussian, at scaled time squared x, wrapped in radians. -/
 def wrapped (x : NNReal) : ProbabilityMeasure Angle :=
-  (⟨gaussianReal 0 (12*x),inferInstance⟩ : ProbabilityMeasure ℝ).map (measurable_phase 1).aemeasurable
+  ProbabilityMeasure.map (⟨gaussianReal 0 (12*x),inferInstance⟩ : ProbabilityMeasure ℝ)
+    (f:=phase 1) (measurable_phase 1).aemeasurable
 
 /-- Sum of independent angles with the indicated laws. -/
 def sumLaw (μ ν : ProbabilityMeasure Angle) : ProbabilityMeasure Angle :=
@@ -36,7 +37,9 @@ private theorem moment_sum (μ ν : ProbabilityMeasure Angle) (p : ℕ) :
 
 private theorem moment_wrapped (p : ℕ) (x : NNReal) :
     moment p (wrapped x)=(Real.exp (-6*((p:ℝ)^2*x)):ℂ) := by
-  rw [moment,wrapped,ProbabilityMeasure.toMeasure_map,integral_fourier_map_phase,characteristic_limit]
+  rw [moment,wrapped,ProbabilityMeasure.toMeasure_map,integral_fourier_map_phase]
+  change charFun (gaussianReal 0 (12*x)) (((p:ℤ):ℝ)*1)=_
+  rw [characteristic_limit]
   congr 2
   push_cast
   ring

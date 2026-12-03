@@ -1,5 +1,6 @@
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.AdaptiveSampling.CenteredOccupation.ResonanceGenerator
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.AdaptiveSampling.Weyl
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.AdaptiveSampling.Weyl.Geometric
 import GaloisForLFunctions.HTGeometry.ActivePhaseLattice
 import GaloisForLFunctions.HTGeometry.CompletedTimeBohrMean
 
@@ -49,14 +50,17 @@ theorem transverse_haar (ω : I → ℝ) (a τ : ℝ) (m : I → ℤ) (v : I →
   have hc (N : ℕ) : (∫ x, UnitAddTorus.mFourier w x ∂(perturbedLaw ω a τ v B N : Measure _))=
       (∫ x, UnitAddTorus.mFourier w x ∂(ν N : Measure _))*
       (∫ x, UnitAddTorus.mFourier w x ∂(transverseLaw v B : Measure _)) := by
-    rw [perturbedLaw,integral_conv (integrable_continuous_of_compactSpace _ (UnitAddTorus.mFourier w))]
+    change (∫ x, UnitAddTorus.mFourier w x ∂((ν N : Measure _) ∗ (transverseLaw v B : Measure _)))=_
+    rw [integral_conv (integrable_continuous_of_compactSpace _ (UnitAddTorus.mFourier w))]
     simp_rw [mFourier_add_point,integral_const_mul]
     exact integral_mul_const _ _
   simp_rw [hc]
   by_cases h : ∃ k : ℤ, τ*finiteTorusCharacterDetuning w ω=(k:ℝ)*(2*π)
   · obtain ⟨k,hk⟩ := h
     obtain ⟨l,hl⟩ := hgen w k hk
-    have hne : l≠0 := by rintro rfl; exact hw (by simpa using hl)
+    have hne : l≠0 := by
+      rintro rfl
+      exact hw (funext fun i => (congrFun hl i).trans (zero_mul (m i)))
     rw [hl,transverse_character m v hB hdet hne]
     simp only [mul_zero]
     exact tendsto_const_nhds

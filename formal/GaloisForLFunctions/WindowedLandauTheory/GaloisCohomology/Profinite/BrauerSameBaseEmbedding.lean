@@ -16,14 +16,11 @@ variable {K F J L M N : Type} [Field K] [Field F] [Field J] [Field L] [Field M] 
   [Algebra K F] [Algebra F J] [Algebra K J]
   [Algebra K L] [Algebra K M] [Algebra F M] [Algebra K N] [Algebra F N] [Algebra J N]
   [IsScalarTower K F M] [IsScalarTower K F N] [IsScalarTower K J N] [IsScalarTower F J N]
-  [IsGalois K L] [IsGalois F M] [IsGalois J N]
+  [Normal K L] [Normal F M]
 
-theorem brauerMapAlong_comp (e : L →ₐ[K] M) (f : M →ₐ[F] N) :
-    brauerMapAlong K J L N ((f.restrictScalars K).comp e) =
-      brauerMapAlong K F L M e ≫ brauerMapAlong F J M N f := by
-  unfold brauerMapAlong
-  rw [← cohomologyMapAlong_comp]
-  refine cohomologyMapAlong_congr _ _ _ _ ?_ (fun _ => Additive.toMul.injective (Units.ext rfl)) 2
+theorem galRestrictAlong_comp (e : L →ₐ[K] M) (f : M →ₐ[F] N) :
+    (galRestrictAlong K F L M e).comp (galRestrictAlong F J M N f) =
+      galRestrictAlong K J L N ((f.restrictScalars K).comp e) := by
   apply MonoidHom.ext
   intro σ
   apply AlgEquiv.ext
@@ -33,7 +30,17 @@ theorem brauerMapAlong_comp (e : L →ₐ[K] M) (f : M →ₐ[F] N) :
   have h := galRestrictAlong_commutes K J L N q σ x
   have hE := galRestrictAlong_commutes K F L M e (galRestrictAlong F J M N f σ) x
   have hF := galRestrictAlong_commutes F J M N f σ (e x)
-  exact h.trans (hF.symm.trans (congrArg f hE.symm))
+  exact ((congrArg f hE).trans hF).trans h.symm
+
+variable [IsGalois K L] [IsGalois F M] [IsGalois J N]
+
+theorem brauerMapAlong_comp (e : L →ₐ[K] M) (f : M →ₐ[F] N) :
+    brauerMapAlong K J L N ((f.restrictScalars K).comp e) =
+      brauerMapAlong K F L M e ≫ brauerMapAlong F J M N f := by
+  unfold brauerMapAlong
+  rw [← cohomologyMapAlong_comp]
+  exact cohomologyMapAlong_congr _ _ _ _ (galRestrictAlong_comp (J := J) e f).symm
+    (fun _ => Additive.toMul.injective (Units.ext rfl)) 2
 
 end Composition
 
@@ -99,5 +106,6 @@ end GroundTheory.ProfCoh
 #print axioms GroundTheory.ProfCoh.isIso_brauerMapAlong_of_bijective
 #print axioms GroundTheory.ProfCoh.brauerMapAlong_val_eq_brauerInflation
 
+#print axioms GroundTheory.ProfCoh.galRestrictAlong_comp
 #print axioms GroundTheory.ProfCoh.brauerMapAlong_comp
 #print axioms GroundTheory.ProfCoh.brauerMapAlong_id_eq_res

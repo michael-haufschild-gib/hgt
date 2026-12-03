@@ -20,7 +20,7 @@ theorem large_charge_cube (ω : I → ℝ) (a τ : ℝ) (m : I → ℤ)
         (arcBox c (fun _ => y))) := by
   obtain ⟨s,hs,hB⟩ := sparse_charge m L hm
   let B := (chargeOn m s:ℝ)
-  have hsize : 2/y≤B := hL.trans (by exact_mod_cast hB)
+  have hsize : 2/y≤B := hL.trans (Nat.cast_le.mpr hB)
   have hpos : 0<B := (div_pos two_pos hy).trans_le hsize
   have hinv : 1/B≤y/2 := (div_le_iff₀ hpos).mpr (by
     have h := (div_le_iff₀ hy).mp hsize
@@ -43,9 +43,9 @@ theorem large_charge_cube (ω : I → ℝ) (a τ : ℝ) (m : I → ℤ)
   have hh := box_liminf ω a τ v hpos hc c (fun _ => y) w hw hfit
   have he : ∏ i, ENNReal.ofReal (w i)=(ENNReal.ofReal y)^Fintype.card I*(ENNReal.ofReal (1/2:ℝ))^s.card := by
     simp only [w,ENNReal.ofReal_mul hy.le,apply_ite ENNReal.ofReal,ENNReal.ofReal_one,prod_mul_distrib,
-      prod_const,card_univ,prod_ite_mem,univ_inter,prod_const_one,mul_one]
+      prod_const,card_univ,prod_ite_mem,Finset.univ_inter]
   rw [he] at hh
-  exact (mul_le_mul_left' (pow_le_pow_of_le_one' (by norm_num) hs) _).trans hh
+  exact (mul_le_mul_right (pow_le_pow_right_of_le_one' (by norm_num) hs) _).trans hh
 
 #print axioms large_charge_cube
 end

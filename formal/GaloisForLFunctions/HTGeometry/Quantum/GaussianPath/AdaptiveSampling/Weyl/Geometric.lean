@@ -1,0 +1,55 @@
+import GaloisForLFunctions.HTGeometry.Quantum.IntegerClockPhaseEquidistribution
+
+/-! # Individual Fourier modes on an affine observation clock -/
+open Filter Set MeasureTheory
+open scoped Topology
+namespace GaloisForLFunctions.HTGeometry.AdaptiveSampling
+noncomputable section
+
+private theorem mean_powers {z : ℂ} (hz : ‖z‖ = 1) (hne : z ≠ 1) :
+    Tendsto (fun n : ℕ => (n:ℂ)⁻¹ * ∑ j ∈ Finset.range n, z^j) atTop (𝓝 0) := by
+  apply tendsto_zero_iff_norm_tendsto_zero.mpr
+  apply squeeze_zero (fun _ => norm_nonneg _) _ (tendsto_const_div_atTop_nhds_zero_nat (2/‖z-1‖))
+  intro n
+  rw [geom_sum_eq hne, norm_mul, norm_inv, norm_div,Complex.norm_natCast]
+  have hb : ‖z^n-1‖ ≤ 2 := (norm_sub_le _ _).trans_eq (by rw [norm_pow,hz,one_pow,norm_one]; norm_num)
+  rw [show (2/‖z-1‖)/(n:ℝ) = (n:ℝ)⁻¹*(2/‖z-1‖) by ring]
+  exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hb (norm_nonneg _)) (by positivity)
+
+/-- The empirical Fourier coefficient vanishes whenever this character
+has nonintegral winding. Other characters may be resonant. -/
+theorem off_resonance_character {I : Type*} [Fintype I] (ω : I → ℝ) (τ a : ℝ) (m : I → ℤ)
+    (hn : ∀ k : ℤ, τ*finiteTorusCharacterDetuning m ω≠(k:ℝ)*(2*Real.pi)) :
+    Tendsto (fun N => ∫ x, UnitAddTorus.mFourier m x
+      ∂(integerClockPrefixLaw (fun n => finiteClockPhasePoint ω (a+(n:ℝ)*τ)) N : Measure _))
+      atTop (𝓝 0) := by
+  simp_rw [integral_integerClockPrefixLaw _ _ _ (UnitAddTorus.mFourier m).continuous.measurable,
+    mFourier_finiteClockPhasePoint]
+  let d := finiteTorusCharacterDetuning m ω
+  let z := Complex.exp (((τ*d:ℝ):ℂ)*Complex.I)
+  let u := Complex.exp (((a*d:ℝ):ℂ)*Complex.I)
+  have hz : z ≠ 1 := by
+    intro h
+    obtain ⟨k,hk⟩ := Complex.exp_eq_one_iff.mp h
+    apply hn k
+    apply Complex.ofReal_injective
+    apply mul_right_cancel₀ Complex.I_ne_zero
+    push_cast
+    simpa only [Complex.ofReal_mul, mul_assoc] using hk
+  have he (n : ℕ) : Complex.exp ((((a+(n:ℝ)*τ)*d:ℝ):ℂ)*Complex.I) = u*z^n := by
+    dsimp only [z,u]
+    rw [←Complex.exp_nat_mul,←Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  change Tendsto (fun N : ℕ => _ * ∑ j ∈ Finset.range (N+1),
+    Complex.exp ((((a+(j:ℝ)*τ)*d:ℝ):ℂ)*Complex.I)) atTop (𝓝 0)
+  simp_rw [he,←Finset.mul_sum,mul_left_comm _ u]
+  have hav := ((mean_powers (z := z) (Complex.norm_exp_ofReal_mul_I _) hz).comp
+    (tendsto_add_atTop_nat 1)).const_mul u
+  rw [mul_zero] at hav
+  simpa only [Function.comp_apply, Nat.cast_add, Nat.cast_one] using hav
+
+#print axioms off_resonance_character
+end
+end GaloisForLFunctions.HTGeometry.AdaptiveSampling

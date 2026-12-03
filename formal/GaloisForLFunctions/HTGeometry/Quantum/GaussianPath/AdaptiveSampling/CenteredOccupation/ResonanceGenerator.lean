@@ -38,7 +38,7 @@ theorem exists_resonance_generator (ω : I → ℝ) (hi : RationallyIndependentF
   obtain ⟨a,ha⟩ := AddSubgroup.mem_zmultiples_iff.mp (hg v)
   have he : a*g.val=l := by
     have h : a • g.val=l := congrArg (fun z : windings ω τ => z.val) ha
-    simpa only [zsmul_eq_mul] using h
+    simpa only [zsmul_eq_mul,Int.cast_id] using h
   let z (i : I) := w i-a*m i
   have hd : finiteTorusCharacterDetuning z ω=
       finiteTorusCharacterDetuning w ω-(a:ℝ)*finiteTorusCharacterDetuning m ω := by

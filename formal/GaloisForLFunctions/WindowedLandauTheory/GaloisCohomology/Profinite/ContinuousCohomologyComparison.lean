@@ -45,8 +45,14 @@ theorem cont_of_lc {X : Type} [TopologicalSpace X] {f : X → A.V} (hf : IsLocal
 
 end
 
-theorem gcn : Sgcn := by
-  intro G _ _ _ R _ M _ _ _ _ rho A _ e he n
+/-- Equivariantly identified discrete coefficients give the same continuous cohomology
+as additive groups, even when their scalar rings differ. -/
+theorem compare_continuousCohomology {G R k M : Type} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [CommRing R] [CommRing k] [AddCommGroup M] [Module R M]
+    [TopologicalSpace M] [DiscreteTopology M] (rho : Representation R G M)
+    (A : Rep.{0} k G) [IsDiscreteRep A] (e : M ≃+ A.V)
+    (he : ∀ g m, e (rho g m) = A.ρ g (e m)) (n : ℕ) :
+    Nonempty (Hn rho n ≃+ cohomology A n) := by
   let φ : Zn rho n →+ ((Fin n → G) → A) :=
     AddMonoidHom.mk' (fun z s => e (z.1 s)) (fun z z' => funext fun s => map_add e _ _)
   have hφ : ∀ z s, φ z s = e (z.1 s) := fun _ _ => rfl
@@ -99,6 +105,22 @@ theorem gcn : Sgcn := by
           rw [h]
           rfl)
   exact ⟨e'⟩
+
+theorem gcn : Sgcn := by
+  intro G _ _ _ R _ M _ _ _ _ rho A _ e he n
+  exact compare_continuousCohomology rho A e he n
+
+/-- An equivariant additive equivalence induces an additive equivalence in continuous cohomology. -/
+theorem cohomology_addEquiv_of_equivariant {G R k : Type} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [CommRing R] [CommRing k]
+    (A : Rep.{0} R G) (B : Rep.{0} k G) [IsDiscreteRep A] [IsDiscreteRep B]
+    (e : A.V ≃+ B.V) (he : ∀ g a, e (A.ρ g a) = B.ρ g (e a)) (n : ℕ) :
+    Nonempty (cohomology A n ≃+ cohomology B n) := by
+  letI : TopologicalSpace A.V := ⊥
+  letI : DiscreteTopology A.V := ⟨rfl⟩
+  obtain ⟨f⟩ := compare_continuousCohomology A.ρ A (AddEquiv.refl _) (fun _ _ => rfl) n
+  obtain ⟨g⟩ := compare_continuousCohomology A.ρ B e he n
+  exact ⟨f.symm.trans g⟩
 
 theorem gc0 : Sgc0 := by
   intro G _ _ _ R _ M _ _ _ _ rho A _ e he
@@ -248,3 +270,5 @@ end CompanionTheory.LocalTateOrthogonality.Gcoh
 #print axioms CompanionTheory.LocalTateOrthogonality.Gcoh.gc1
 
 #print axioms CompanionTheory.LocalTateOrthogonality.Gcoh.gc2
+
+#print axioms CompanionTheory.LocalTateOrthogonality.Gcoh.cohomology_addEquiv_of_equivariant
