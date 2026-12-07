@@ -1,4 +1,5 @@
 import GaloisForLFunctions.WindowedLandauTheory.GaloisCohomology.Profinite.CyclicPeriodicOperators
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-! The trivial integral representation has Herbrand quotient equal to the group order. -/

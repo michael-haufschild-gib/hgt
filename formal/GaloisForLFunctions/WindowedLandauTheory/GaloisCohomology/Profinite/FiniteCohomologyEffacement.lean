@@ -48,6 +48,19 @@ private theorem exists_restrict_eq_zero (A : Rep.{u} k G) [IsDiscreteRep A]
   rw [← hz, ← ModuleCat.comp_apply, cohomologyInfl_comp_cohomologyRes]
   rfl
 
+/-- Every positive-degree class for discrete coefficients on a profinite group is torsion. -/
+theorem exists_nsmul_eq_zero_cohomology_succ (A : Rep.{u} k G) [IsDiscreteRep A]
+    (n : ℕ) (x : cohomology A (n + 1)) :
+    ∃ m : ℕ, m ≠ 0 ∧ m • x = 0 := by
+  obtain ⟨U, hU⟩ := exists_restrict_eq_zero A n x
+  let V := U.toOpenSubgroup
+  refine ⟨(V : Subgroup G).index, Subgroup.FiniteIndex.index_ne_zero, ?_⟩
+  have h := congrArg (fun f => f.hom x) (cohomologyRes_comp_cohomologyCores V A (n + 1))
+  change (cohomologyCores V A (n + 1)).hom ((cohomologyRes A (U : Subgroup G) (n + 1)).hom x) =
+    (V : Subgroup G).index • x at h
+  rw [hU, map_zero] at h
+  exact h.symm
+
 private theorem exists_finite_effacement (A : Rep.{u} k G) [IsDiscreteRep A] [Finite A]
     (n : ℕ) (x : cohomology A (n + 1)) :
     ∃ (B : Rep.{u} k G) (hB : IsDiscreteRep B) (_ : Finite B) (f : A ⟶ B),
@@ -112,4 +125,5 @@ theorem isZero_cohomology_finite_succ (n : ℕ)
 
 end GroundTheory.ProfCoh
 
+#print axioms GroundTheory.ProfCoh.exists_nsmul_eq_zero_cohomology_succ
 #print axioms GroundTheory.ProfCoh.isZero_cohomology_finite_succ

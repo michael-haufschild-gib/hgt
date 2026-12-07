@@ -288,7 +288,7 @@ private theorem vandermonde_mode_sum_eq_zero {J : Type*} [Fintype J] [DecidableE
   simp_rw [mFourier_add ν u₀, ← Finset.mul_sum]
   rw [← coeffEquiv.sum_comp
     (fun a => UnitAddTorus.mFourier ν (vandermondeTorusPoint p m a)),
-    Fintype.sum_prod_type]
+    Fintype.sum_prod_type, Finset.sum_comm]
   simp only [hinner_zero, Finset.sum_const_zero, mul_zero]
 
 /-- Prime Vandermonde dual-code sparsity obstruction on `UnitAddTorus`:
@@ -756,7 +756,7 @@ private theorem terminalZ_trace_eq_zero (k : ℕ) : (BoundaryField.terminalZ k).
   have hlast := congrFun hnone (Fin.last (k + 2))
   simp at hlast
 
-private theorem pauliTupleSlopePolynomial_ne_zero (k : ℕ) {m : ℕ} (hm : m ≤ 2 ^ (k + 3))
+private theorem pauliTupleSlopePolynomial_ne_zero (k : ℕ) {m : ℕ} (_hm : m ≤ 2 ^ (k + 3))
     (w : Fin m → ℤ) (hw_cond : m < 2 ^ (k + 3) ∨ (∑ q : Fin m, w q) = 0) (hw_ne : w ≠ 0) :
     pauliTupleSlopePolynomial k m w ≠ 0 := by
   classical
@@ -1068,7 +1068,7 @@ theorem pauliTupleSlopePolynomial_integrality_degree_and_sublevel :
           ((∏ q : Fin m, ∏ l ∈ Finset.univ.erase (ι q), |E (ι q) - E l|) *
             |∑ q : Fin m, (w q : ℝ) *
               (finiteComplexInner (e (ι q)) (BoundaryField.terminalZ k *ᵥ e (ι q))).re|)) ∧
-    (∀ (k : ℕ) {m : ℕ} (hm : m ≤ 2 ^ (k + 3)) (w : Fin m → ℤ),
+    (∀ (k : ℕ) {m : ℕ} (_hm : m ≤ 2 ^ (k + 3)) (w : Fin m → ℤ),
       let D : ℕ := 2 ^ (k + 3)
       let N_m : ℕ := D.descFactorial m
       let d_m : ℕ := N_m * (m * (D - 1))
@@ -1322,7 +1322,7 @@ private theorem sparseModeWeight_spec (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD :
   have hc_zero_outside {j : Fin D} (hj : j ∉ S_full) : c j = 0 := by
     by_contra hne
     exact hj (hS₀_sub (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩))
-  have hsum_gen {R : Type*} [AddCommMonoid R] (g : Fin D → R)
+  have hsum_gen {R : Type} [AddCommMonoid R] (g : Fin D → R)
       (hg0 : ∀ j, c j = 0 → g j = 0) :
       (∑ j : Fin D, g j) = ∑ q : Fin m, g (ι q) := by
     have hsub_sum : (∑ j ∈ S_full, g j) = ∑ j : Fin D, g j :=
@@ -1334,7 +1334,7 @@ private theorem sparseModeWeight_spec (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD :
     Finset.mem_image.mpr ⟨ν, hν_ext, rfl⟩
   obtain ⟨hbal_c, hne_c⟩ := hS_props c hc_mem
   have hw_bal : (∑ q : Fin m, w q) = 0 :=
-    (hsum_gen c (fun _ h => h)).symm.trans hbal_c
+    (hsum_gen c (fun _ h => h)).symm.trans (show (∑ j, c j) = 0 from hbal_c)
   have hw_ne : w ≠ 0 := by
     intro hw0
     apply hne_c
@@ -1345,9 +1345,9 @@ private theorem sparseModeWeight_spec (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD :
       exact congrFun hw0 q
     · exact hc_zero_outside hj
   have hw_l1 : (∑ q : Fin m, |(w q : ℝ)|) ≤ 2 * ((D : ℕ) : ℝ) * (extFejerCutoff k : ℝ) :=
-    (hsum_gen (fun j => |(c j : ℝ)|) (fun _ h => by simp [h])).symm.trans (hS_l1 ν hν_ext)
+    (hsum_gen (fun j => |(c j : ℝ)|) (fun _ h => by rw [h]; simp)).symm.trans_le (hS_l1 ν hν_ext)
   refine ⟨hw_bal, hw_ne, hw_l1, fun f => ?_⟩
-  exact hsum_gen (fun j => (c j : ℝ) * f j) (fun _ h => by simp [h])
+  exact hsum_gen (fun j => (c j : ℝ) * f j) (fun _ h => by rw [h]; simp)
 
 /-- Bad coupling-coordinate set for `(m - 1)`-sparse slope polynomials on prefix `k`. -/
 def tupleBadSlp (k : ℕ) {m : ℕ} (hm1 : 1 ≤ m) (hmD : m ≤ 2 ^ (k + 3)) :
@@ -2638,10 +2638,10 @@ private theorem resolvedContrast_threeLevel_deterministic_floor {K : ℕ} (hK4 :
     have hcT1 := (hL_coeff T).2
     have hz_eq : z_pair S T i₀ i₁ =
         ((1 / 16 : ℝ) : ℂ) * (u_amp S.val * conj (u_amp T.val)) := by
-      dsimp only [z_pair, c, u_amp]
-      rw [hcS0, hcT1, map_mul, map_mul]
-      have h14 : conj (1 / 4 : ℂ) = (1 / 4 : ℂ) := by norm_num
-      rw [h14]
+      dsimp only [z_pair, c, u_amp, E]
+      rw [hcS0, hcT1]
+      simp only [map_mul, map_div₀, map_one, map_ofNat]
+      push_cast
       ring
     have huS_polar : u_amp S.val = (‖u_amp S.val‖ : ℂ) * Complex.exp ((θ_ang S.val : ℂ) * Complex.I) :=
       (Complex.norm_mul_exp_arg_mul_I (u_amp S.val)).symm
@@ -2667,13 +2667,16 @@ private theorem resolvedContrast_threeLevel_deterministic_floor {K : ℕ} (hK4 :
           Complex.exp (((θ_ang S.val - θ_ang T.val : ℝ) : ℂ) * Complex.I) := by
         rw [← Complex.exp_add]
         congr 1; push_cast; ring
-      push_cast
-      calc (1 / 16 : ℂ) * ((‖u_amp S.val‖ : ℂ) * Complex.exp ((θ_ang S.val : ℂ) * Complex.I) *
+      have h16_cast : (((1 / 16 : ℝ) * ‖u_amp S.val‖ * ‖u_amp T.val‖ : ℝ) : ℂ) =
+          ((1 / 16 : ℝ) : ℂ) * (‖u_amp S.val‖ : ℂ) * (‖u_amp T.val‖ : ℂ) := by
+        push_cast; ring
+      rw [h16_cast]
+      calc ((1 / 16 : ℝ) : ℂ) * ((‖u_amp S.val‖ : ℂ) * Complex.exp ((θ_ang S.val : ℂ) * Complex.I) *
             ((‖u_amp T.val‖ : ℂ) * Complex.exp (((-θ_ang T.val : ℝ) : ℂ) * Complex.I)))
-          = (1 / 16 : ℂ) * (‖u_amp S.val‖ : ℂ) * (‖u_amp T.val‖ : ℂ) *
+          = ((1 / 16 : ℝ) : ℂ) * (‖u_amp S.val‖ : ℂ) * (‖u_amp T.val‖ : ℂ) *
             (Complex.exp ((θ_ang S.val : ℂ) * Complex.I) *
               Complex.exp (((-θ_ang T.val : ℝ) : ℂ) * Complex.I)) := by ring
-        _ = (1 / 16 : ℂ) * (‖u_amp S.val‖ : ℂ) * (‖u_amp T.val‖ : ℂ) *
+        _ = ((1 / 16 : ℝ) : ℂ) * (‖u_amp S.val‖ : ℂ) * (‖u_amp T.val‖ : ℂ) *
             Complex.exp (((θ_ang S.val - θ_ang T.val : ℝ) : ℂ) * Complex.I) := by rw [hexp_sub]
     have hnorm_z_ge : (1 / 16 : ℝ) * (199 / 200 : ℝ) ^ D ≤ ‖z_pair S T i₀ i₁‖ := by
       rw [hz_eq, norm_mul, norm_mul, Complex.norm_conj,
@@ -2728,7 +2731,8 @@ private theorem resolvedContrast_threeLevel_deterministic_floor {K : ℕ} (hK4 :
         linarith only [hlo]
       have hw_pos : 0 ≤ w := (div_pos (by norm_num) hg_pos).le.trans hw_ge
       have hwx_ge : 8 ≤ w * (frequency E (T, i₁) - frequency E (S, i₀)) := by
-        calc (8 : ℝ) = (16 / g) * (g / 2) := by field_simp [hg_pos.ne']; ring
+        have hg_ne : g ≠ 0 := hg_pos.ne'
+        calc (8 : ℝ) = (16 / g) * (g / 2) := by field_simp [hg_ne]; norm_num
           _ ≤ w * (frequency E (T, i₁) - frequency E (S, i₀)) :=
               mul_le_mul hw_ge hfg_ge (half_pos hg_pos).le hw_pos
       dsimp only [x_pair]
@@ -2806,7 +2810,7 @@ private theorem resolvedContrast_threeLevel_deterministic_floor {K : ℕ} (hK4 :
         ≤ ∑ _S : ↥F, (2 * (2 ^ (D / 4) * (3 / 2 : ℝ) ^ D)) :=
           Finset.sum_le_sum fun S _ => hrow S
       _ = 2 * B * (2 ^ (D / 4) * (3 / 2 : ℝ) ^ D) := by
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, hF_card, nsmul_eq_mul]
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, hF_card]
           ring
   have hsum_G : (∑ S : ↥F, ∑ T : ↥F, G_ind S T) =
       (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D * (pairCount F (D / 4) p_good : ℝ) := by
@@ -2816,34 +2820,39 @@ private theorem resolvedContrast_threeLevel_deterministic_floor {K : ℕ} (hK4 :
       calc (∑ T : ↥F, G_ind S T)
           = ∑ T ∈ F, if D / 4 < (S.val ∆ T).card ∧ p_good S.val T then
               (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D else 0 :=
-            Finset.sum_coe_sort F _
+            Finset.sum_coe_sort F (fun T =>
+              if D / 4 < (S.val ∆ T).card ∧ p_good S.val T then
+                (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D else 0)
         _ = _ := by rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
     simp_rw [hrow]
     calc (∑ S : ↥F, (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D *
           ((F.filter fun T => D / 4 < (S.val ∆ T).card ∧ p_good S.val T).card : ℝ))
         = ∑ S ∈ F, (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D *
             ((F.filter fun T => D / 4 < (S ∆ T).card ∧ p_good S T).card : ℝ) :=
-          Finset.sum_coe_sort F _
+          Finset.sum_coe_sort F (fun S =>
+            (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D *
+              ((F.filter fun T => D / 4 < (S ∆ T).card ∧ p_good S T).card : ℝ))
       _ = (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D * (pairCount F (D / 4) p_good : ℝ) := by
           rw [← Finset.mul_sum, pairCount, Nat.cast_sum]
   have hsum_η : (∑ _S : ↥F, ∑ _T : ↥F, η) = B ^ 2 * η := by
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, hF_card, nsmul_eq_mul]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, hF_card]
     ring
+  have hsum_R : (∑ S : ↥F, ∑ T : ↥F, R_rt S T) =
+      resolvedContrast F c (frequency E) w η (D / 4) := rfl
   have htot := Finset.sum_le_sum (s := Finset.univ) fun S _ =>
     Finset.sum_le_sum (s := Finset.univ) fun T _ => hpair_ineq S T
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib] at htot
-  rw [hsum_A, hsum_η, hsum_G] at htot
+  rw [hsum_A, hsum_η, hsum_G, hsum_R] at htot
   have hg_mono : (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D *
         (B ^ 2 / ((N_ang : ℝ) * (N_E : ℝ)) - B * (2 ^ (D / 4) * (3 / 2 : ℝ) ^ D)) ≤
       (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D * (pairCount F (D / 4) p_good : ℝ) :=
     mul_le_mul_of_nonneg_left hcount_ge (by positivity)
-  change _ ≤ ∑ S : ↥F, ∑ T : ↥F, R_rt S T
   linarith only [htot, hfc_nonneg, hsum_near, hg_mono]
 
 private theorem rk3_spectral_spread_lower (k : ℕ) {x : PrefixIndex (k + 1) → ℝ} {η : ℝ}
     (hη : 0 < η) (hx : x ∈ bondRankThreeFieldEvent (k + 1) η) :
     let K := k + 3
-    let u : PathShell (k + 1) := fun l => x ((pathCoeffEquiv (k + 1)).symm l)
+    let u : PathShell (k + 1) := WithLp.toLp 2 (fun l => x ((pathCoeffEquiv (k + 1)).symm l))
     let H : selfAdjoint (Reg K) := ⟨pathHamiltonian u, isSelfAdjoint_pathHamiltonian u⟩
     let E := H.2.isHermitian.eigenvalues
     ∃ i₀ i₁ i₂ : Fin K → Bool,
@@ -2855,7 +2864,8 @@ private theorem rk3_spectral_spread_lower (k : ℕ) {x : PrefixIndex (k + 1) →
     by_contra! hall
     have hlt (a : Fin 3) : (onsiteVecOfPrefix (k + 1) x 0 a) ^ 2 < (η / 2) ^ 2 := by
       have ha : |u (.inl (0, a))| < η / 2 := hall a
-      have heq : onsiteVecOfPrefix (k + 1) x 0 a = u (.inl (0, a)) := rfl
+      have heq : onsiteVecOfPrefix (k + 1) x 0 a = u (.inl (0, a)) := by
+        simp [onsiteVecOfPrefix, u]
       rw [heq]
       exact sq_lt_sq.mpr (by rwa [abs_of_pos (half_pos hη)])
     have hsum : onsiteNormSq (onsiteVecOfPrefix (k + 1) x 0) < 3 * (η / 2) ^ 2 := by
@@ -2864,6 +2874,12 @@ private theorem rk3_spectral_spread_lower (k : ℕ) {x : PrefixIndex (k + 1) →
     have h34 : 3 * (η / 2) ^ 2 < η ^ 2 := by nlinarith [sq_pos_of_pos hη]
     exact (hsum.trans h34).not_ge honsite
   obtain ⟨a_dir, ha_ge⟩ := hex_dir
+  have hH_num : H.val = numberedGenerator (k + 1) x := by
+    change pathHamiltonian u = numberedGenerator (k + 1) x
+    rw [← numberedGenerator_shell u]
+    congr 1
+    funext i
+    simp [u]
   -- Lower-bound `‖H.val‖` via Pauli Hilbert–Schmidt trace orthogonality.
   let P_word := pathWord (n := k + 1) (.inl (0, a_dir))
   let W_p := finitePauliMatrix P_word
@@ -2872,8 +2888,8 @@ private theorem rk3_spectral_spread_lower (k : ℕ) {x : PrefixIndex (k + 1) →
     rw [norm_star]; exact CStarRing.norm_of_mem_unitary hW_unit
   have htr_eq : Matrix.trace (star W_p * H.val) =
       ((2 ^ K : ℕ) : ℂ) * ((u (.inl (0, a_dir)) : ℝ) : ℂ) := by
-    change Matrix.trace (star W_p * pathHamiltonian u) = _
-    unfold pathHamiltonian
+    rw [hH_num]
+    unfold numberedGenerator
     rw [Matrix.mul_sum, Matrix.trace_sum, Finset.sum_eq_single (.inl (0, a_dir))]
     · rw [Matrix.mul_smul, Matrix.trace_smul]
       have h1 : star W_p * W_p = 1 := (Unitary.mem_iff.mp hW_unit).1
@@ -2884,7 +2900,12 @@ private theorem rk3_spectral_spread_lower (k : ℕ) {x : PrefixIndex (k + 1) →
       have hne_w : P_word ≠ pathWord l := fun hw_eq => hl_ne (pathWord_injective hw_eq).symm
       rw [finitePauliMatrix_trace_star_mul_eq_zero_of_ne _ _ hne_w, smul_zero]
     · exact fun h => (h (Finset.mem_univ _)).elim
-  have htr_le := norm_trace_le_card_mul_l2_opNorm (star W_p * H.val)
+  have htr_le : ‖Matrix.trace (star W_p * H.val)‖ ≤
+      (Fintype.card (Fin K → Bool) : ℝ) * ‖star W_p * H.val‖ := by
+    rw [Matrix.trace]
+    refine (norm_sum_le _ _).trans ?_
+    refine (Finset.sum_le_sum fun b _ => norm_entry_le_l2_opNorm (star W_p * H.val) b b).trans_eq ?_
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have hcard_K : (Fintype.card (Fin K → Bool) : ℝ) = (2 : ℝ) ^ K := by simp
   rw [htr_eq, norm_mul, Complex.norm_natCast, Nat.cast_pow, Nat.cast_ofNat,
     Complex.norm_real, Real.norm_eq_abs, hcard_K] at htr_le
@@ -2896,14 +2917,14 @@ private theorem rk3_spectral_spread_lower (k : ℕ) {x : PrefixIndex (k + 1) →
       (htr_le.trans (mul_le_mul_of_nonneg_left hmul_le h2K_pos.le)) h2K_pos)
   -- `tr(H) = 0` gives `∑ E_i = 0`, while `‖H‖ ≤ max_i |E_i|`.
   have htr_H : H.val.trace = 0 := by
-    change (pathHamiltonian u).trace = 0
-    unfold pathHamiltonian
+    rw [hH_num]
+    unfold numberedGenerator
     rw [Matrix.trace_sum]
     refine Finset.sum_eq_zero fun l _ => ?_
     rw [Matrix.trace_smul,
       finitePauliMatrix_trace_eq_zero_of_ne_identity _ (pathWord_ne_identity l), smul_zero]
   have hsum_E : (∑ i : Fin K → Bool, E i) = 0 := by
-    have hp1 := sum_pow_eigenvalues_eq_trace_pow_re H.2.isHermitian 1
+    have hp1 := sum_pow_eigenvalues_eq_trace_pow_re' H.2.isHermitian 1
     simpa [htr_H] using hp1
   obtain ⟨i_min, _, hi_min⟩ := Finset.exists_min_image Finset.univ E Finset.univ_nonempty
   obtain ⟨i_max, _, hi_max⟩ := Finset.exists_max_image Finset.univ E Finset.univ_nonempty
@@ -2942,11 +2963,11 @@ private theorem rk3_spectral_spread_lower (k : ℕ) {x : PrefixIndex (k + 1) →
       (Finset.card_insert_le _ _).trans (by simp)
     have h8 : 8 ≤ (Finset.univ : Finset (Fin K → Bool)).card := by
       simp only [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_bool]
-      exact Nat.pow_le_pow_right (by decide) (by dsimp only [K]; omega)
+      exact show 2 ^ 3 ≤ 2 ^ K from Nat.pow_le_pow_right two_pos (by omega)
     omega
   obtain ⟨i₂, _, hi₂_not⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard_gt2
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi₂_not
-  exact ⟨i_min, i_max, i₂, h01, hi₂_not.1.symm, hi₂_not.2.symm, hspread⟩
+  exact ⟨i_min, i_max, i₂, h01, Ne.symm hi₂_not.1, Ne.symm hi₂_not.2, hspread⟩
 
 /-- Near-resonant subset-pair set where at least one of the three shifted detunings
 `E_T - E_S`, `E_T - E_S + (E_j - E_i)`, `E_T - E_S - (E_j - E_i)` has magnitude at most `δ`. -/
@@ -3021,8 +3042,8 @@ private theorem pairMass_shifted_resolution_le {I : Type*} [Fintype I] [Decidabl
       ∑ ST ∈ F ×ˢ F, K_term ST.1 ST.2 := by
     calc (∑ S : ↥F, ∑ T : ↥F, K_term S.val T.val)
         = ∑ S ∈ F, ∑ T ∈ F, K_term S T := by
-          rw [Finset.sum_coe_sort F]
-          exact Finset.sum_congr rfl fun S _ => Finset.sum_coe_sort F _
+          rw [Finset.sum_coe_sort F (fun S => ∑ T : ↥F, K_term S T.val)]
+          exact Finset.sum_congr rfl fun S _ => Finset.sum_coe_sort F (fun T => K_term S T)
       _ = ∑ ST ∈ F ×ˢ F, K_term ST.1 ST.2 := (Finset.sum_product' F F K_term).symm
   change (∑ S : ↥F, ∑ T : ↥F, K_term S.val T.val) ≤ _
   rw [hcoe_sum]
@@ -3053,14 +3074,16 @@ private theorem pairMass_shifted_resolution_le {I : Type*} [Fintype I] [Decidabl
         conj (circuitMinor H W ST.2 * wave (-σ * ∑ k ∈ ST.2, E k))
       let d := (∑ k ∈ ST.2, E k) - (∑ k ∈ ST.1, E k)
       have h1 := le_abs_self (2 * osc z (w * d) - osc z (w * (d + g)) - osc z (w * (d - g)))
-      have h2 := (abs_sub _ _).trans (add_le_add (abs_sub _ _) le_rfl) (a := 2 * osc z (w * d))
-        (b := osc z (w * (d + g))) (c := osc z (w * (d - g)))
-      rw [abs_mul, abs_of_pos two_pos] at h2
+      have htri_a := abs_sub (2 * osc z (w * d) - osc z (w * (d + g))) (osc z (w * (d - g)))
+      have htri_b := abs_sub (2 * osc z (w * d)) (osc z (w * (d + g)))
+      have h2_osc : |2 * osc z (w * d)| = 2 * |osc z (w * d)| := by
+        rw [abs_mul, abs_of_pos two_pos]
+      rw [h2_osc] at htri_b
       have ho1 := hosc_le2 z (w * d)
       have ho2 := hosc_le2 z (w * (d + g))
       have ho3 := hosc_le2 z (w * (d - g))
       have hz1 : ‖z‖ ≤ 1 := hz_le1 ST.1 ST.2
-      linarith only [h1, h2, ho1, ho2, ho3, hz1]
+      linarith only [h1, htri_a, htri_b, ho1, ho2, ho3, hz1]
     refine (Finset.sum_le_sum fun ST _ => hterm_8 ST).trans_eq ?_
     rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
     rfl
@@ -3092,10 +3115,12 @@ private theorem pairMass_shifted_resolution_le {I : Type*} [Fintype I] [Decidabl
       have h3_le : 3 * ‖z‖ / (w * δ) ≤ 3 / (w * δ) :=
         div_le_div_of_nonneg_right (by linarith only [hz1]) hwd_pos.le
       have h1 := le_abs_self (2 * osc z (w * d) - osc z (w * (d + g)) - osc z (w * (d - g)))
-      have h2 := (abs_sub _ _).trans (add_le_add (abs_sub _ _) le_rfl) (a := 2 * osc z (w * d))
-        (b := osc z (w * (d + g))) (c := osc z (w * (d - g)))
-      rw [abs_mul, abs_of_pos two_pos] at h2
-      linarith only [h1, h2, ho1.trans h3_le, ho2.trans h3_le, ho3.trans h3_le,
+      have htri_a := abs_sub (2 * osc z (w * d) - osc z (w * (d + g))) (osc z (w * (d - g)))
+      have htri_b := abs_sub (2 * osc z (w * d)) (osc z (w * (d + g)))
+      have h2_osc : |2 * osc z (w * d)| = 2 * |osc z (w * d)| := by
+        rw [abs_mul, abs_of_pos two_pos]
+      rw [h2_osc] at htri_b
+      linarith only [h1, htri_a, htri_b, ho1.trans h3_le, ho2.trans h3_le, ho3.trans h3_le,
         show 2 * (3 / (w * δ)) + 3 / (w * δ) + 3 / (w * δ) = 12 / (w * δ) by ring]
     have hcard_le : (((F ×ˢ F).filter (fun ST => ¬ p_res ST)).card : ℝ) ≤ (F.card : ℝ) ^ 2 := by
       have hc : ((F ×ˢ F).filter (fun ST => ¬ p_res ST)).card ≤ F.card * F.card :=
@@ -3128,8 +3153,8 @@ private theorem card_exact_shifted_subset_collisions_le {I : Type*} [Fintype I] 
     have hcard2 : T₂.card = q := (Finset.mem_powersetCard.mp h2.1.2).2
     let m_diff (k : I) : ℤ := (if k ∈ T₁ then 1 else 0) - (if k ∈ T₂ then 1 else 0)
     have hm_bal : (∑ k : I, m_diff k) = 0 := by
-      simp only [m_diff, Finset.sum_sub_distrib, Finset.sum_boole, Finset.univ_inter,
-        hcard1, hcard2, sub_self]
+      simp only [m_diff, Finset.sum_sub_distrib, Finset.sum_boole, Finset.filter_mem_eq_inter,
+        Finset.univ_inter, hcard1, hcard2, sub_self]
     have hm_E : (∑ k : I, (m_diff k : ℝ) * E k) = 0 := by
       have hexp : ∀ k : I, (m_diff k : ℝ) * E k =
           (if k ∈ T₁ then E k else 0) - (if k ∈ T₂ then E k else 0) := by
@@ -3166,16 +3191,18 @@ private theorem exists_subset_resolution_horizon {I : Type*} [Fintype I] [Decida
   let F := (Finset.univ : Finset I).powersetCard q
   have hF_card : (F.card : ℝ) = B := by simp [F, B]
   by_cases hB0 : F.card = 0
-  · refine ⟨1, zero_lt_one, fun {w} hw W σ i j => ?_⟩
+  · refine ⟨1, zero_lt_one, fun {w} _hw W σ i j => ?_⟩
     have hF_empty : F = ∅ := Finset.card_eq_zero.mp hB0
     have hB_zero : B = 0 := by rw [← hF_card, hB0, Nat.cast_zero]
-    have hpm0 : pairMass H W q σ w i j = 0 := by
+    have hpm_any (i₁ i₂ : I) : pairMass H W q σ w i₁ i₂ = 0 := by
       rw [pairMass_eq_shifted]
-      haveI : IsEmpty ↥F := by simp [hF_empty]
+      haveI : IsEmpty ↥F := ⟨fun x => by
+        have hx : x.val ∈ (∅ : Finset (Finset I)) := hF_empty ▸ x.2
+        exact Finset.notMem_empty _ hx⟩
       simp [shiftedModes]
-    refine ⟨by rw [hpm0, hB_zero, mul_zero], fun L hL hz => ?_⟩
+    refine ⟨by rw [hpm_any i j, hB_zero, mul_zero], fun L hL hz => ?_⟩
     obtain ⟨i', hi'⟩ := pair_dominates_contrast H W L hL q σ w hz j
-    exact hi'.trans (by rw [hpm0, hB_zero, mul_zero])
+    exact hi'.trans (by rw [hpm_any i' j, hB_zero, mul_zero])
   have hB_pos : 0 < B := by rw [← hF_card]; exact Nat.cast_pos.mpr (Nat.pos_of_ne_zero hB0)
   let E := H.2.isHermitian.eigenvalues
   let AllVals : Finset ℝ :=
@@ -3217,12 +3244,12 @@ private theorem exists_subset_resolution_horizon {I : Type*} [Fintype I] [Decida
       intro ST hST
       obtain ⟨hprod, hdisj⟩ := Finset.mem_filter.mp hST
       rcases hdisj with h0 | h1 | h2
-      · have hz := abs_eq_zero.mp (hno_small ST hprod i j (by simp) h0)
+      · have hz := abs_eq_zero.mp (hno_small ST hprod i j (by dsimp only [E]; simp) h0)
         exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hprod, hz⟩))
-      · have hz := abs_eq_zero.mp (hno_small ST hprod i j (by simp) h1)
+      · have hz := abs_eq_zero.mp (hno_small ST hprod i j (by dsimp only [E]; simp) h1)
         exact Finset.mem_union_left _ (Finset.mem_union_right _
           (Finset.mem_filter.mpr ⟨hprod, by linarith only [hz]⟩))
-      · have hz := abs_eq_zero.mp (hno_small ST hprod i j (by simp) h2)
+      · have hz := abs_eq_zero.mp (hno_small ST hprod i j (by dsimp only [E]; simp) h2)
         exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hprod, by linarith only [hz]⟩)
     calc (shiftedResonantSubsetPairs H q i j δ).card
         ≤ ((S₀ ∪ S₁) ∪ S₂).card := Finset.card_le_card hsub
@@ -3261,7 +3288,7 @@ private theorem exists_subset_resolution_horizon {I : Type*} [Fintype I] [Decida
   exact hi'.trans (by linarith only [hpm_i', h8_i', h12_le])
 
 private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
-    (hC : 0 < C_norm) (hM : 0 ≤ M_mult) :
+    (hC : 0 < C_norm) (_hM : 0 ≤ M_mult) :
     ∀ᶠ k : ℕ in atTop,
       let K := k + 3
       let D : ℕ := 2 ^ K
@@ -3283,30 +3310,25 @@ private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
   have hn_tendsto : Tendsto (fun k : ℕ => (2 : ℕ) ^ (k + 1)) atTop atTop :=
     (tendsto_pow_atTop_atTop_of_one_lt (by decide : 1 < (2 : ℕ))).comp (tendsto_add_atTop_nat 1)
   have hquarter := hn_tendsto.eventually
-    (DenseResonances.PositiveMass.quarter_price_of_base (c := 9 / 10) (by norm_num))
+    (quarter_price_of_base (c := 9 / 10) (by norm_num))
   have hquarter_small := hn_tendsto.eventually
-    (DenseResonances.PositiveMass.quarter_price_of_base (c := 85 / 100) (by norm_num))
+    (quarter_price_of_base (c := 895 / 1000) (by norm_num))
   have hM_ratio : ∀ᶠ k : ℕ in atTop,
       (M_mult + 1) * ((9 / 10 : ℝ) / (94 / 100 : ℝ)) ^ (2 ^ (k + 3) : ℕ) < 1 := by
     have hlim := tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
       (by norm_num : (9 / 10 : ℝ) / (94 / 100 : ℝ) < 1)
     have h0 := (hlim.const_mul (M_mult + 1)).comp hD_tendsto
-    simpa [mul_zero] using h0.eventually_lt_const zero_lt_one
-  -- Key base comparison: `(941 / 1000) ^ 2 < ((199 / 200) ^ 2 * (9 / 10))`.
-  -- Check: `941 ^ 2 = 885481`, while `(199 ^ 2 * 9) / (40000 * 10) * 1000000`:
-  -- `39601 * 9 / 400000 = 356409 / 400000 = 0.8910225 > 0.885481 = (941 / 1000) ^ 2`!
+    rw [mul_zero] at h0
+    exact h0.eventually_lt_const zero_lt_one
   have hpoly_decay : ∀ᶠ k : ℕ in atTop,
       let K := k + 3
       let D : ℕ := 2 ^ K
       (5120 * (C_norm + 1) * (D : ℝ) ^ 2) *
         ((941 / 1000 : ℝ) ^ 2 / ((199 / 200 : ℝ) ^ 2 * (9 / 10))) ^ (D / 2) < 1 ∧
       4 * ((94 / 100 : ℝ) / (941 / 1000 : ℝ)) ^ D < 1 ∧
-      50 * ((85 / 100 : ℝ) / (9 / 10 : ℝ)) ^ D < 1 := by
-    have hr1 : (941 / 1000 : ℝ) ^ 2 / ((199 / 200 : ℝ) ^ 2 * (9 / 10)) < 1 := by norm_num
+      50 * ((895 / 1000 : ℝ) / (9 / 10 : ℝ)) ^ D < 1 := by
     have hr2 : (94 / 100 : ℝ) / (941 / 1000 : ℝ) < 1 := by norm_num
-    have hr3 : (85 / 100 : ℝ) / (9 / 10 : ℝ) < 1 := by norm_num
-    -- Since `r1 < 995 / 1000` and `D ^ 2 * (998 / 1000) ^ (D / 2)` is bounded via `Real.add_one_le_exp` or `tendsto_pow_mul_exp_neg_atTop_nhds_zero`!
-    -- Even simpler: `tendsto_pow_const_div_const_pow_of_one_lt 2`!
+    have hr3 : (895 / 1000 : ℝ) / (9 / 10 : ℝ) < 1 := by norm_num
     have hD2_tendsto : Tendsto (fun k : ℕ => (2 : ℕ) ^ (k + 2)) atTop atTop :=
       (tendsto_pow_atTop_atTop_of_one_lt (by decide : 1 < (2 : ℕ))).comp (tendsto_add_atTop_nat 2)
     have h_inv_gt1 : 1 < (((199 / 200 : ℝ) ^ 2 * (9 / 10)) / (941 / 1000 : ℝ) ^ 2) := by norm_num
@@ -3344,19 +3366,17 @@ private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
   have hd_n : D / 4 = n := by omega
   have hB_pos : 0 < B := by
     dsimp only [B]; exact_mod_cast Nat.choose_pos (Nat.div_le_self D 2)
-  -- 1. `25 * B < B ^ 2 * (9 / 10) ^ D`:
-  -- From `hqp85`: `2 ^ n * (3 / 2) ^ (4 * n) ≤ (1 / 2) * B * (85 / 100) ^ (4 * n)`.
-  -- Since `2 ^ n * (3 / 2) ^ (4 * n) ≥ 1`, `(1 / 2) * B * (85 / 100) ^ D ≥ 1`, so `B * (9 / 10) ^ D > 25`!
-  have hB85_ge2 : 2 ≤ B * (85 / 100 : ℝ) ^ D := by
+  have hB85_ge2 : 2 ≤ B * (895 / 1000 : ℝ) ^ D := by
     have h1 : (1 : ℝ) ≤ 2 ^ n * (3 / 2 : ℝ) ^ (4 * n) :=
       one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num)) (one_le_pow₀ (by norm_num))
     change 2 ^ n * (3 / 2 : ℝ) ^ (4 * n) ≤
-      (1 / 2 : ℝ) * (((4 * n).choose (2 * n) : ℕ) : ℝ) * (85 / 100 : ℝ) ^ (4 * n) at hqp85
-    have hB_eq : (((4 * n).choose (2 * n) : ℕ) : ℝ) = B := by dsimp only [B]; rw [hd_4n, hd_2n]
+      (1 / 2 : ℝ) * (((4 * n).choose (2 * n) : ℕ) : ℝ) * (895 / 1000 : ℝ) ^ (4 * n) at hqp85
+    have hB_eq : (((4 * n).choose (2 * n) : ℕ) : ℝ) = B := by dsimp only [B]; rw [hd_2n, hd_4n]
     rw [hB_eq, ← hd_4n] at hqp85
+    rw [← hd_4n] at h1
     linarith only [h1, hqp85]
   have h25B_lt : 25 * B < B ^ 2 * (9 / 10 : ℝ) ^ D := by
-    have hdiv : 50 * (85 / 100 : ℝ) ^ D < (9 / 10 : ℝ) ^ D := by
+    have hdiv : 50 * (895 / 1000 : ℝ) ^ D < (9 / 10 : ℝ) ^ D := by
       have hp9 : 0 < (9 / 10 : ℝ) ^ D := by positivity
       rwa [div_pow, ← mul_div_assoc, div_lt_one hp9] at hpd3
     have h25 : 25 < B * (9 / 10 : ℝ) ^ D := by
@@ -3364,7 +3384,6 @@ private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
       have hm2 := mul_le_mul_of_nonneg_left hB85_ge2 (by norm_num : (0 : ℝ) ≤ 50)
       nlinarith only [hm, hm2]
     nlinarith only [mul_lt_mul_of_pos_left h25 hB_pos]
-  -- 2. `M_mult * B ^ 2 * (9 / 10) ^ D < B ^ 2 * (94 / 100) ^ D`:
   have hMB_lt : M_mult * B ^ 2 * (9 / 10 : ℝ) ^ D < B ^ 2 * (94 / 100 : ℝ) ^ D := by
     have hp94 : 0 < (94 / 100 : ℝ) ^ D := by positivity
     rw [div_pow, ← mul_div_assoc, div_lt_one hp94] at hMr
@@ -3372,11 +3391,9 @@ private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
       have h90_pos : 0 < (9 / 10 : ℝ) ^ D := by positivity
       linarith only [hMr, h90_pos]
     nlinarith only [mul_lt_mul_of_pos_left hlt_pow (sq_pos_of_pos hB_pos)]
-  refine ⟨h25B_lt, hMB_lt, fun A g hA0 hAC hg_lo η N_ang N_E => ?_⟩
-  have hK_le_D : (K : ℝ) ≤ (D : ℝ) := by
-    exact_mod_cast (Nat.lt_two_pow_self (n := K)).le
+  refine ⟨h25B_lt, hMB_lt, fun A g hA0 hAC hg_lo => ?_⟩
+  intro η N_ang N_E
   have hg_pos : 0 < g := (div_pos (pow_pos (inv_pos.mpr (by positivity)) 2) two_pos).trans_le hg_lo
-  -- `16 / g ≤ (11 / 10) ^ D`
   have h16g_le : 16 / g ≤ (11 / 10 : ℝ) ^ D := by
     have h16g_upper : 16 / g ≤ 32 * (K : ℝ) ^ 2 := by
       rw [div_le_iff₀ hg_pos]
@@ -3386,25 +3403,25 @@ private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
         field_simp [hKne]; ring
       linarith only [hm, hcancel]
     have h11_ge : 32 * (K : ℝ) ^ 2 ≤ (11 / 10 : ℝ) ^ D := by
-      -- `(11 / 10) ^ D ≥ 1 + (1 / 10) * D`, wait: for `k ≥ 20`, `D ≥ 2 ^ 23 = 8388608`!
-      -- Use `(11 / 10) ^ 8 > 2` (`(11 / 10) ^ 8 = 2.14358881 > 2`), so `(11 / 10) ^ D ≥ 2 ^ (D / 8) ≥ 2 ^ (2 ^ 20) ≥ 32 * D ^ 2`!
       have h11_8 : (2 : ℝ) ≤ (11 / 10 : ℝ) ^ 8 := by norm_num
       have hD_div8 : 3 * K ≤ D / 8 := by
-        have h23 : 2 ^ 20 ≤ 2 ^ K / 8 := by
-          rw [show K = (K - 3) + 3 by omega, pow_add]; dsimp only [K]; omega
-        have hk20' : 3 * K ≤ 2 ^ 20 := by
-          have hk_pow : K ≤ 2 ^ (K - 3) := by
-            have := Nat.lt_two_pow_self (n := K - 3); omega
-          have h20 : 2 ^ 20 ≤ 2 ^ (K - 3) * 1 := by
-            have : 2 ^ 20 ≤ 2 ^ (K - 3) := Nat.pow_le_pow_right (by decide) (by omega)
-            omega
-          omega
-        dsimp only [D]; omega
+        have hlt2 : k - 2 + 1 ≤ 2 ^ (k - 2) := Nat.lt_two_pow_self (n := k - 2)
+        have h4 : 4 * (k - 2 + 1) ≤ 2 ^ k := by
+          calc 4 * (k - 2 + 1) ≤ 2 ^ 2 * 2 ^ (k - 2) := Nat.mul_le_mul_left 4 hlt2
+            _ = 2 ^ k := by rw [← pow_add]; congr 1; omega
+        have hdiv_eq : D / 8 = 2 ^ k := by
+          dsimp only [D, K]
+          rw [pow_add, show 2 ^ 3 = 8 from rfl, Nat.mul_div_cancel _ (by decide)]
+        rw [hdiv_eq]
+        dsimp only [K]
+        omega
+      have hK_le_2K : (K : ℝ) ≤ (2 : ℝ) ^ K := by
+        exact_mod_cast (Nat.lt_two_pow_self (n := K)).le
       calc 32 * (K : ℝ) ^ 2
           ≤ (2 : ℝ) ^ 5 * ((2 : ℝ) ^ K) ^ 2 := by
-            norm_num
+            rw [show (32 : ℝ) = (2 : ℝ) ^ 5 by norm_num]
             exact mul_le_mul_of_nonneg_left
-              (pow_le_pow_left₀ (by positivity) hK_le_D 2) (by norm_num)
+              (pow_le_pow_left₀ (Nat.cast_nonneg K) hK_le_2K 2) (by positivity)
         _ ≤ (2 : ℝ) ^ (3 * K) := by
             rw [← pow_mul, ← pow_add]
             exact pow_le_pow_right₀ (by norm_num) (by omega)
@@ -3522,7 +3539,7 @@ private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
   have hnear_le : B * (2 ^ (D / 4) * (3 / 2 : ℝ) ^ D) ≤ (1 / 2 : ℝ) * B ^ 2 * η := by
     change 2 ^ n * (3 / 2 : ℝ) ^ (4 * n) ≤
       (1 / 2 : ℝ) * (((4 * n).choose (2 * n) : ℕ) : ℝ) * (9 / 10 : ℝ) ^ (4 * n) at hqp
-    have hB_eq : (((4 * n).choose (2 * n) : ℕ) : ℝ) = B := by dsimp only [B]; rw [hd_4n, hd_2n]
+    have hB_eq : (((4 * n).choose (2 * n) : ℕ) : ℝ) = B := by dsimp only [B]; rw [hd_2n, hd_4n]
     rw [hB_eq, ← hd_4n, ← hd_n] at hqp
     have hm := mul_le_mul_of_nonneg_left hqp hB_pos.le
     dsimp only [η]
@@ -3545,12 +3562,25 @@ private theorem asymptotic_resolved_vs_pairMass_growth (C_norm M_mult : ℝ)
     have h1 : (199 / 200 : ℝ) ^ D ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
     linarith only [h1]
   have hsub1 : (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D * (B * (2 ^ (D / 4) * (3 / 2 : ℝ) ^ D)) ≤
-      (1 / 2 : ℝ) * B ^ 2 * η :=
-    (mul_le_of_le_one_left (by positivity) h199_le1).trans hnear_le
+      (1 / 2 : ℝ) * (B ^ 2 * η) :=
+    ((mul_le_of_le_one_left (by positivity) h199_le1).trans hnear_le).trans_eq (by ring)
+  have h2_near : 2 * B * (2 ^ (D / 4) * (3 / 2 : ℝ) ^ D) ≤ B ^ 2 * η := by
+    have hm := mul_le_mul_of_nonneg_left hnear_le two_pos.le
+    linarith only [hm, show 2 * (B * (2 ^ (D / 4) * (3 / 2 : ℝ) ^ D)) =
+      2 * B * (2 ^ (D / 4) * (3 / 2 : ℝ) ^ D) by ring,
+      show 2 * ((1 / 2 : ℝ) * B ^ 2 * η) = B ^ 2 * η by ring]
+  have hη_sum_le : (1 / 2 : ℝ) * (B ^ 2 * η) + (B ^ 2 * η) + (B ^ 2 * η) ≤
+      B ^ 2 * (941 / 1000 : ℝ) ^ D := by
+    have hnn : 0 ≤ B ^ 2 * η := mul_nonneg (sq_nonneg B) (by dsimp only [η]; positivity)
+    linarith only [hnn, hη_le_941, show 3 * B ^ 2 * η = 3 * (B ^ 2 * η) by ring]
+  have hgain_2 : 2 * (B ^ 2 * (941 / 1000 : ℝ) ^ D) ≤
+      (1 / 32 : ℝ) * (199 / 200 : ℝ) ^ D * (B ^ 2 / ((N_ang : ℝ) * (N_E : ℝ))) := by
+    linarith only [hgain_main, show 2 * B ^ 2 * (941 / 1000 : ℝ) ^ D =
+      2 * (B ^ 2 * (941 / 1000 : ℝ) ^ D) by ring]
   have h94_le_941 : B ^ 2 * (94 / 100 : ℝ) ^ D ≤ B ^ 2 * (941 / 1000 : ℝ) ^ D :=
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) (by norm_num) D) (sq_nonneg B)
   rw [mul_sub]
-  linarith only [hgain_main, hsub1, hnear_le, hη_le_941, h94_le_941]
+  linarith only [hgain_2, hsub1, h2_near, hη_sum_le, h94_le_941]
 
 /-- Complete resolution of Prong 2 (`resolvedContrast` vs. `pairMass` and full-budget wait law):
 1. **Unconditional `(94 / 100) ^ D` Spurious Floor on `resolvedContrast`:** Almost surely under
@@ -3623,7 +3653,7 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
               (prefixCrossing k ω) s (1 / 10) - prefixCrossing k ω ≤ t} ≤
           2 * ((12 * k + 27 : ℕ) : ℝ) *
             Real.exp (-1 / (12800 * ((12 * k + 27 : ℕ) : ℝ) ^ 2 * t ^ 2)))) := by
-  refine ⟨?_, ⟨fun H W q σ {w δ} hw hδ i j => pairMass_shifted_resolution_le H W q σ hw hδ i j, ?_⟩,
+  refine ⟨?_, ⟨by intro I _ _ _ H W q σ w δ hw hδ i j; exact pairMass_shifted_resolution_le H W q σ hw hδ i j, ?_⟩,
     ⟨?_, ?_⟩⟩
   · -- Part 1: Unconditional `(94 / 100) ^ D` floor on `resolvedContrast`
     obtain ⟨C_norm, hC_pos, hω_norm⟩ := gaussian_ae_pathHamiltonian_linear_norm_bound
@@ -3637,20 +3667,22 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
     have hH_le : ‖H.val‖ ≤ C_norm * (K : ℝ) := hk_norm
     have hη_pos : 0 < ((K : ℝ)⁻¹ ^ 2) := by positivity
     obtain ⟨i₀, i₁, i₂, h01, h02, h12, hg_ge⟩ := rk3_spectral_spread_lower k hη_pos hk_rk3.1
-    have hH_eq : (⟨pathHamiltonian (fun l => prefixPoint k ω ((pathCoeffEquiv (k + 1)).symm l)),
+    have hH_eq : (⟨pathHamiltonian
+        (WithLp.toLp 2 (fun l => prefixPoint k ω ((pathCoeffEquiv (k + 1)).symm l))),
         isSelfAdjoint_pathHamiltonian _⟩ : selfAdjoint (Reg K)) = H := by
       apply Subtype.ext
-      change pathHamiltonian (fun l => prefixPoint k ω ((pathCoeffEquiv (k + 1)).symm l)) =
+      change pathHamiltonian
+        (WithLp.toLp 2 (fun l => prefixPoint k ω ((pathCoeffEquiv (k + 1)).symm l))) =
         pathHamiltonian (pathPauliDisorderShell ω (k + 1))
       congr 1
-      funext l
+      ext l
       simp [prefixPoint]
     rw [hH_eq] at hg_ge
     have hg_pos : 0 < E i₁ - E i₀ := (half_pos hη_pos).trans_le hg_ge
     obtain ⟨h16g, hη8, h94_le⟩ := hk_asymp (C_norm * (K : ℝ)) (E i₁ - E i₀)
       (by positivity) le_rfl hg_ge
     obtain ⟨L, hL_norm, hL_zero, hdet_floor⟩ :=
-      resolvedContrast_threeLevel_deterministic_floor (by dsimp only [K]; omega)
+      resolvedContrast_threeLevel_deterministic_floor (by omega)
         H C.eval σ v w (C_norm * (K : ℝ)) hfit hH_le h01 h02 h12 hg_pos (h16g.trans hw) hη8
     have h94_rc : B ^ 2 * (94 / 100 : ℝ) ^ D ≤
         resolvedContrast (Finset.univ.powersetCard (D / 2))
@@ -3662,7 +3694,15 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
     filter_upwards [asymptotic_resolved_vs_pairMass_growth 1 0 zero_lt_one le_rfl] with
       k ⟨h25B_lt, _, _⟩
     intro K D B H E
-    exact ⟨h25B_lt, exists_subset_resolution_horizon H (hmax k) (D / 2)⟩
+    obtain ⟨W_sub, hW_pos, hW_spec⟩ := exists_subset_resolution_horizon H (hmax k) (D / 2)
+    have hcard_B : (((Fintype.card (PhaseBoundary.Bits (k + 1 + 2))).choose (D / 2) : ℕ) : ℝ) = B := by
+      simp [PhaseBoundary.Bits, B, D, K]
+    refine ⟨h25B_lt, W_sub, hW_pos, fun {w} hw W σ i j => ?_⟩
+    obtain ⟨hpm, hfc⟩ := hW_spec hw W σ i j
+    rw [hcard_B] at hpm
+    refine ⟨hpm, fun L hL hz => ?_⟩
+    have hfcL := hfc L hL hz
+    rwa [hcard_B] at hfcL
   · -- Part 3a: Full-budget `s ≤ P` Lipschitz floor + linear-in-`(P - s)` HHKL exponential wait
     filter_upwards [LocalPatches.gaussian_first_crossing_local_width,
       gaussian_path_spacetime_upper] with ω hcw hsp
@@ -3693,10 +3733,10 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
         rw [← hσ'_dist]
         exact (hasProjectiveCircuitApproximation_iff_infDist _ P _).mp ⟨z, hz, C, hC.trans hs, le_rfl⟩
       have hstep := norm_unitaryEvolution_time_sub_le H.2 v σ
-      rw [abs_of_nonneg (sub_nonneg.mpr hv.1)] at hstep
+      rw [abs_of_nonneg (sub_nonneg.mpr hv.1), mul_comm] at hstep
       have htri := norm_sub_le_norm_sub_add_norm_sub (unitaryEvolution H.val σ)
         (unitaryEvolution H.val v) (z • C.eval.val)
-      rw [norm_sub_rev (unitaryEvolution H.val σ)] at htri
+      rw [norm_sub_rev (unitaryEvolution H.val σ) (unitaryEvolution H.val v)] at htri
       linarith only [hsep, hfit, hstep, htri]
     refine ⟨hlip_all, fun s hs hslack => ?_⟩
     let v := firstVisit H σ s (1 / 10)
@@ -3714,7 +3754,6 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
         linarith only [h1_le_half, hnear]
       refine hsum.trans_eq ?_
       field_simp [hK_pos.ne', hF_pos.ne']
-      ring
     have hKF_le : (K : ℝ) * (1 + (v - σ)) * F_pow ≤ ((P - s : ℕ) : ℝ) := by
       have hm := (le_div_iff₀ (mul_pos hK_pos hF_pos)).mp h1_add_le
       linarith only [hm, show (1 + (v - σ)) * ((K : ℝ) * F_pow) =
@@ -3725,7 +3764,9 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
     have hvol : (K : ℝ) * (1 + |σ - v|) ≤ (2 : ℝ) ^ K := by
       rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hv.1)]
       calc (K : ℝ) * (1 + (v - σ))
-          ≤ (K : ℝ) * (1 + (v - σ)) * F_pow := le_mul_of_one_le_right (by positivity) hF_ge1
+          ≤ (K : ℝ) * (1 + (v - σ)) * F_pow :=
+            le_mul_of_one_le_right
+              (mul_nonneg hK_pos.le (add_nonneg zero_le_one (sub_nonneg.mpr hv.1))) hF_ge1
         _ ≤ ((P - s : ℕ) : ℝ) := hKF_le
         _ ≤ (2 : ℝ) ^ K := hP_le_2K
     obtain ⟨j, hj_approx, hj_cost⟩ := hk_sp (σ - v) K hvol
@@ -3780,7 +3821,7 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
           (P / 2) (unitaryEvolution H.val t') := by
         apply (hasProjectiveCircuitApproximation_iff_infDist ..).mpr
         apply (hd _ _).symm.trans_le
-        apply capped_increment (prefixPoint k ω) t' (Nat.le_sqrt.mpr (by dsimp only [K]; omega))
+        apply capped_increment (prefixPoint k ω) t' (Nat.le_sqrt.mpr (by omega))
           hR_pos hcap
         exact (mul_comm R_thr _).trans_le ((le_div_iff₀ hR_pos).mp ht')
       let d_dim := 2 ^ K - 1
@@ -3804,10 +3845,10 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
         rw [← he_w]
         exact (hasProjectiveCircuitApproximation_iff_infDist _ P _).mp ⟨z, hz, C, hC.trans hs, le_rfl⟩
       have hstep := norm_unitaryEvolution_time_sub_le H.2 v σ
-      rw [abs_of_nonneg (sub_nonneg.mpr hv.1)] at hstep
+      rw [abs_of_nonneg (sub_nonneg.mpr hv.1), mul_comm] at hstep
       have htri := norm_sub_le_norm_sub_add_norm_sub (unitaryEvolution H.val σ)
         (unitaryEvolution H.val v) (z • C.eval.val)
-      rw [norm_sub_rev (unitaryEvolution H.val σ)] at htri
+      rw [norm_sub_rev (unitaryEvolution H.val σ) (unitaryEvolution H.val v)] at htri
       have h180 : (1 / 80 : ℝ) ≤ (v - σ) * ‖H.val‖ := by linarith only [hsep, hfit, hstep, htri]
       have hlt_cap (i : I_idx) : |prefixPoint k ω i| < R_thr :=
         lt_of_not_ge fun hi => hnot_union (mem_iUnion.mpr ⟨i, hi⟩)
@@ -3833,7 +3874,7 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
         have h3 : t * (((12 * k + 27 : ℕ) : ℝ) * R_thr) = 1 / 80 := by
           dsimp only [R_thr]
           have h12_ne : ((12 * k + 27 : ℕ) : ℝ) ≠ 0 := by positivity
-          field_simp [ht.ne', h12_ne]; ring
+          field_simp [ht.ne', h12_ne]
         linarith only [h1, h2, h3]
       exact hprod_lt.not_ge h180
     calc μ.real {ω | ∃ s ≤ P,
@@ -3849,11 +3890,13 @@ theorem resolvedContrast_unconditional_obstruction_and_pairMass_dichotomy :
           simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, I_idx,
             card_prefixIndex (k + 1)]
           have h12_eq : 12 * (k + 1) + 15 = 12 * k + 27 := by omega
-          rw [h12_eq]
-          congr 2
-          dsimp only [R_thr]
-          have h12_ne : ((12 * k + 27 : ℕ) : ℝ) ≠ 0 := by positivity
-          field_simp [ht.ne', h12_ne]
+          have hexp_eq : -R_thr ^ 2 / 2 =
+              -1 / (12800 * ((12 * k + 27 : ℕ) : ℝ) ^ 2 * t ^ 2) := by
+            dsimp only [R_thr]
+            have h12_ne : ((12 * k + 27 : ℕ) : ℝ) ≠ 0 := by positivity
+            field_simp [ht.ne', h12_ne]
+            ring
+          rw [h12_eq, hexp_eq]
           ring
 
 #print axioms vandermonde_torus_majorant_sparsity_obstruction
