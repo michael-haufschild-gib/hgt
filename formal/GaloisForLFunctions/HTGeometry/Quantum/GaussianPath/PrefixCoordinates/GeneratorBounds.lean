@@ -19,7 +19,7 @@ theorem numberedGenerator_sub_le {n : ℕ} (x y : PrefixIndex n→ℝ) :
       apply sum_congr rfl
       intro l _
       rw [←sub_smul,←Complex.ofReal_sub,norm_smul,norm_finitePauliMatrix,mul_one,Complex.norm_real,Real.norm_eq_abs]
-    _ = _ := Equiv.sum_comp (pathCoeffEquiv n).symm (fun i => |x i-y i|)
+    _ ≤ _ := (Equiv.sum_comp (pathCoeffEquiv n).symm (fun i => |x i-y i|)).le
 
 /-- A coordinate cube around any reference Hamiltonian is contained
 in its operator-norm ball after multiplication by the number of couplings. -/

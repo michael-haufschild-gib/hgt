@@ -77,6 +77,7 @@ theorem gaussian_diagonal_cap_box (n : ℕ) {δ : ℝ} (hδ : 0<δ) (hδ₁ : δ
   rw [ENNReal.toReal_ofReal (pow_nonneg (mul_nonneg _root_.HTGeometry.gaussianFloorConstant_pos.le
     (mul_nonneg zero_le_two hδ.le)) _)] at hreal
   letI : IsProbabilityMeasure pathPauliDisorderLaw := by unfold pathPauliDisorderLaw; infer_instance
+  conv_lhs => rw [show d = Fintype.card (ChainLabel (n+2)) from Fintype.card_fin _]
   apply (hreal.trans_eq (hmp.measureReal_preimage hmeas.nullMeasurableSet).symm).trans
   refine measureReal_mono ?_ (measure_ne_top _ _)
   intro ω hω t
@@ -85,7 +86,7 @@ theorem gaussian_diagonal_cap_box (n : ℕ) {δ : ℝ} (hδ : 0<δ) (hδ₁ : δ
     exact abs_le.mpr ⟨by linarith only [hi.1],by linarith only [hi.2]⟩
   have hh := cube_cap n (X ω) hbox t
   have he : 2*sqrt packConstant/spacingScale n*((d:ℝ)*δ)=ε := by
-    simp only [spacingScale,one_div,div_eq_mul_inv,inv_inv,ε,N]
+    simp only [spacingScale,div_eq_mul_inv,one_mul,inv_inv,ε,N]
   change pathGateDistance n _ (X ω) t ≤ _ at hh
   rw [he,pathGateDistance,show numberedGenerator n (X ω)=_ from numberedGenerator_shell _] at hh
   exact (hasProjectiveCircuitApproximation_iff_infDist ..).mpr hh

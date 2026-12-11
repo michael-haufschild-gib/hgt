@@ -26,8 +26,6 @@ open private restricted_supported from
   GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Dephasing.GappedSpin.CentralCut.PacketSplit
 noncomputable section
 
-attribute [local instance high] Fin.fintype
-
 private abbrev Reg (N : ℕ) := Matrix (Fin N → Bool) (Fin N → Bool) ℂ
 local instance instCStarRegRamp (N : ℕ) : CStarAlgebra (Reg N) where
 local instance instRatRegRamp (N : ℕ) : NormedAlgebra ℚ (Reg N) := .restrictScalars ℚ ℂ _
@@ -199,14 +197,14 @@ theorem pLayer_realizes (hw : 0 < w) (t : ℝ) :
   realizes_mono (decoupled_realizes (fun j => (j/w+1)/2) _
     (fun a b h => Nat.div_le_div_right (Nat.add_le_add_right (Nat.div_le_div_right h) 1)) (2*w)
     (pClass_diam hw) (pShell_coupled u w) t)
-    (Nat.mul_le_mul (by show ((n+1)/w+1)/2+1 ≤ (n+1)/w+2; omega) (packetCost_mono (by omega)))
+    (Nat.mul_le_mul (by show ((n+1)/w+1)/2+1 ≤ (n+1)/w+2; generalize (n+1)/w=q; omega) (packetCost_mono (by omega)))
 
 theorem cLayer_realizes (hw : 0 < w) (t : ℝ) :
     Realizes (((n+1)/w+2)*packetCost (4*w+3)) (unitaryEvolution (pathHamiltonian (cShell w u)) t) :=
   realizes_mono (decoupled_realizes (fun j => j/w/2) _
     (fun a b h => Nat.div_le_div_right (Nat.div_le_div_right h)) (2*w)
     (cClass_diam hw) (cShell_coupled u w) t)
-    (Nat.mul_le_mul (by show (n+1)/w/2+1 ≤ (n+1)/w+2; omega) (packetCost_mono (by omega)))
+    (Nat.mul_le_mul (by show (n+1)/w/2+1 ≤ (n+1)/w+2; generalize (n+1)/w=q; omega) (packetCost_mono (by omega)))
 
 end Layers
 
@@ -238,11 +236,11 @@ theorem sliced_fit (u : PathShell n) {w : ℕ} (hw : 3 ≤ w) {M : ℝ} (hM : 0 
   have herr := three_layer_error u hw hM hu hτ0
   have hpow := unitary_pow_norm_sub_pow_le _ _ (hu' u (t/r)) hVu r
   obtain ⟨z,hz,C,hC,hCV⟩ := realizes_pow (step_realizes u (w := w) (by omega) (t/r)) r
-  refine ⟨z,hz,C,hC,?_⟩
-  show ‖unitaryEvolution (pathHamiltonian u) t-z • (C.eval : Reg (n+2))‖ ≤ _
-  rw [←hCV]
-  conv_lhs => rw [htr,unitaryEvolution_nat_mul]
-  exact hpow.trans (mul_le_mul_of_nonneg_left herr (Nat.cast_nonneg r))
+  have hU : unitaryEvolution (pathHamiltonian u) t=unitaryEvolution (pathHamiltonian u) (t/r)^r := by
+    rw [←unitaryEvolution_nat_mul,←htr]
+  have key := hpow.trans (mul_le_mul_of_nonneg_left herr (Nat.cast_nonneg r))
+  rw [←hU,hCV] at key
+  exact ⟨z,hz,C,hC,key⟩
 
 #print axioms sliced_fit
 end

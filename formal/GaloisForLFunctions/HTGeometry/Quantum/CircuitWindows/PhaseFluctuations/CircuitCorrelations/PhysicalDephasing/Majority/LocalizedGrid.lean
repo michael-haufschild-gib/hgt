@@ -46,19 +46,18 @@ private theorem dephase_residual {K d s : ℕ} (e : Bits K ≃ Fin (d+1))
   rw [inBasis_sub,inBasis,l2_opNorm_unitary_conj_eq V.2]
   exact (norm_sub_le_norm_sub_add_norm_sub _ (diagonal fun i => Z i i) _).trans (add_le_add hdiag hw)
 
-/-- Every product in the translated-grid correlation has the same local
-support in the operator ball. Symmetric averaging calibrates its mean. -/
-theorem median_grid {X : Type*} [Fintype X] [AddGroup X] {K d : ℕ} (hK : 2≤K)
+/-- A one-fifth uniform anchor and one-fortieth squared moment localize the
+translated product correlation at any gate budget. -/
+theorem moment_grid {X : Type*} [Fintype X] [AddGroup X] {K d l : ℕ}
     (f : X →+ Tor d) (e : Bits K ≃ Fin (d+1)) (V : unitary (Reg K)) (E : Bits K → ℝ)
-    {g T : ℝ} (hg : 0<g) (hT : 0<T) (hsep : ∀ i j, i≠j → g≤|E i-E j|) (z : X) :
-    let s := upperMedian hK e V
-    let l := s+s
+    {g T : ℝ} (hg : 0<g) (hT : 0<T) (hsep : ∀ i j, i≠j → g≤|E i-E j|) (z : X)
+    (hcap : ∀ y, Metric.infDist (projectiveSpectralMatrix e V y) (phaseCircuitMatrixImageAtMost K l) ≤ 1/5)
+    (hμ : (∫ y, (Metric.infDist (projectiveSpectralMatrix e V y) (phaseCircuitMatrixImageAtMost K l))^2) ≤ 1/40) :
     let U := projectiveSpectralMatrix e V (f z)
     ∃ Y∈convexHull ℝ (nearCircuits K (l+l) U (2/5)),
       ‖U-laboratoryWindow V E T Y‖≤1/20+T⁻¹*(Real.sqrt packConstant/g) := by
-  intro s l U
+  intro U
   let D := projectiveSpectralMatrix e V
-  obtain ⟨hcap,hμ⟩ := median_errors hK e V
   obtain ⟨a,A,hA,_,hcorr⟩ := haar_phase_correlations f e V l
   let P (x : X) := (A (z+x)).val*star (A x).val
   have hnear (x) : ‖D (a+f x)-(A x).val‖≤1/5 := (hA x).2.trans_le (hcap _)
@@ -85,6 +84,19 @@ theorem median_grid {X : Type*} [Fintype X] [AddGroup X] {K d : ℕ} (hK : 2≤K
   have hc : 2*(∫ y, (infDist (D y) (phaseCircuitMatrixImageAtMost K l))^2)≤1/20 :=
     (mul_le_mul_of_nonneg_left hμ (by norm_num : (0:ℝ)≤2)).trans_eq (by norm_num)
   exact hh.trans (add_le_add hc le_rfl)
+
+/-- Every product in the translated-grid correlation has the same local
+support in the operator ball. Symmetric averaging calibrates its mean. -/
+theorem median_grid {X : Type*} [Fintype X] [AddGroup X] {K d : ℕ} (hK : 2≤K)
+    (f : X →+ Tor d) (e : Bits K ≃ Fin (d+1)) (V : unitary (Reg K)) (E : Bits K → ℝ)
+    {g T : ℝ} (hg : 0<g) (hT : 0<T) (hsep : ∀ i j, i≠j → g≤|E i-E j|) (z : X) :
+    let s := upperMedian hK e V
+    let l := s+s
+    let U := projectiveSpectralMatrix e V (f z)
+    ∃ Y∈convexHull ℝ (nearCircuits K (l+l) U (2/5)),
+      ‖U-laboratoryWindow V E T Y‖≤1/20+T⁻¹*(Real.sqrt packConstant/g) := by
+  intro s l
+  exact moment_grid f e V E hg hT hsep z (median_errors hK e V).1 (median_errors hK e V).2
 
 #print axioms median_grid
 end
