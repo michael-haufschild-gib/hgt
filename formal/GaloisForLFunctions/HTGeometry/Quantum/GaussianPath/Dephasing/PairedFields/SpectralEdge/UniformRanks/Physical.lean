@@ -22,7 +22,7 @@ def rank (j : Index n) := (preceding j).card+1
 theorem rank_eq (j : Index n) : rank j=((eigenIndex _).symm j).val+1 := by
   rw [rank,preceding,card_map,Fin.card_Iio]
 
-theorem rank_pos (j : Index n) : 0<(rank j:ℝ) := Nat.cast_pos.mpr (Nat.succ_pos _)
+theorem rank_pos (j : Index n) : 0 < (rank j:ℝ) := Nat.cast_pos.mpr (Nat.succ_pos _)
 
 def potential (j : Index n) (x : Coeff n) := edgeEnergy {j} (energies x)
 
@@ -31,10 +31,10 @@ def gradient (j : Index n) (x : Coeff n) (l : PathLabel n) :=
 
 theorem gradient_le (j : Index n) (x : Coeff n) (l : PathLabel n) :
     |gradient j x l| ≤ 2*(rank j:ℝ) := by
-  have h (S : Finset (Index n)) : |cutEnergy S (localValue x l)|≤(S.card:ℝ) := by
+  have h (S : Finset (Index n)) : |cutEnergy S (localValue x l)| ≤ (S.card:ℝ) := by
     exact (abs_sum_le_sum_abs ..).trans ((sum_le_sum (s:=S) fun i _ =>
       local_bound x l i).trans_eq (by rw [sum_const,nsmul_eq_mul,mul_one]))
-  have hj : j∉preceding j := fun h => lt_irrefl _ (mem_Iio.mp (mem_map_equiv.mp h))
+  have hj : j ∉ preceding j := fun h => lt_irrefl _ (mem_Iio.mp (mem_map_equiv.mp h))
   rw [gradient,edgeEnergy,sum_singleton]
   apply (abs_add_le ..).trans ((add_le_add (h _) (h _)).trans ?_)
   rw [card_insert_of_notMem hj,rank,Nat.cast_add,Nat.cast_one]
@@ -48,7 +48,7 @@ private theorem comparison (j : Index n) (x y : Coeff n) :
   let r := (eigenIndex (Index n)).symm
   let p := normSqMatrix (U⁻¹*B.2.isHermitian.eigenvectorUnitary).val
   let e := B.2.isHermitian.eigenvalues
-  have hS (i) : i∈preceding j ↔ r i < r j := mem_map_equiv.trans mem_Iio
+  have hS (i) : i ∈ preceding j ↔ r i < r j := mem_map_equiv.trans mem_Iio
   obtain ⟨hn,hr,hc⟩ := mem_doublyStochastic_iff_sum.mp
     (normSqMatrix_mem_doublyStochastic_of_unitary (U⁻¹*B.2.isHermitian.eigenvectorUnitary).2)
   have h := row_gap_le_adjacent_cuts (p:=p) hn hr hc e _ j (fun hj => lt_irrefl _ ((hS j).mp hj))
@@ -123,16 +123,16 @@ theorem bad_open (j : Index n) (Q : ℝ) : IsOpen (bad j Q) := by
     (((hc.comp (continuous_id.add continuous_const)).add
       (hc.comp (continuous_id.sub continuous_const))).sub (continuous_const.mul hc))
 
-theorem row_tail (j : Index n) {Q : ℝ} (hq : 0<Q) :
+theorem row_tail (j : Index n) {Q : ℝ} (hq : 0 < Q) :
     (fieldLaw n).real (bad j Q) ≤ 384*((n+2:ℕ):ℝ)/Q := by
   have hj := rank_pos j
   refine (failure (continuous_potential j) (mul_pos hj hq) (gradient_le j) (supporting j)).trans ?_
   apply (mul_le_mul_of_nonneg_right (SpectralJets.MomentResponse.FiniteDates.field_count n)
-    (by positivity : 0≤16*(2*(rank j:ℝ))/((rank j:ℝ)*Q))).trans_eq
+    (by positivity : 0 ≤ 16*(2*(rank j:ℝ))/((rank j:ℝ)*Q))).trans_eq
   field_simp
   <;> ring
 
-theorem predict {x : Coeff n} {j : Index n} {Q : ℝ} (h : x∉bad j Q)
+theorem predict {x : Coeff n} {j : Index n} {Q : ℝ} (h : x ∉ bad j Q)
     (y : Coeff n) (t : ℝ) :
     phaseError (generator x).2.isHermitian.eigenvectorUnitary (generator (x+y)) t j ≤
       2*|t| *((rank j:ℝ)*Q*mass y^2) := by
@@ -171,7 +171,7 @@ private theorem harmonic (k : ℕ) :
   | succ k ih =>
     rw [pow_succ,mul_two,sum_range_add,Nat.cast_succ]
     refine add_le_add ih ?_
-    have hp : 0<((2^k:ℕ):ℝ) := by positivity
+    have hp : 0 < ((2^k:ℕ):ℝ) := by positivity
     calc
       _ ≤ ∑ _i ∈ Finset.range (2^k), 1/((2^k:ℕ):ℝ) :=
         sum_le_sum fun i _ => one_div_le_one_div_of_le hp (Nat.cast_le.mpr (by omega))
@@ -184,7 +184,7 @@ theorem harmonic_ranks (n : ℕ) :
   simp only [rank_eq,Equiv.symm_apply_apply]
   rw [Fin.sum_univ_eq_sum_range (fun i => 1/((i+1:ℕ):ℝ)),he]
   apply (harmonic (n+2)).trans
-  have : (1:ℝ) ≤ (n+2:ℕ) := by exact_mod_cast (by omega : 1≤n+2)
+  have : (1:ℝ) ≤ (n+2:ℕ) := by exact_mod_cast (by omega : 1 ≤ n+2)
   linarith
 
 def ticket (j : Index n) (i : ℕ) :=
@@ -196,16 +196,16 @@ def weight (x : Coeff n) (j : Index n) :=
 def total (x : Coeff n) := ∑ j, (1/(rank j:ℝ))*weight x j
 def ceiling (n : ℕ) := (2:ℝ)^16*((n+2:ℕ):ℝ)^5
 
-theorem ticket_nonneg (j : Index n) (i : ℕ) (x : Coeff n) : 0≤ticket j i x := by
+theorem ticket_nonneg (j : Index n) (i : ℕ) (x : Coeff n) : 0 ≤ ticket j i x := by
   unfold ticket
-  by_cases hx : x∈bad j (2^i)
+  by_cases hx : x ∈ bad j (2^i)
   · rw [Set.indicator_of_mem hx];positivity
   rw [Set.indicator_of_notMem hx]
 
-theorem weight_pos (x : Coeff n) (j : Index n) : 0<weight x j :=
+theorem weight_pos (x : Coeff n) (j : Index n) : 0 < weight x j :=
   add_pos_of_pos_of_nonneg one_pos (sum_nonneg fun _ _ => ticket_nonneg ..)
 
-theorem total_nonneg (x : Coeff n) : 0≤total x :=
+theorem total_nonneg (x : Coeff n) : 0 ≤ total x :=
   sum_nonneg fun j _ => mul_nonneg (by positivity) (weight_pos _ _).le
 
 private theorem ticket_integrable (j : Index n) (i : ℕ) :
@@ -215,8 +215,8 @@ private theorem ticket_integrable (j : Index n) (i : ℕ) :
 private theorem ticket_mean (j : Index n) (i : ℕ) :
     (∫ x, ticket j i x ∂fieldLaw n) ≤ 768*((n+2:ℕ):ℝ) := by
   rw [ticket,integral_indicator_const _ (bad_open j _).measurableSet,smul_eq_mul]
-  apply (mul_le_mul_of_nonneg_right (row_tail j (by positivity : (0:ℝ)<2^i))
-    (by positivity : 0≤(2:ℝ)^(i+1))).trans_eq
+  apply (mul_le_mul_of_nonneg_right (row_tail j (by positivity : (0:ℝ) < 2^i))
+    (by positivity : 0 ≤ (2:ℝ)^(i+1))).trans_eq
   rw [pow_succ]
   field_simp
   <;> ring
@@ -248,23 +248,23 @@ theorem total_mean (n : ℕ) :
   rw [integral_finsetSum _ fun j _ => (weight_integrable j).const_mul _]
   simp_rw [integral_const_mul]
   apply (sum_le_sum (s:=univ) fun j _ => mul_le_mul_of_nonneg_left (weight_mean j)
-    (by positivity : (0:ℝ)≤1/(rank j:ℝ))).trans
+    (by positivity : (0:ℝ) ≤ 1/(rank j:ℝ))).trans
   rw [←sum_mul]
   exact (mul_le_mul_of_nonneg_right (harmonic_ranks n)
-    (by positivity : 0≤2^15*((n+2:ℕ):ℝ)^2)).trans_eq (by ring)
+    (by positivity : 0 ≤ 2^15*((n+2:ℕ):ℝ)^2)).trans_eq (by ring)
 
 theorem total_tail (n : ℕ) :
-    fieldLaw n {x | ceiling n≤total x} ≤ ENNReal.ofReal (1/((n+2:ℕ):ℝ)^2) := by
+    fieldLaw n {x | ceiling n ≤ total x} ≤ ENNReal.ofReal (1/((n+2:ℕ):ℝ)^2) := by
   apply (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (by positivity)).mpr
-  have hc : 0<ceiling n := by unfold ceiling;positivity
+  have hc : 0 < ceiling n := by unfold ceiling;positivity
   apply le_of_mul_le_mul_left _ hc
   have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all (fieldLaw n) total_nonneg)
     (total_integrable n) (ceiling n)
   exact (h.trans (total_mean n)).trans_eq (by unfold ceiling;field_simp)
 
 theorem gaussian_total :
-    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ n : ℕ in atTop, total (draw n ω)<ceiling n := by
-  let S n := {x | ceiling n≤total x}
+    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ n : ℕ in atTop, total (draw n ω) < ceiling n := by
+  let S n := {x | ceiling n ≤ total x}
   let A n := draw n ⁻¹' S n
   have hb (n : ℕ) : pathPauliDisorderLaw (A n) ≤ ENNReal.ofReal (1/((n+2:ℕ):ℝ)^2) := by
     apply (Measure.le_map_apply (μ:=pathPauliDisorderLaw)
@@ -272,7 +272,7 @@ theorem gaussian_total :
     rw [(BlockDilations.prefix_measure n).map_eq]
     exact total_tail n
   have hs := (summable_nat_add_iff 2).mpr
-    (Real.summable_one_div_nat_pow.mpr (by norm_num : 1<2))
+    (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2))
   have hav : ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ n in atTop, ω ∉ A n := by
     apply ae_eventually_notMem
     exact ne_top_of_le_ne_top hs.tsum_ofReal_ne_top (ENNReal.tsum_le_tsum hb)
@@ -281,25 +281,25 @@ theorem gaussian_total :
   exact lt_of_not_ge hn
 
 private theorem covered {x : Coeff n} (j : Index n) {i : ℕ} (hi : i ≤ 16*(n+2))
-    (h : x∈bad j (2^i)) : (2:ℝ)^(i+1)≤weight x j := by
+    (h : x ∈ bad j (2^i)) : (2:ℝ)^(i+1) ≤ weight x j := by
   have ht := single_le_sum (s:=Finset.range (16*(n+2)+1)) (f:=fun k => ticket j k x)
     (fun _ _ => ticket_nonneg ..) (mem_range.mpr (Nat.lt_succ_of_le hi))
   refine le_trans ?_ (ht.trans (le_add_of_nonneg_left zero_le_one))
   rw [ticket,Set.indicator_of_mem h]
 
-private theorem final_scale {x : Coeff n} (h : total x<ceiling n) (j : Index n) :
-    x∉bad j (2^(16*(n+2))) := by
+private theorem final_scale {x : Coeff n} (h : total x < ceiling n) (j : Index n) :
+    x ∉ bad j (2^(16*(n+2))) := by
   intro hh
   have h₁ : weight x j < (rank j:ℝ)*ceiling n := by
-    have h₂ : (1/(rank j:ℝ))*weight x j≤total x :=
+    have h₂ : (1/(rank j:ℝ))*weight x j ≤ total x :=
       single_le_sum (fun i _ => mul_nonneg (by positivity) (weight_pos x i).le) (mem_univ j)
     rw [one_div] at h₂
     exact (inv_mul_lt_iff₀ (rank_pos j)).mp (h₂.trans_lt h)
-  have hd : (rank j:ℝ)≤2^(n+2) := by
-    have hi : rank j≤Fintype.card (Index n) := by
+  have hd : (rank j:ℝ) ≤ 2^(n+2) := by
+    have hi : rank j ≤ Fintype.card (Index n) := by
       rw [rank_eq]; exact ((eigenIndex _).symm j).isLt
     simpa [Index] using (Nat.cast_le (α:=ℝ)).mpr hi
-  have hk : ((n+2:ℕ):ℝ)≤2^(n+2) := by exact_mod_cast Nat.lt_two_pow_self.le
+  have hk : ((n+2:ℕ):ℝ) ≤ 2^(n+2) := by exact_mod_cast Nat.lt_two_pow_self.le
   apply (lt_of_le_of_lt (covered j le_rfl hh) h₁).not_ge
   unfold ceiling
   refine (mul_le_mul hd (mul_le_mul_of_nonneg_left
@@ -307,19 +307,19 @@ private theorem final_scale {x : Coeff n} (h : total x<ceiling n) (j : Index n) 
   rw [←pow_mul,←pow_add,←pow_add]
   exact pow_le_pow_right₀ (by norm_num) (by omega)
 
-theorem charged {x : Coeff n} (h : total x<ceiling n) (j : Index n) :
-    x∉bad j (weight x j) := by
-  have aux (i : ℕ) (hi : i≤16*(n+2)) (hx : x∉bad j (2^i)) :
-      x∉bad j (weight x j) := by
+theorem charged {x : Coeff n} (h : total x < ceiling n) (j : Index n) :
+    x ∉ bad j (weight x j) := by
+  have aux (i : ℕ) (hi : i ≤ 16*(n+2)) (hx : x ∉ bad j (2^i)) :
+      x ∉ bad j (weight x j) := by
     induction i with
     | zero =>
       rintro ⟨y,hy⟩
-      have hu : (2:ℝ)^0≤weight x j := by
+      have hu : (2:ℝ)^0 ≤ weight x j := by
         rw [pow_zero]; exact le_add_of_nonneg_right (sum_nonneg fun _ _ => ticket_nonneg ..)
       exact hx ⟨y,lt_of_le_of_lt (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu
         (rank_pos j).le) (sq_nonneg _)) hy⟩
     | succ i ih =>
-      by_cases hm : x∈bad j (2^i)
+      by_cases hm : x ∈ bad j (2^i)
       · rintro ⟨y,hy⟩
         have hu := covered j (by omega) hm
         exact hx ⟨y,lt_of_le_of_lt (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu
@@ -331,7 +331,7 @@ theorem charged {x : Coeff n} (h : total x<ceiling n) (j : Index n) :
 displacement and all real dates. -/
 theorem gaussian_ranks :
     ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ n : ℕ in atTop,
-      ∃ c : Index n → ℝ, (∀ j, 0≤c j) ∧ (∑ j, c j < ceiling n) ∧
+      ∃ c : Index n → ℝ, (∀ j, 0 ≤ c j) ∧ (∑ j, c j < ceiling n) ∧
       ∀ (y : Coeff n) (t : ℝ) (j : Index n), let x := draw n ω
         phaseError (generator x).2.isHermitian.eigenvectorUnitary (generator (x+y)) t j ≤
           2*|t| *mass y^2*(rank j:ℝ)^2*c j := by

@@ -116,7 +116,7 @@ theorem tail (n m : ℕ) : (fieldLaw n).real (excess n m) * 2^m ≤ 1 := by
     rw [integral_indicator_const _ (hs w),smul_eq_mul]
     rw [event,(invariant w).measureReal_preimage (measurable_excess ..).nullMeasurableSet]
   let N : ℝ := Fintype.card (Signs (PathLabel n))
-  have hn : 0<N := Nat.cast_pos.mpr Fintype.card_pos
+  have hn : 0 < N := Nat.cast_pos.mpr Fintype.card_pos
   have h : (∫ x, ∑ w, F w x ∂fieldLaw n) ≤ ∫ _ : Coeff n, N ∂fieldLaw n :=
     integral_mono (integrable_finsetSum _ fun w _ => hi w) (integrable_const _) fun x => sign_count x m
   rw [integral_finsetSum _ fun w _ => hi w,integral_const,probReal_univ,one_smul] at h
@@ -127,11 +127,11 @@ open SpectralJets.MomentResponse.LinearSections
 
 def order (L K : ℕ) := K/(L+1)+1
 
-private theorem price (L K : ℕ) (hk : 0<K) :
+private theorem price (L K : ℕ) (hk : 0 < K) :
     1/(2:ℝ)^order L K ≤ (2^12*((L+1:ℕ):ℝ)^2)*(1/(K:ℝ)^2) := by
   let m := order L K
   have ha : K ≤ (L+1)*(m+1) := by
-    have hh := Nat.mod_lt K (by omega : 0<L+1)
+    have hh := Nat.mod_lt K (by omega : 0 < L+1)
     have hi := Nat.mod_add_div K (L+1)
     unfold m order
     rw [Nat.mul_succ,Nat.mul_succ]
@@ -152,7 +152,7 @@ theorem gaussian_moments (L : ℕ) :
       moment x m ≤ 2^m*marker x m := by
   let A (k : ℕ) := excess (k+1) (order L (k+3))
   have ht (k) : (fieldLaw (k+1)).real (A k) ≤ (2^12*((L+1:ℕ):ℝ)^2)*(1/((k+3:ℕ):ℝ)^2) :=
-    ((le_div_iff₀ (by positivity : (0:ℝ)<2^order L (k+3))).mpr (tail ..)).trans
+    ((le_div_iff₀ (by positivity : (0:ℝ) < 2^order L (k+3))).mpr (tail ..)).trans
       (price L _ (by omega))
   filter_upwards [Retimed.prefix_exclusion A _ (Eventually.of_forall ht)] with ω hw
   filter_upwards [hw] with k hk

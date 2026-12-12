@@ -34,13 +34,13 @@ theorem norm_probe (i j : Fin (n+2)) : ‖probe i j‖ ≤ 1 := by
   exact (norm_mul_le _ _).trans_eq (by rw [spinZ,spinZ,norm_finitePauliMatrix,
     norm_finitePauliMatrix,one_mul])
 
-theorem spin_supported {S : Finset (Fin (n+2))} {i : Fin (n+2)} (hi : i∈ S) (a : Fin 3) :
+theorem spin_supported {S : Finset (Fin (n+2))} {i : Fin (n+2)} (hi : i ∈ S) (a : Fin 3) :
     IsSiteSupported (A:=fun _ : Fin (n+2) => Bool) S (finitePauliMatrix (onsiteWord i a)) := by
   apply finitePauliMatrix_isSiteSupported_of_eq_none
   intro v hv
-  exact if_neg (show v≠ i from fun h => hv (h ▸ hi))
+  exact if_neg (show v ≠ i from fun h => hv (h ▸ hi))
 
-theorem probe_supported {S : Finset (Fin (n+2))} {i j : Fin (n+2)} (hi : i∈ S) (hj : j∈ S) :
+theorem probe_supported {S : Finset (Fin (n+2))} {i j : Fin (n+2)} (hi : i ∈ S) (hj : j ∈ S) :
     IsSiteSupported (A:=fun _ : Fin (n+2) => Bool) S (probe i j) :=
   ((spin_supported hi 2).matrix_mul (spin_supported hj 2) |>.matrix_mul
     (spin_supported hi 0)).complex_smul _
@@ -51,17 +51,17 @@ theorem spin_flip (i : Fin (n+2)) : spinX i * spinZ i=-(spinZ i * spinX i) := by
   have hx := ((commute_onsitePauli_iff i i 0 2).mp h).resolve_left (not_not.mpr rfl)
   exact (show (0 : Fin 3) ≠ 2 by intro hh; have := congrArg Fin.val hh; simp at this) hx
 
-theorem spin_comm {i j : Fin (n+2)} (h : i≠ j) : Commute (spinX i) (spinZ j) :=
+theorem spin_comm {i j : Fin (n+2)} (h : i ≠ j) : Commute (spinX i) (spinZ j) :=
   (commute_onsitePauli_iff ..).mpr (Or.inl h)
 
 theorem z_comm (i j : Fin (n+2)) : Commute (spinZ i) (spinZ j) :=
   (commute_onsitePauli_iff ..).mpr (Or.inr rfl)
 
-theorem parity_flip {i j : Fin (n+2)} (h : i≠ j) :
+theorem parity_flip {i j : Fin (n+2)} (h : i ≠ j) :
     parity i j * spinX i=-(spinX i * parity i j) := by
   rw [parity,mul_assoc,←(spin_comm h).eq,←mul_assoc,←mul_assoc,spin_flip,neg_mul,neg_neg]
 
-theorem probe_hermitian {i j : Fin (n+2)} (h : i≠ j) : (probe i j).IsHermitian := by
+theorem probe_hermitian {i j : Fin (n+2)} (h : i ≠ j) : (probe i j).IsHermitian := by
   have hx : (spinX i)ᴴ=spinX i := (finitePauliMatrix_isHermitian _).eq
   have hp : (parity i j)ᴴ=parity i j := by
     rw [parity,Matrix.conjTranspose_mul,spinZ,spinZ,(finitePauliMatrix_isHermitian _).eq,
@@ -73,7 +73,7 @@ theorem probe_hermitian {i j : Fin (n+2)} (h : i≠ j) : (probe i j).IsHermitian
     Complex.conj_I,neg_smul,smul_neg,neg_neg]
   rfl
 
-theorem source_flip {i j : Fin (n+2)} (h : i≠ j) :
+theorem source_flip {i j : Fin (n+2)} (h : i ≠ j) :
     spinX j * probe i j=-(probe i j * spinX j) := by
   have hx : Commute (spinX j) (spinX i) := (commute_onsitePauli_iff ..).mpr (Or.inr rfl)
   rw [probe,mul_smul_comm,smul_mul_assoc,parity,←mul_assoc,←mul_assoc,
@@ -81,15 +81,15 @@ theorem source_flip {i j : Fin (n+2)} (h : i≠ j) :
     ←mul_assoc (spinZ i),mul_assoc _ (spinX j),hx.eq]
   simp only [mul_assoc,smul_neg]
 
-theorem other {i j k : Fin (n+2)} (hi : k≠ i) (hj : k≠ j) :
+theorem other {i j k : Fin (n+2)} (hi : k ≠ i) (hj : k ≠ j) :
     Commute (spinX k) (probe i j) :=
   (((spin_comm hi).mul_right (spin_comm hj)).mul_right
     (show Commute (spinX k) (spinX i) from
       (commute_onsitePauli_iff ..).mpr (Or.inr rfl))).smul_right _
 
 theorem orthogonal (C : TwoQubitCircuit (n+2)) (i j k l : Fin (n+2))
-    (hi : i∉ inputs (circuitWord C) j) (hk : k∉ inputs (circuitWord C) j)
-    (h : i≠ j) (h₁ : j≠ k) (h₂ : j≠ l) :
+    (hi : i ∉ inputs (circuitWord C) j) (hk : k ∉ inputs (circuitWord C) j)
+    (h : i ≠ j) (h₁ : j ≠ k) (h₂ : j ≠ l) :
     inner ℂ (choiVector (spinX i*C.eval.val*probe i j))
       (choiVector (spinX k*C.eval.val*probe k l))=0 := by
   apply orthogonal_of_missing_input C i k j hi hk _ _ _ _ (spinX j)
@@ -125,27 +125,27 @@ def response (d : ℕ) (b : Bool) (u : PathShell n) (e : Fin (n+1)) (t : ℝ) :=
   signal (pathHamiltonian u) (spinX e.castSucc) (probe e.castSucc (source d b e)) t
 
 def zone (e : Fin (n+1)) (R : ℕ) :=
-  univ.filter fun i : Fin (n+2) => e.val≤ i.val+R ∧ i.val≤ e.val+R
+  univ.filter fun i : Fin (n+2) => e.val ≤ i.val+R ∧ i.val ≤ e.val+R
 
-theorem inside (e : Fin (n+1)) (R : ℕ) : e.castSucc∈ zone e R :=
+theorem inside (e : Fin (n+1)) (R : ℕ) : e.castSucc ∈ zone e R :=
   mem_filter.mpr ⟨mem_univ _,Nat.le_add_right ..,Nat.le_add_right ..⟩
 
-theorem source_inside (e : Fin (n+1)) (hd : d< R) : source d b e ∈ zone e R := by
+theorem source_inside (e : Fin (n+1)) (hd : d < R) : source d b e ∈ zone e R := by
   refine mem_filter.mpr ⟨mem_univ _,?_⟩
   cases b <;> simp only [source,if_true,Bool.false_eq_true,if_false] <;> omega
 
-theorem different (e : Fin (n+1)) (hd : d< e.val) :
+theorem different (e : Fin (n+1)) (hd : d < e.val) :
     e.castSucc ≠ source d b e := by
   intro h
   have he := congrArg Fin.val h
   cases b <;> simp only [source,if_true,Bool.false_eq_true,if_false,Fin.val_castSucc] at he <;> omega
 
-private theorem centered {l h e : Fin (n+1)} (hl : l< e) (hh : e< h) :
-    e.castSucc∈ middleBlock l h :=
+private theorem centered {l h e : Fin (n+1)} (hl : l < e) (hh : e < h) :
+    e.castSucc ∈ middleBlock l h :=
   mem_Ioc.mpr ⟨hl,hh.le⟩
 
 theorem packet_error (u : PathShell n) {l h e : Fin (n+1)}
-    (hl : l< e) (hh : e< h) (j : Fin (n+2)) (t : ℝ) :
+    (hl : l < e) (hh : e < h) (j : Fin (n+2)) (t : ℝ) :
     let U := unitaryEvolution (pathHamiltonian u) t
     let W := unitaryEvolution (packet u (middleBlock l h)) t
     let Y := spinX e.castSucc
@@ -160,7 +160,7 @@ theorem packet_error (u : PathShell n) {l h e : Fin (n+1)}
     ((mul_one _).le.trans h'))
 
 theorem packet_signal (d : ℕ) (b : Bool) (u : PathShell n) {l h e : Fin (n+1)}
-    (hl : l< e) (hh : e< h) (t : ℝ) :
+    (hl : l < e) (hh : e < h) (t : ℝ) :
     |response d b u e t-signal (packet u (middleBlock l h)) (spinX e.castSucc)
       (probe e.castSucc (source d b e)) t| ≤ 2*|t| *(‖edgePart u l‖+‖edgePart u h‖) := by
   have hu : unitaryEvolution (pathHamiltonian u) (-t)=star (unitaryEvolution (pathHamiltonian u) t) :=
@@ -174,16 +174,16 @@ theorem packet_signal (d : ℕ) (b : Bool) (u : PathShell n) {l h e : Fin (n+1)}
 
 /-- A common signed offset with triangular missing transfers costs
 overlap as the inverse square root of the number of separated tests. -/
-theorem separated (hm : 0< m) (u : PathShell n) (t : ℝ)
-    (C : TwoQubitCircuit (n+2)) (e l h : Fin m → Fin (n+1)) (hR : d< R)
-    (hc : ∀ i, R≤(e i).val)
-    (he : ∀ i, l i< e i ∧ e i< h i)
+theorem separated (hm : 0 < m) (u : PathShell n) (t : ℝ)
+    (C : TwoQubitCircuit (n+2)) (e l h : Fin m → Fin (n+1)) (hR : d < R)
+    (hc : ∀ i, R ≤ (e i).val)
+    (he : ∀ i, l i < e i ∧ e i < h i)
     (hp : ∀ i, middleBlock (l i) (h i) ⊆ zone (e i) R)
-    (hd : ∀ i j, i≠ j → Disjoint (zone (e i) R) (zone (e j) R))
+    (hd : ∀ i j, i ≠ j → Disjoint (zone (e i) R) (zone (e j) R))
     (hi : ∀ i j, (e j).castSucc ∉ inputs (circuitWord C) (source d b (e i)) ∨
       (e i).castSucc ∉ inputs (circuitWord C) (source d b (e j)))
-    {c δ : ℝ} (hpos : δ< c) (hsig : ∀ i, c ≤ |response d b u (e i) t|)
-    (hweak : ∀ i, 2*|t| *(‖edgePart u (l i)‖+‖edgePart u (h i)‖)≤δ) :
+    {c δ : ℝ} (hpos : δ < c) (hsig : ∀ i, c ≤ |response d b u (e i) t|)
+    (hweak : ∀ i, 2*|t| *(‖edgePart u (l i)‖+‖edgePart u (h i)‖) ≤ δ) :
     (m:ℝ)*(c-δ)*‖inner ℂ (choiVector (unitaryEvolution (pathHamiltonian u) t))
       (choiVector C.eval.val)‖ ≤ 2*Real.sqrt m+m*δ := by
   let U := unitaryEvolution (pathHamiltonian u) t
@@ -196,21 +196,21 @@ theorem separated (hm : 0< m) (u : PathShell n) (t : ℝ)
   let K i := (W i)ᴴ*Y i*W i*B i
   let D : ℂ := Fintype.card (Fin (n+2) → Bool)
   have hW (i) := unitaryEvolution_mem_unitary (packet_selfAdjoint u (M i)) t
-  have hneq (i) : (e i).castSucc≠ f i := different _ (hR.trans_le (hc i))
+  have hneq (i) : (e i).castSucc ≠ f i := different _ (hR.trans_le (hc i))
   have hf (i) : f i ∈ zone (e i) R := source_inside _ hR
   have hn (i) : ‖Y i‖=1 := norm_finitePauliMatrix _
-  have hbn (i) : ‖B i‖≤1 := norm_probe _ _
+  have hbn (i) : ‖B i‖ ≤ 1 := norm_probe _ _
   have hK (i) : IsSiteSupported (A:=fun _ : Fin (n+2) => Bool) (zone (e i) R) (K i) := by
     have hw := IsSiteSupported.mono (hp i) (isSiteSupported_unitaryEvolution (packet_supported u (M i)) t)
     exact ((hw.conjTranspose.matrix_mul (spin_supported (inside _ _) 0)).matrix_mul hw).matrix_mul
       (probe_supported (inside _ _) (hf i))
-  have hk (i) : ‖K i‖≤1 := by
+  have hk (i) : ‖K i‖ ≤ 1 := by
     have h' : ‖star (W i)*Y i*W i‖=1 := by
       rw [CStarRing.norm_mul_mem_unitary _ (hW i),
         CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem (hW i)),hn]
     exact (norm_mul_le _ _).trans ((mul_le_mul_of_nonneg_left (hbn i) (norm_nonneg _)).trans
       ((mul_one _).le.trans h'.le))
-  have herr (i) : ‖F i-K i‖≤δ := (packet_error u (he i).1 (he i).2 _ t).trans (hweak i)
+  have herr (i) : ‖F i-K i‖ ≤ δ := (packet_error u (he i).1 (he i).2 _ t).trans (hweak i)
   have hmean (i) : c-δ ≤ ‖(K i).trace/D‖ := by
     have hevol : unitaryEvolution (pathHamiltonian u) (-t)=star U :=
       EigenlineSignals.adjoint_evolution ⟨_,isSelfAdjoint_pathHamiltonian u⟩ t
@@ -218,13 +218,13 @@ theorem separated (hm : 0< m) (u : PathShell n) (t : ℝ)
     change c ≤ |(D⁻¹*(unitaryEvolution (pathHamiltonian u) (-t)*Y i*U*B i).trace).re| at hh
     rw [hevol] at hh
     have h₁ : c ≤ ‖D⁻¹*(F i).trace‖ := hh.trans (Complex.abs_re_le_norm _)
-    have h₂ := (norm_normalizedTrace_sub_le_l2OpNorm (F i) (K i)).trans (herr i)
+    have h₂ := (_root_.RHTower.norm_normalizedTrace_sub_le_l2OpNorm (F i) (K i)).trans (herr i)
     have h₃ := norm_sub_norm_le (D⁻¹*(F i).trace) (D⁻¹*(K i).trace)
-    change ‖D⁻¹*(F i).trace-D⁻¹*(K i).trace‖≤δ at h₂
+    change ‖D⁻¹*(F i).trace-D⁻¹*(K i).trace‖ ≤ δ at h₂
     rw [div_eq_mul_inv,mul_comm (K i).trace]
     exact sub_le_iff_le_add.mpr (by linarith only [h₁,h₂,h₃])
-  have ho (i j) (hij : i≠ j)
-      (hm' : (e j).castSucc∉ inputs (circuitWord C) (f i)) :
+  have ho (i j) (hij : i ≠ j)
+      (hm' : (e j).castSucc ∉ inputs (circuitWord C) (f i)) :
       inner ℂ (choiVector (Y i*C.eval.val*B i)) (choiVector (Y j*C.eval.val*B j))=0 := by
     have hdis := disjoint_left.mp (hd i j hij) (hf i)
     exact orthogonal C _ _ _ _ (or_self_iff.mp (hi i i)) hm' (hneq i)
@@ -307,7 +307,7 @@ private theorem square (i j : Fin (n+2)) :
   rw [h,mul_add,add_mul,add_mul,hs,hs,(z_comm j i).eq,parity,two_smul]
   abel
 
-theorem witness (hn : 0< n) {i j : Fin (n+2)} (h : i≠ j) :
+theorem witness (hn : 0 < n) {i j : Fin (n+2)} (h : i ≠ j) :
     ∃ v : PathShell n, ∃ s : ℝ, 0 < |signal (pathHamiltonian v) (spinX i) (probe i j) s| := by
   let u := axis i+axis j
   let H := pathHamiltonian u
@@ -315,7 +315,7 @@ theorem witness (hn : 0< n) {i j : Fin (n+2)} (h : i≠ j) :
   let E : selfAdjoint (Reg (n+2)) := ⟨1+1,by change star _=_;rw [star_add,star_one]⟩
   have hp : Commute E.val (parity i j) := (Commute.one_left _).add_left (Commute.one_left _)
   have hy : Commute E.val (spinX i) := (Commute.one_left _).add_left (Commute.one_left _)
-  have ht : t≠0 := (show 0< t by unfold t; positivity).ne'
+  have ht : t ≠ 0 := (show 0 < t by unfold t; positivity).ne'
   have hcal := calibrated_fieldTrace E _ _ hp hy (parity_sq _ _) (finitePauliMatrix_mul_self _)
     (parity_flip h) t ht
   have hf : Real.pi/(4*t)=2 := by
@@ -374,7 +374,7 @@ private theorem placed_trace {S : Finset (Fin n)} (e : Fin k ≃ S) (A : Reg k) 
     simp only [hd]
     rw [f.sum_comp (fun p => A p.1 p.1),Fintype.sum_prod_type,Finset.mul_sum]
     simp only [sum_const,card_univ,nsmul_eq_mul]
-  have hn : (Fintype.card O:ℂ)≠0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  have hn : (Fintype.card O:ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   rw [he,Fintype.card_congr f,Fintype.card_prod,Nat.cast_mul,_root_.mul_inv_rev,←mul_assoc]
   field_simp
 
@@ -481,19 +481,19 @@ theorem measurable_readout (d : ℕ) (b : Bool) (e : Fin (n+1)) (t : ℝ) :
     Measurable fun ω => readout d b (pathPauliDisorderShell ω n) e t :=
   (cont d b e t).measurable.abs.comp (prefix_measure n).measurable
 
-theorem gaussian_signal (d : ℕ) (b : Bool) {A T η : ℝ} (ha : 0< A) (hη : 0<η) :
-    ∃ c : ℝ, 0< c ∧ ∀ (n : ℕ) (e : Fin (n+1)) (t : ℝ), t∈ Set.Icc A T →
-      d+1+1≤ e.val → e.val+(d+1+1)≤ n →
-      pathPauliDisorderLaw {ω | |readout d b (pathPauliDisorderShell ω n) e t|≤ c} ≤ ENNReal.ofReal η := by
+theorem gaussian_signal (d : ℕ) (b : Bool) {A T η : ℝ} (ha : 0 < A) (hη : 0 < η) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (n : ℕ) (e : Fin (n+1)) (t : ℝ), t ∈ Set.Icc A T →
+      d+1+1 ≤ e.val → e.val+(d+1+1) ≤ n →
+      pathPauliDisorderLaw {ω | |readout d b (pathPauliDisorderShell ω n) e t| ≤ c} ≤ ENNReal.ofReal η := by
   let r := d+1
   let i := center r
   let j := endpoint r b
-  have hi : i≠ j := by
+  have hi : i ≠ j := by
     intro h
     have := congrArg Fin.val h
     cases b <;> simp only [i,j,center,endpoint,r,Bool.false_eq_true,if_true,if_false,
       Fin.val_zero] at this <;> omega
-  obtain ⟨u,s,hs⟩ := witness (by unfold r; omega : 0<2*r) hi
+  obtain ⟨u,s,hs⟩ := witness (by unfold r; omega : 0 < 2*r) hi
   obtain ⟨c,hc,hg⟩ := affine_gaussian_signal (a:=amplitude u s A) (T:=T)
     (Fintype.card (Fields (2*r))) hs hη
   refine ⟨c,hc,?_⟩
@@ -539,14 +539,14 @@ theorem gaussian_signal (d : ℕ) (b : Bool) {A T η : ℝ} (ha : 0< A) (hη : 0
 through the propagated single-site reporter. -/
 theorem localized (d : ℕ) (b : Bool) : Localized (readout d b) 72 := by
   intro n R ω e t γ hl hr hs j L ω'
-  have hmiss : e∉ missedBonds n R γ ω := fun h => hs (mem_filter.mp h).2
+  have hmiss : e ∉ missedBonds n R γ ω := fun h => hs (mem_filter.mp h).2
   obtain ⟨a,z,ha,hz,hleft,hright,hna,hnz⟩ := brackets_of_not_missed ω hl hr hmiss
-  have hrows (i : ℕ) (hi : a.val≤ i) (hi' : i≤ z.val) (q : PathPauliDirections) :
+  have hrows (i : ℕ) (hi : a.val ≤ i) (hi' : i ≤ z.val) (q : PathPauliDirections) :
       ω (i,q)=ω' (i,q) := (recover_window ω (by dsimp only [j];omega)
         (by dsimp only [j,L];omega) q).symm
   let u := pathPauliDisorderShell ω n
   let v := pathPauliDisorderShell ω' n
-  have haz : a.val≤ z.val := (ha.trans hz).le
+  have haz : a.val ≤ z.val := (ha.trans hz).le
   have hu := packet_signal d b u ha hz t
   have hv := packet_signal d b (pathPauliDisorderShell ω' n) ha hz t
   rw [←packet_congr ω ω' a z hrows,←edge_congr ω ω' a (hrows _ le_rfl haz),
@@ -557,7 +557,7 @@ theorem localized (d : ℕ) (b : Bool) : Localized (readout d b) 72 := by
     (signal (packet u (middleBlock a z)) (spinX e.castSucc) (probe e.castSucc (source d b e)) t)
     (response d b v e t)
   rw [abs_sub_comm] at hv
-  have hh := mul_le_mul_of_nonneg_left (add_le_add hna hnz) (show 0≤2*|t| by positivity)
+  have hh := mul_le_mul_of_nonneg_left (add_le_add hna hnz) (show 0 ≤ 2*|t| by positivity)
   exact hd.trans ((add_le_add (hu.trans hh) (hv.trans hh)).trans_eq (by ring))
 
 #print axioms gaussian_signal

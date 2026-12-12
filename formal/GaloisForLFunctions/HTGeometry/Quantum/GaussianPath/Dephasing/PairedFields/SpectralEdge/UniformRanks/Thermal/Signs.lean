@@ -41,7 +41,7 @@ def expense (x : I → ℝ) : ℕ → (Signs I → ℝ) → ℝ
   | 0, f => |∑ w, f w|
   | k+1, f => ∑ i, |x i| *expense x k (marked f i)
 
-private theorem positive (x : I → ℝ) (k : ℕ) (f : Signs I → ℝ) : 0≤expense x k f := by
+private theorem positive (x : I → ℝ) (k : ℕ) (f : Signs I → ℝ) : 0 ≤ expense x k f := by
   induction k generalizing f with
   | zero => exact abs_nonneg _
   | succ k ih => exact sum_nonneg fun i _ => mul_nonneg (abs_nonneg _) (ih _)
@@ -59,7 +59,7 @@ private theorem marked_comm (f : Signs I → ℝ) (i j : I) :
 private theorem extract (x : I → ℝ) (i : I) (k : ℕ) (f : Signs I → ℝ)
     (hf : ∀ w, f (turnOver i w)=f w) :
     expense x (k+1) (marked f i) ≤ ((k+1:ℕ):ℝ)*|x i| *expense x k f := by
-  have keep (g : Signs I → ℝ) (hg : ∀ w, g (turnOver i w)=g w) (j : I) (hj : j≠i) :
+  have keep (g : Signs I → ℝ) (hg : ∀ w, g (turnOver i w)=g w) (j : I) (hj : j ≠ i) :
       ∀ w, marked g j (turnOver i w)=marked g j w := by
     intro w
     simp [marked,hg,sign,turnOver,hj]
@@ -103,14 +103,14 @@ private theorem pair (x : I → ℝ) (k : ℕ) :
 
 theorem even_expense (x : I → ℝ) (r : ℕ) :
     expense x (2*r) 1 ≤ (Fintype.card (Signs I):ℝ)*(2*r*variance x)^r := by
-  have hv : 0≤variance x := sum_nonneg fun _ _ => sq_nonneg _
+  have hv : 0 ≤ variance x := sum_nonneg fun _ _ => sq_nonneg _
   have h (k : ℕ) (hk : k ≤ r) :
       expense x (2*k) 1 ≤ (Fintype.card (Signs I):ℝ)*(2*r*variance x)^k := by
     induction k with
     | zero => simp [expense]
     | succ k ih =>
       rw [show 2*(k+1)=2*k+1+1 by omega]
-      have he : ((2*k+1:ℕ):ℝ)≤2*r := by exact_mod_cast (show 2*k+1≤2*r by omega)
+      have he : ((2*k+1:ℕ):ℝ) ≤ 2*r := by exact_mod_cast (show 2*k+1 ≤ 2*r by omega)
       apply (pair ..).trans
       exact (mul_le_mul (mul_le_mul_of_nonneg_right he hv) (ih (by omega))
         (positive ..) (by positivity)).trans_eq (by rw [pow_succ];ring)

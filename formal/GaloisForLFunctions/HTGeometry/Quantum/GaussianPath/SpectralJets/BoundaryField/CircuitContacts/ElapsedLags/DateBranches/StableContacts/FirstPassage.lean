@@ -31,7 +31,7 @@ private theorem continuous_first_of_graph {X : Type*} [TopologicalSpace X] {Z : 
     filter_upwards [hz,hg.eventually (lt_mem_nhds hpos)] with x hx hpos'
     have hh := firstClosed_least hc x hpos'.le hx
     exact ⟨hh,hh.2 ⟨hpos'.le,hx⟩⟩
-  apply tendsto_order.mpr
+  refine tendsto_order.mpr ⟨?_,?_⟩
   · intro b hb
     have hy : y∉{x : X | ∃ t∈Icc 0 b, (x,t)∈Z} := by
       rintro ⟨t,ht,hm⟩
@@ -45,7 +45,8 @@ private theorem continuous_first_of_graph {X : Type*} [TopologicalSpace X] {Z : 
 /-- For almost every field setting, every first robust circuit crossing
 of every positive rational level varies continuously with that field.
 This includes contacts that only touch the level. -/
-theorem matrix_first_crossing_continuous {N : ℕ} (U : ℝ×ℝ→Register N) (hU : ∀ p, AnalyticAt ℝ U p) :
+theorem matrix_first_crossing_continuous {N : ℕ}
+    (U : ℝ×ℝ → Matrix (Fin N → Bool) (Fin N → Bool) ℂ) (hU : ∀ p, AnalyticAt ℝ U p) :
     ∀ᵐ y : ℝ ∂volume, ∀ (s : ℕ) (r : ℚ), 0<(r:ℝ) →
       let d (x t : ℝ) := infDist (U (x,t)) (phaseCircuitMatrixImageAtMost N s)
       ∀ a>0, d y a=(r:ℝ) → (∀ t∈Ico 0 a, d y t<(r:ℝ)) →
@@ -62,7 +63,7 @@ theorem matrix_first_crossing_continuous {N : ℕ} (U : ℝ×ℝ→Register N) (
     exact ⟨⟨ha.le,hd.ge⟩,fun t ht => le_of_not_gt (fun h => (hp t ⟨ht.1,h⟩).not_ge ht.2)⟩
   have hval : d y (g y)=(r:ℝ) := by rw [he,hd]
   have hlocal := hstable g hg hga s r hr hval
-  exact continuous_first_of_graph hc g y hga.continuousAt (he.trans_gt ha) hm
+  exact continuous_first_of_graph hc g y hga.continuousAt (ha.trans_eq he.symm) hm
     (hlocal.mono fun _ h => h.ge)
 
 #print axioms matrix_first_crossing_continuous

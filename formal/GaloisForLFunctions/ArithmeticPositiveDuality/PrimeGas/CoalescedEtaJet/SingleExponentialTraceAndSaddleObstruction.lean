@@ -652,10 +652,10 @@ theorem exists_highDamping_expCoalesced_concentration_every_multiplicity
           calc ((2 * (n + 1) + 2 : ℕ) : ℝ) ^ (-(α - 1))
               ≤ (3 : ℝ) ^ (-(α - 1)) :=
                 Real.rpow_le_rpow_of_nonpos (by norm_num) h2_ge3 (by linarith)
-            _ = 3 * (3 : ℝ) ^ (-α) := by
-                nth_rw 2 [← Real.rpow_one 3]
+            _ = (3 : ℝ) ^ (1 : ℝ) * (3 : ℝ) ^ (-α) := by
                 rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 3)]
                 congr 1; ring
+            _ = 3 * (3 : ℝ) ^ (-α) := by rw [Real.rpow_one]
         rw [hsplit_p]
         exact mul_le_mul_of_nonneg_right hle3 (by positivity)
       calc ((Real.log ((2 * (n + 1) + 2 : ℕ) : ℝ)) ^ m * ((2 * (n + 1) + 2 : ℕ) : ℝ) ^ (-α)) *

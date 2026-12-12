@@ -228,7 +228,7 @@ theorem weightedRadialCutoff_moebius_eq_one_sub_quotient_blocks
         (q : ℂ) ^ (-w) * moebiusDirichletBlock (M + 1) (X / q) w := by
   have hunf : weightedRadialCutoff (dirichletSurgWeight M moebiusReal) X w =
       ∑ n ∈ Finset.Icc 1 X, (dirichletSurgWeight M moebiusReal n : ℂ) * (n : ℂ) ^ (-w) := by
-    unfold weightedRadialCutoff _root_.RHTower.dirichletPoly
+    unfold weightedRadialCutoff
     rfl
   rw [hunf, sum_dirichletSurgWeight_moebius_eq_one_sub_quotient_sum hM1 hMX (fun n => (n : ℂ) ^ (-w))]
   simp only [Nat.cast_one, Complex.one_cpow]
@@ -320,12 +320,13 @@ private lemma pole_cleared_diff_algebra {α qz d₁ d₂ c p₁ p₂ : ℂ}
     (hp : α * p₂ = p₁) :
     (1 - α) * qz - (d₁ - α * d₂) =
       (qz - d₁ + c * p₁) - α * (qz - d₂ + c * p₂) := by
-  linear_combination -c * hp
+  rw [← hp]
+  ring
 
 private lemma exists_overHorizon_scaled_direct_tail_term_le {A : ℕ} (hA2 : 2 ≤ A) :
     ∃ C₁ : ℝ, 0 < C₁ ∧
       ∀ (w : ℂ) (x₀ κ : ℝ) (X d : ℕ) (cd : ℝ),
-        0 < w.re → 0 < x₀ → 1 ≤ κ → κ ≤ 2 → 1 ≤ d → d ≤ X → |cd| ≤ 1 →
+        0 < w.re → w.re < 1 → 0 < x₀ → 1 ≤ κ → κ ≤ 2 → 1 ≤ d → d ≤ X → |cd| ≤ 1 →
         ‖(cd : ℂ) * (d : ℂ) ^ (-w) *
             ∑' j : ℕ,
               (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
@@ -335,7 +336,7 @@ private lemma exists_overHorizon_scaled_direct_tail_term_le {A : ℕ} (hA2 : 2 �
   obtain ⟨C_dir, hC_dir0, hC_dir⟩ := exists_smoothAFE_direct_tail_le hA_pos
   obtain ⟨C₁, hC₁_def⟩ : ∃ C₁ : ℝ, C₁ = (2 : ℝ) ^ (2 * A + 1) * C_dir + 1 := ⟨_, rfl⟩
   refine ⟨C₁, by rw [hC₁_def]; positivity,
-    fun w x₀ κ X d cd hw0 hx₀ hκ1 hκ2 hd1 hdX hcd => ?_⟩
+    fun w x₀ κ X d cd hw0 hw1 hx₀ hκ1 hκ2 hd1 hdX hcd => ?_⟩
   have hx_pos : 0 < κ * x₀ := mul_pos (lt_of_lt_of_le zero_lt_one hκ1) hx₀
   have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd1
   have hdr1 : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr hd1
@@ -355,7 +356,8 @@ private lemma exists_overHorizon_scaled_direct_tail_term_le {A : ℕ} (hA2 : 2 �
   have htail0 := (norm_tsum_le_tsum_norm hsh_d).trans
     ((hC_dir w ((κ * x₀) / (d : ℝ)) hxd_pos hwA (X / d) hq1).trans
       (mul_le_mul_of_nonneg_left
-        (div_le_self (Real.rpow_nonneg (Nat.cast_nonneg _) _) hden1) hC_dir0))
+        (div_le_self (Real.rpow_nonneg (Nat.cast_nonneg _) _) hden1)
+        (mul_nonneg hC_dir0 (Real.rpow_nonneg hxd_pos.le _))))
   have hcd_le : ‖(cd : ℂ) * (d : ℂ) ^ (-w)‖ ≤ (d : ℝ) ^ (-w.re) := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
       show (d : ℂ) = ((d : ℝ) : ℂ) by norm_cast,
@@ -441,6 +443,7 @@ private lemma exists_overHorizon_full_dual_term_le {r : ℕ} (hr1 : 1 ≤ r) :
   have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd1
   have hdr1 : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr hd1
   have hxd_pos : 0 < x / (d : ℝ) := div_pos hx hd_pos
+  have hy_pos : 0 < y := by linarith
   have hr1r : (1 : ℝ) ≤ (r : ℝ) := Nat.one_le_cast.mpr hr1
   have hcd_le : ‖(cd : ℂ) * (d : ℂ) ^ (-w)‖ ≤ 1 := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
@@ -573,7 +576,7 @@ theorem exists_overHorizon_pureDirect_moebius_hyperbola_on_right_strip
         ≤ ∑ _d ∈ Finset.Icc 1 M, (C₁ * τ ^ (-B - η / 2)) :=
           Finset.sum_le_sum fun d hd => by
             obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
-            have h0 := hC₁ w x₀ 1 X d (c d) hw0 hx₀_pos le_rfl (by norm_num) hd1 (hdM.trans hMX) (hc d)
+            have h0 := hC₁ w x₀ 1 X d (c d) hw0 hw1 hx₀_pos le_rfl (by norm_num) hd1 (hdM.trans hMX) (hc d)
             rw [one_mul] at h0
             exact h0.trans (mul_le_mul_of_nonneg_left hX_pow hC₁_pos.le)
       _ = C₁ * ((M : ℝ) * τ ^ (-B - η / 2)) := by rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
@@ -786,7 +789,8 @@ theorem moebius_powerSaving_pureDirect_zeroDual_gaussian_margin :
         car = convolvedGaussianDirectSum M moebiusReal (t ^ (2 : ℝ))
           (max M (Nat.ceil (t ^ (3 : ℝ))))
           ((σ : ℂ) + (t : ℂ) * Complex.I) := ⟨_, rfl⟩
-    rw [← hqz_def, ← hcar_def] at hbd ⊢
+    rw [← hqz_def, ← hcar_def] at hbd
+    rw [← hcar_def]
     have hmol_close : ‖qz - 1‖ ≤ 1 / 2 := by
       rw [hqz_def, mul_comm]; exact not_lt.mp hnot_bad
     have hmol_ge : (1 / 2 : ℝ) ≤ ‖qz‖ := by
@@ -904,7 +908,7 @@ theorem rh_iff_poleCleared_pureDirect_moebius_sub_69993_above_184
           ≤ ∑ _d ∈ Finset.Icc 1 M, (C₁ * y ^ (-1 - η / 2)) :=
             Finset.sum_le_sum fun d hd => by
               obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
-              have h0 := hC₁ w x₀ κ X d (moebiusReal d) hw0 hx₀_pos hκ1 hκ2 hd1 (hdM.trans hMX)
+              have h0 := hC₁ w x₀ κ X d (moebiusReal d) hw0 hw1 hx₀_pos hκ1 hκ2 hd1 (hdM.trans hMX)
                 (abs_moebiusReal_le_one' d)
               rw [← hx_def] at h0
               exact h0.trans (mul_le_mul_of_nonneg_left hy_pow hC₁_pos.le)
@@ -1019,7 +1023,7 @@ theorem rh_iff_poleCleared_pureDirect_moebius_sub_69993_above_184
     have herr_lt : E * y ^ (-1 : ℝ) < v₀ / 2 := by
       rw [Real.rpow_neg_one, ← div_eq_mul_inv, div_lt_iff₀ hy_pos]
       have hbig : 2 * E / v₀ < y :=
-        lt_of_lt_of_le (by linarith) (by rw [hy_def]; exact le_max_right _ _)
+        lt_of_lt_of_le (lt_add_one (2 * E / v₀)) (by rw [hy_def]; exact le_max_right _ _)
       have := (div_lt_iff₀ hv₀_pos).mp hbig
       linarith
     have htri := norm_sub_norm_le

@@ -50,16 +50,18 @@ def Separates (B : Coords r →L[ℝ] Coords n)
 theorem choice_of_axes {B : Coords r →L[ℝ] Coords n}
     {d : Coords n →L[ℝ] ℝ} {L : Coords n →L[ℝ] Coords r}
     {x : Coords n} (hx : d x ≠ 0) (hi : Function.Injective (L.comp B)) :
-    ∃ i j, Separates B d L (axis i) (axis j) := by
+    ∃ i j, (0 < r → j ≠ none) ∧ Separates B d L (axis i) (axis j) := by
   have hz := (injective_iff_map_eq_zero _).mp hi
   by_cases h : ∀ v, d (B v) = 0
   · obtain ⟨i,hi'⟩ := detects d.toLinearMap (x:=x) hx
     change d (axis (some i)) ≠ 0 at hi'
-    refine ⟨some i,none,?_⟩
+    let j : Option (Fin r) := if hr : 0 < r then some ⟨0,hr⟩ else none
+    refine ⟨some i,j,fun hr => by simp [j,hr],?_⟩
     intro s v hd hl
     rw [map_add,h,zero_add,map_smul,smul_eq_mul] at hd
     have hs := (mul_eq_zero.mp hd).resolve_right hi'
     refine ⟨hs,hz v ?_⟩
+    change L (B v) = 0
     simpa only [hs,zero_smul,add_zero] using hl
   push Not at h
   obtain ⟨v,hv⟩ := h
@@ -69,7 +71,7 @@ theorem choice_of_axes {B : Coords r →L[ℝ] Coords n}
     change d (B (e.symm (e v))) ≠ 0
     rwa [e.symm_apply_apply]
   obtain ⟨i,hi'⟩ := detects l hl
-  refine ⟨none,some i,?_⟩
+  refine ⟨none,some i,fun _ => Option.some_ne_none _,?_⟩
   intro s w hd he
   change d (B w + s • (0 : Coords n)) = 0 at hd
   change L (B w + s • (0 : Coords n)) + s • axis (some i) = 0 at he
@@ -148,18 +150,18 @@ theorem ae_sections (g : Coords n → ℝ) (u : Coords n → Coords r)
 /-- A translated record avoiding a test almost surely in its auxiliary parameter.
 The unmodified coordinates are retained on that whole section. -/
 def Free (N : Set (ℝ × Coords r)) (v : ℝ) (z : Coords r) :=
-  ∃ j : Option (Fin r), ∀ᵐ t : ℝ ∂volume, (v,v • z + t • axis j) ∉ N
+  ∃ j : Option (Fin r), (0 < r → j ≠ none) ∧ ∀ᵐ t : ℝ ∂volume, (v,v • z + t • axis j) ∉ N
 
 theorem ae_free (g : Coords n → ℝ) (u : Coords n → Coords r)
     (B : Coords r →L[ℝ] Coords n) {N : Set (ℝ × Coords r)} (hN : volume N = 0) :
-    ∀ᵐ x ∂(volume : Measure (Coords n)), ∀ d A,
+    ∀ᵐ x ∂(volume : Measure (Coords n)), ∀ (d : Coords n →L[ℝ] ℝ) (A : Coords n →L[ℝ] Coords r),
       HasStrictFDerivAt g d x → HasStrictFDerivAt u A x → d x ≠ 0 →
       g x ≠ 0 → Function.Injective (A.comp B) → Free N (g x) (u x) := by
   filter_upwards [ae_sections g u B hN] with x hx d A hd ha hdx hg hi
   have hl : Function.Injective ((g x • A).comp B) :=
     (smul_right_injective (Coords r) hg).comp hi
-  obtain ⟨i,j,hij⟩ := choice_of_axes hdx hl
-  exact ⟨j,hx i j ⟨d,A,hd,ha,hij⟩⟩
+  obtain ⟨i,j,hj,hij⟩ := choice_of_axes hdx hl
+  exact ⟨j,hj,hx i j ⟨d,A,hd,ha,hij⟩⟩
 end
 
 #print axioms choice_of_axes
@@ -187,7 +189,7 @@ theorem radial {g : Coords n → ℝ} (hg : Covariant g)
   have h' := hd.hasFDerivAt.comp_hasDerivAt_of_eq 1 h (one_smul ℝ x).symm
   have hc : HasDerivAt (fun a : ℝ => a*g (a • x)) 0 1 := by
     apply (hasDerivAt_const (1:ℝ) (g x)).congr_of_eventuallyEq
-    filter_upwards [Ioi_mem_nhds (zero_lt_one : (0:ℝ)<1)] with a ha
+    filter_upwards [Ioi_mem_nhds (zero_lt_one : (0:ℝ) < 1)] with a ha
     exact hg x a ha
   have he := ((hasDerivAt_id' (1:ℝ)).mul h').unique hc
   simp only [Function.comp_apply,one_mul,one_smul] at he
@@ -271,17 +273,18 @@ theorem gaussian_readings {m : ℕ → ℕ} (hr : ∀ k, m k ≤ 2*(k+3)-1)
     {c : ∀ k, Fin (m k) → Fin (2^(k+3)) → ℝ} (hc : ∀ k, independentModConstants (c k))
     {N : ∀ k, Set (ℝ × Coords (m k))} (hN : ∀ k, volume (N k) = 0) :
     ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ k : ℕ in atTop,
-      Across (k:=k) (fun v => Free (N k) v (observables k (c k) ω)) (sample k ω) := by
+      Across (k:=k) (fun v => v ≠ 0 ∧ Free (N k) v (observables k (c k) ω)) (sample k ω) := by
   filter_upwards [gaussian_stable_dates,
     ae_all_iff.mpr (fun k => tests (hr k) (hc k) (hN k))] with ω h h'
   filter_upwards [h] with k hk
   obtain ⟨hp,ha,hw⟩ := hk
-  refine ⟨(h' k).1 ⟨hp.ne',ha⟩,?_⟩
+  refine ⟨⟨hp.ne',(h' k).1 ⟨hp.ne',ha⟩⟩,?_⟩
   intro s hs
   obtain ⟨h₀,h₁,h₂,_⟩ := hw s hs
   have hh : 0 < elapsed (k+1) s (sample k ω) := h₀
   rw [gap_eq,sub_pos] at hh
-  exact ⟨((h' k).2 s).1 ⟨(hp.trans hh).ne',h₁⟩,((h' k).2 s).2 ⟨h₀.ne',h₂⟩⟩
+  exact ⟨⟨(hp.trans hh).ne',((h' k).2 s).1 ⟨(hp.trans hh).ne',h₁⟩⟩,
+    ⟨h₀.ne',((h' k).2 s).2 ⟨h₀.ne',h₂⟩⟩⟩
 end
 
 /-! ## One indispensable reading for all exact forecasts at a first contact -/
@@ -293,7 +296,26 @@ open PathMonodromy SpectralJets.IsospectralFrames
 open private forecast_graph from GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Contacts.Forecast
 
 def graphs (F : ℕ → Coords r → ℝ) : Set (ℝ × Coords r) :=
-  ⋃ b, {p | p.1 = F b p.2}
+  ⋃ b, {p | p.1 = F b (p.1⁻¹ • p.2)}
+
+/-- Undo the time factor on each nonzero slice. A predictor of
+the date from unscaled energies can genuinely succeed, e.g. from
+a closing scalar gap and its winding number. -/
+private theorem unscaled {F : Coords r → ℝ} (hf : Measurable F) :
+    volume {p : ℝ × Coords r | p.1 = F (p.1⁻¹ • p.2)} = 0 := by
+  have he : MeasurableSet {p : ℝ × Coords r | p.1 = F p.2} :=
+    measurableSet_eq_fun measurable_fst (hf.comp measurable_snd)
+  have he' : MeasurableSet {p : ℝ × Coords r | p.1 = F (p.1⁻¹ • p.2)} :=
+    measurableSet_eq_fun measurable_fst (hf.comp (by fun_prop))
+  have h := forecast_graph hf
+  rw [Measure.volume_eq_prod,Measure.measure_prod_null he] at h
+  rw [Measure.volume_eq_prod,Measure.measure_prod_null he']
+  have hn : ∀ᵐ v : ℝ ∂volume, v ≠ 0 :=
+    measure_eq_zero_iff_ae_notMem.mp (measure_singleton (0:ℝ))
+  filter_upwards [h,hn] with v hv hn
+  change volume {z : Coords r | v=F z}=0 at hv
+  change volume ((fun z : Coords r => v⁻¹ • z) ⁻¹' {z | v=F z})=0
+  rw [Measure.addHaar_preimage_smul volume (inv_ne_zero hn),hv,mul_zero]
 
 /-- The forecast uses no coordinates outside S on the fiber through z. -/
 def Uses (F : Coords r → ℝ) (S : Set (Fin r)) (z : Coords r) :=
@@ -307,19 +329,23 @@ def Essential (F : ℕ → Coords r → ℝ) (v : ℝ) (z : Coords r) :=
     ∀ b, v = F b z → ∀ S, Uses (F b) S z → i ∈ S
 
 private theorem needed {v : ℝ} {z : Coords r} {F : ℕ → Coords r → ℝ}
-    (hr : 0 < r) (h : Free (graphs F) v z) : Essential F v (v • z) := by
-  obtain ⟨j,hj⟩ := h
-  have h₁ : ∃ i : Fin r, ∀ᵐ t : ℝ ∂volume, ∀ b, v ≠ F b (v • z+t • axis (some i)) := by
-    cases j with
-    | some i =>
-      refine ⟨i,?_⟩
-      filter_upwards [hj] with t ht b he
-      exact ht (mem_iUnion_of_mem b he)
-    | none =>
-      obtain ⟨t,ht⟩ := hj.exists
-      simp only [axis,smul_zero,add_zero] at ht
-      exact ⟨⟨0,hr⟩,ae_of_all _ fun _ b he => ht (mem_iUnion_of_mem b he)⟩
-  obtain ⟨i,hi⟩ := h₁
+    (hr : 0 < r) (hv : v ≠ 0) (h : Free (graphs F) v z) : Essential F v z := by
+  obtain ⟨j,hne,hj⟩ := h
+  obtain ⟨i,rfl⟩ := Option.ne_none_iff_exists'.mp (hne hr)
+  have hh : ∀ᵐ t : ℝ ∂volume, (v,v • z+(v*t) • axis (some i)) ∉ graphs F := by
+    let S := (fun t : ℝ => (v,v • z+t • axis (some i))) ⁻¹' graphs F
+    have hs : volume S = 0 := measure_eq_zero_iff_ae_notMem.mpr hj
+    have ht : volume ((fun t : ℝ => v • t) ⁻¹' S)=0 := by
+      rw [Measure.addHaar_preimage_smul volume hv,hs,mul_zero]
+    exact measure_eq_zero_iff_ae_notMem.mp ht
+  have hi : ∀ᵐ t : ℝ ∂volume, ∀ b, v ≠ F b (z+t • axis (some i)) := by
+    filter_upwards [hh] with t ht b he
+    apply ht
+    apply mem_iUnion.mpr
+    refine ⟨b,?_⟩
+    change v=F b (v⁻¹ • (v • z+(v*t) • axis (some i)))
+    rw [mul_smul,←smul_add,inv_smul_smul₀ hv]
+    exact he
   refine ⟨i,hi,?_⟩
   intro b hb S hS
   by_contra h
@@ -338,19 +364,20 @@ theorem Essential.no_disjoint {F : ℕ → Coords r → ℝ} {v : ℝ} {z : Coor
 
 /-- At the first crossing, every first entry and every elapsed wait,
 all exact predictors from a prescribed countable family share one
-indispensable phase lift. The predictor and its support can be selected
+indispensable energy reading. The predictor and its support can be selected
 after the entire record is known. -/
 theorem gaussian_essential {m : ℕ → ℕ} (hr : ∀ k, 0 < m k ∧ m k ≤ 2*(k+3)-1)
     {c : ∀ k, Fin (m k) → Fin (2^(k+3)) → ℝ} (hc : ∀ k, independentModConstants (c k))
     {F : ∀ k, ℕ → Coords (m k) → ℝ} (hF : ∀ k b, Measurable (F k b)) :
     ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ k : ℕ in atTop,
-      Across (k:=k) (fun v => Essential (F k) v (v • observables k (c k) ω)) (sample k ω) := by
+      Across (k:=k) (fun v => Essential (F k) v (observables k (c k) ω)) (sample k ω) := by
   have hn (k : ℕ) : volume (graphs (F k)) = 0 :=
-    measure_iUnion_null fun b => forecast_graph (hF k b)
+    measure_iUnion_null fun b => unscaled (hF k b)
   filter_upwards [gaussian_readings (fun k => (hr k).2) hc hn] with ω h
   filter_upwards [h] with k hk
-  exact ⟨needed (hr k).1 hk.1,fun s hs =>
-    ⟨needed (hr k).1 (hk.2 s hs).1,needed (hr k).1 (hk.2 s hs).2⟩⟩
+  exact ⟨needed (hr k).1 hk.1.1 hk.1.2,fun s hs =>
+    ⟨needed (hr k).1 (hk.2 s hs).1.1 (hk.2 s hs).1.2,
+      needed (hr k).1 (hk.2 s hs).2.1 (hk.2 s hs).2.2⟩⟩
 end
 
 #print axioms radial

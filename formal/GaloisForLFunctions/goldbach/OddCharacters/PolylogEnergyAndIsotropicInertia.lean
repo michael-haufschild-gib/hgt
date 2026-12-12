@@ -54,6 +54,10 @@ local instance instDecidableOddCharPolylogInertia (M : ℕ) :
     DecidablePred (fun χ : DirichletCharacter ℂ M => χ.Odd) :=
   fun _ => Classical.propDecidable _
 
+local instance (priority := high) instInnerHardySpacePolylogInertia (a b : ℝ) :
+    Inner ℂ (hardySpace a b) :=
+  InnerProductSpace.toInner
+
 /-! ## Part I: Modulus-uniform diagonal & Beta-model bounds, and `(1 + log N)⁴` HS scaling -/
 
 /-- **Modulus-uniform diagonal series bound:** dropping the coprimality indicator bounds
@@ -69,26 +73,27 @@ theorem diagonalSeries_uniform_halfPlane_bound {a : ℝ} (ha : 0 < a) :
   have hsumN : LSeriesSummable (diagonalCoefficient N) ((1 + a : ℝ) : ℂ) :=
     diagonalSeries_summable N (by simp; exact ha)
   have h1 := HTGeometry.norm_LSeries_le_tsum_term hsumN
-    (s := 1 + w) (by simp; linarith only [hw])
+    (z := 1 + w) (by simp [Complex.add_re]; linarith only [hw])
   refine h1.trans (Summable.tsum_le_tsum (fun k => ?_) hsumN.norm hsum1.norm)
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp
-  simp only [LSeries.term_of_ne_zero hk.ne', norm_div, diagonalCoefficient, Nat.coprime_one_right,
-    if_true]
+  simp only [LSeries.term_of_ne_zero hk.ne', norm_div]
+  refine div_le_div_of_nonneg_right ?_ (norm_nonneg _)
+  rw [diagonalCoefficient, diagonalCoefficient, if_pos (Nat.coprime_one_right k)]
   split_ifs
   · exact le_rfl
   · rw [norm_zero]
-    positivity
+    exact norm_nonneg _
 
 private lemma sq_pred_div_sub_two_le_self {p : ℕ} (hp : 4 ≤ p) :
     (((p : ℝ) - 1) / ((p : ℝ) - 2)) ^ 2 ≤ (p : ℝ) := by
   have hp_real : (4 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp
-  have hden : 0 < ((p : ℝ) - 2) ^ 2 := by positivity
+  have hden : 0 < ((p : ℝ) - 2) ^ 2 := sq_pos_of_pos (by linarith only [hp_real])
   rw [div_pow, div_le_iff₀ hden]
   have hpoly : (p : ℝ) * ((p : ℝ) - 2) ^ 2 - ((p : ℝ) - 1) ^ 2 =
-      ((p : ℝ) - 4) * ((p : ℝ) ^ 2 - (p : ℝ) + 1) + 3 := by ring
-  have hquad : 0 < (p : ℝ) ^ 2 - (p : ℝ) + 1 := by nlinarith only [hp_real]
-  have hdiff : 0 ≤ ((p : ℝ) - 4) * ((p : ℝ) ^ 2 - (p : ℝ) + 1) + 3 := by
+      ((p : ℝ) - 4) * ((p : ℝ) ^ 2 - (p : ℝ) + 2) + 7 := by ring
+  have hquad : 0 < (p : ℝ) ^ 2 - (p : ℝ) + 2 := by nlinarith only [hp_real]
+  have hdiff : 0 ≤ ((p : ℝ) - 4) * ((p : ℝ) ^ 2 - (p : ℝ) + 2) + 7 := by
     have hsub : 0 ≤ (p : ℝ) - 4 := by linarith only [hp_real]
     positivity
   linarith only [hpoly, hdiff]
@@ -133,10 +138,13 @@ theorem singularSeries_le_four_mul_twinPrimeConstant_mul_sqrt {N : ℕ} (hN : 1 
         exact sq_pred_div_sub_two_le_self (by omega)
       have herase_sub : (∏ p ∈ (oddFactors N).erase 3, (p : ℝ)) ≤
           ∏ p ∈ oddFactors N, (p : ℝ) := by
-        refine Finset.prod_le_prod_of_subset_of_one_le' (Finset.erase_subset 3 _) fun p hp _ => ?_
-        have hp2 : 2 < p := (mem_filter.mp hp).2
-        have hp1 : 1 ≤ p := by omega
-        exact_mod_cast hp1
+        have hnat : (∏ p ∈ (oddFactors N).erase 3, p) ≤ ∏ p ∈ oddFactors N, p :=
+          Finset.prod_le_prod_of_subset_of_one_le' (Finset.erase_subset 3 _) fun p hp _ => by
+            have hp2 : 2 < p := (mem_filter.mp hp).2
+            omega
+        simpa only [Nat.cast_prod] using
+          (show ((∏ p ∈ (oddFactors N).erase 3, p : ℕ) : ℝ) ≤
+            ((∏ p ∈ oddFactors N, p : ℕ) : ℝ) by exact_mod_cast hnat)
       have htot := (herase_le.trans herase_sub).trans (prod_oddFactors_le_self hN)
       linarith only [htot]
     · have hall_le :
@@ -191,15 +199,14 @@ theorem betaModel_uniform_strip_bound {a b : ℝ} (ha : (1 / 4 : ℝ) < a) (hab 
     rw [Complex.norm_cpow_eq_rpow_re_of_pos (div_pos Real.pi_pos hnp)]
     have hmono : (Real.pi / (N : ℝ)) ^ (s + z).re ≤ (Real.pi / (N : ℝ)) ^ (2 * a) :=
       Real.rpow_le_rpow_of_exponent_ge (div_pos Real.pi_pos hnp) hpi_le hlo
-    rw [Real.div_rpow Real.pi_pos.le hnp.le, Real.rpow_neg hnp.le, div_eq_mul_inv] at hmono
-    have hpi_pow : Real.pi ^ (2 * a) ≤ 4 := by
+    have hrhs : (Real.pi / (N : ℝ)) ^ (2 * a) ≤ 4 * (N : ℝ) ^ (-(2 * a)) := by
+      rw [Real.div_rpow Real.pi_pos.le hnp.le, div_eq_mul_inv, ← Real.rpow_neg hnp.le]
       have h1_pi : (1 : ℝ) ≤ Real.pi := by linarith only [Real.two_le_pi]
-      calc
-        Real.pi ^ (2 * a) ≤ Real.pi ^ (1 : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le h1_pi (by linarith only [hab, hb])
-        _ = Real.pi := Real.rpow_one _
-        _ ≤ 4 := Real.pi_lt_four.le
-    exact hmono.trans (mul_le_mul_of_nonneg_right hpi_pow (inv_nonneg.mpr (Real.rpow_nonneg hnp.le _)))
+      have hpi_pow : Real.pi ^ (2 * a) ≤ 4 :=
+        ((Real.rpow_le_rpow_of_exponent_le h1_pi (by linarith only [hab, hb])).trans_eq
+          (Real.rpow_one _)).trans Real.pi_lt_four.le
+      exact mul_le_mul_of_nonneg_right hpi_pow (Real.rpow_nonneg hnp.le _)
+    exact hmono.trans hrhs
   have hS_le : singularSeries N * (4 * (N : ℝ) ^ (-(2 * a))) ≤
       16 * twinPrimeConstant * (N : ℝ) ^ ((1 / 2 : ℝ) - 2 * a) := by
     have hss := singularSeries_le_four_mul_twinPrimeConstant_mul_sqrt hN1
@@ -215,7 +222,8 @@ theorem betaModel_uniform_strip_bound {a b : ℝ} (ha : (1 / 4 : ℝ) < a) (hab 
   have hab_im : 1 + |(s + z).im| ≤ (1 + |s.im|) * (1 + |z.im|) := by
     rw [Complex.add_im]
     linarith only [abs_add_le s.im z.im, mul_nonneg (abs_nonneg s.im) (abs_nonneg z.im)]
-  have hh := Real.rpow_le_rpow (by positivity : 0 ≤ 1 + |(s + z).im|) hab_im (by positivity)
+  have hh : (1 + |(s + z).im|) ^ (2 * b) ≤ ((1 + |s.im|) * (1 + |z.im|)) ^ (2 * b) :=
+    Real.rpow_le_rpow (by positivity) hab_im (by positivity)
   rw [Real.mul_rpow (by positivity) (by positivity)] at hh
   have hs1 : (1 + |s.im|) ^ (2 * b) ≤ 1 + |s.im| :=
     (Real.rpow_le_rpow_of_exponent_le (by linarith only [abs_nonneg s.im])
@@ -506,6 +514,9 @@ theorem stage2_quadBoundaryKernel_log_sq_decay {a b : ℝ}
   have h1 := hh s (ha0.le.trans hs.1)
   have h2 := hh (conj z) (by simpa using ha0.le.trans hz.1)
   simp only [Complex.conj_im, abs_neg] at h2
+  have hqd_neg : quadEdgeDecay (-z.im) = quadEdgeDecay z.im := by
+    simp [quadEdgeDecay]
+  rw [hqd_neg] at h2
   have hCL_nn : 0 ≤ C₀ * (1 + Real.log ((n + 1 : ℕ) : ℝ)) ^ 2 := by positivity
   have hqd_nn : 0 ≤ quadEdgeDecay s.im := Real.rpow_nonneg (by positivity) _
   rw [quadBoundaryKernel, norm_div, norm_mul, norm_pow, norm_pow]
@@ -701,7 +712,6 @@ private lemma dense_ker_sup_eigenVec' {S : H →L[ℂ] H} [hcpt : Fact (IsCompac
     Submodule.sup_orthogonal_of_hasOrthogonalProjection
   rwa [hcl_orth_bot, sup_bot_eq] at hsup
 
-omit [CompleteSpace H] in
 private lemma ker_orthogonal_eigenVec' {S : H →L[ℂ] H} [Fact (IsCompactOperator S)]
     (hsym : S.IsSymmetric) {x₀ : H} (hx₀ : S x₀ = 0) (i : EigenIndex S) :
     ⟪x₀, eigenVec S i⟫_ℂ = 0 := by
@@ -710,7 +720,6 @@ private lemma ker_orthogonal_eigenVec' {S : H →L[ℂ] H} [Fact (IsCompactOpera
   rw [apply_eigenVec S i, inner_smul_right] at h1
   exact (mul_eq_zero.mp h1).resolve_left i.1.2
 
-omit [CompleteSpace H] in
 private lemma span_eigenVec_finset_sum' {S : H →L[ℂ] H} [Fact (IsCompactOperator S)]
     {y : H} (hy : y ∈ Submodule.span ℂ (Set.range (eigenVec S))) :
     ∃ (I₀ : Finset (EigenIndex S)) (α : EigenIndex S → ℂ),
@@ -758,10 +767,11 @@ private lemma apply_eq_zero_of_forall_eigenVec_orth {S : H →L[ℂ] H}
         exact Submodule.mem_sup_left hx0
       · exact fun x hx => Submodule.mem_sup_right (mem_span_eigenVec ⟨μ, hμ⟩ x hx)
     obtain ⟨x₀, hx₀, y, hy, rfl⟩ := Submodule.mem_sup.mp (hiSup_le hu)
+    have hx₀_eq : S x₀ = 0 := hx₀
     obtain ⟨I₀, α, rfl⟩ := span_eigenVec_finset_sum' hy
     have hx₀_Sw : ⟪x₀, S w⟫_ℂ = 0 := by
       have hs : ⟪x₀, S w⟫_ℂ = ⟪S x₀, w⟫_ℂ := (hsym x₀ w).symm
-      rw [hs, hx₀, inner_zero_left]
+      rw [hs, hx₀_eq, inner_zero_left]
     rw [inner_add_left, hx₀_Sw, zero_add, sum_inner]
     refine Finset.sum_eq_zero fun i _ => ?_
     have hs : ⟪eigenVec S i, S w⟫_ℂ = ⟪S (eigenVec S i), w⟫_ℂ := (hsym (eigenVec S i) w).symm
@@ -769,7 +779,6 @@ private lemma apply_eq_zero_of_forall_eigenVec_orth {S : H →L[ℂ] H}
   rw [ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hcpt.out hsym] at hmem
   exact hmem
 
-omit [CompleteSpace H] in
 private lemma eigenValue_re_ne_zero {S : H →L[ℂ] H} [Fact (IsCompactOperator S)]
     (hsym : S.IsSymmetric) (i : EigenIndex S) :
     i.1.1.re ≠ 0 := by
@@ -812,6 +821,7 @@ private lemma apply_eq_zero_of_isotropic_orthogonal_sign {S : H →L[ℂ] H}
     obtain ⟨u, huK, hdist⟩ := Metric.mem_closure_iff.mp hw_cl δ hδ_pos
     rw [dist_eq_norm] at hdist
     obtain ⟨x₀, hx₀, y, hy, rfl⟩ := Submodule.mem_sup.mp huK
+    have hx₀_eq : S x₀ = 0 := hx₀
     obtain ⟨I₀, α, rfl⟩ := span_eigenVec_finset_sum' hy
     let I_all : Finset (EigenIndex S) := insert j I₀
     let β : EigenIndex S → ℂ := fun i => if i ∈ I₀ then α i else 0
@@ -847,7 +857,7 @@ private lemma apply_eq_zero_of_isotropic_orthogonal_sign {S : H →L[ℂ] H}
       rw [inner_smul_right]
       have hi_lt := hIneg_lt i hi
       have hw_i : ⟪w, eigenVec S i⟫_ℂ = 0 := by
-        rw [← inner_conj_symm (eigenVec S i) w, horth_side i hi_lt, _root_.map_zero]
+        rw [← inner_conj_symm w (eigenVec S i), horth_side i hi_lt, _root_.map_zero]
       have hx₀_i : ⟪x₀, eigenVec S i⟫_ℂ = 0 := ker_orthogonal_eigenVec' hsym hx₀ i
       have hpos_i : ⟪∑ k ∈ I_pos, β k • eigenVec S k, eigenVec S i⟫_ℂ = 0 := by
         rw [sum_inner]
@@ -870,9 +880,16 @@ private lemma apply_eq_zero_of_isotropic_orthogonal_sign {S : H →L[ℂ] H}
         have hre3 : (⟪w_neg, w_neg⟫_ℂ).re = ‖w_neg‖ ^ 2 := by
           simpa using inner_self_eq_norm_sq (𝕜 := ℂ) w_neg
         have horth_rev : ⟪w_neg, w - w_pos⟫_ℂ = 0 := by
-          rw [← inner_conj_symm (w - w_pos) w_neg, horth_diff, _root_.map_zero]
-        rw [← hre1, inner_sub_left, inner_sub_right, inner_sub_right, horth_diff, horth_rev]
-        simp [hre2, hre3]
+          rw [← inner_conj_symm w_neg (w - w_pos), horth_diff, _root_.map_zero]
+        have hexp : ⟪(w - w_pos) - w_neg, (w - w_pos) - w_neg⟫_ℂ =
+            ⟪w - w_pos, w - w_pos⟫_ℂ - ⟪w - w_pos, w_neg⟫_ℂ -
+              (⟪w_neg, w - w_pos⟫_ℂ - ⟪w_neg, w_neg⟫_ℂ) := by
+          rw [inner_sub_left, inner_sub_right (w - w_pos) (w - w_pos) w_neg,
+            inner_sub_right w_neg (w - w_pos) w_neg]
+        rw [horth_diff, horth_rev, sub_zero, zero_sub, sub_neg_eq_add] at hexp
+        have hexp_re := congrArg Complex.re hexp
+        rw [Complex.add_re, hre1, hre2, hre3] at hexp_re
+        exact hexp_re
       have hsq_lt : ‖w - w_pos‖ ^ 2 ≤ δ ^ 2 := by
         have h1 : ‖w - (x₀ + ∑ i ∈ I₀, α i • eigenVec S i)‖ ^ 2 ≤ δ ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) hdist.le 2
@@ -885,7 +902,7 @@ private lemma apply_eq_zero_of_isotropic_orthogonal_sign {S : H →L[ℂ] H}
     have hinner_j : ⟪eigenVec S j, w_pos⟫_ℂ = β j := by
       dsimp only [w_pos]
       have hxj : ⟪eigenVec S j, x₀⟫_ℂ = 0 := by
-        rw [← inner_conj_symm x₀ (eigenVec S j), ker_orthogonal_eigenVec' hsym hx₀ j,
+        rw [← inner_conj_symm (eigenVec S j) x₀, ker_orthogonal_eigenVec' hsym hx₀ j,
           _root_.map_zero]
       rw [inner_add_right, hxj, zero_add, inner_sum, Finset.sum_eq_single j]
       · rw [inner_smul_right, heig_self j, mul_one]
@@ -906,7 +923,7 @@ private lemma apply_eq_zero_of_isotropic_orthogonal_sign {S : H →L[ℂ] H}
     have hquad_pos : lam * (c / 2) ^ 2 ≤ σ * (⟪w_pos, S w_pos⟫_ℂ).re := by
       have hSw : S w_pos = ∑ k ∈ I_pos, (β k * k.1.1) • eigenVec S k := by
         dsimp only [w_pos]
-        rw [map_add, hx₀, zero_add, map_sum]
+        rw [map_add, hx₀_eq, zero_add, map_sum]
         refine Finset.sum_congr rfl fun k _ => ?_
         rw [map_smul, apply_eigenVec S k, smul_smul]
       have hx₀_Sw : ⟪x₀, S w_pos⟫_ℂ = 0 := by
@@ -968,12 +985,12 @@ private lemma apply_eq_zero_of_isotropic_orthogonal_sign {S : H →L[ℂ] H}
               rw [hdiff_inner]; exact norm_add_le _ _
           _ ≤ ‖w_pos - w‖ * ‖S w_pos‖ + ‖w‖ * ‖S (w_pos - w)‖ :=
               add_le_add (norm_inner_le_norm _ _) (norm_inner_le_norm _ _)
-          _ ≤ ‖w - w_pos‖ * (‖S‖ * ‖w_pos‖) + ‖w‖ * (‖S‖ * ‖w - w_pos‖) := by
-              rw [norm_sub_rev w_pos w]
-              exact add_le_add
+          _ ≤ ‖w_pos - w‖ * (‖S‖ * ‖w_pos‖) + ‖w‖ * (‖S‖ * ‖w_pos - w‖) :=
+              add_le_add
                 (mul_le_mul_of_nonneg_left (S.le_opNorm w_pos) (norm_nonneg _))
-                (mul_le_mul_of_nonneg_left (S.le_opNorm _) (norm_nonneg _))
-          _ = ‖w - w_pos‖ * ‖S‖ * (‖w_pos‖ + ‖w‖) := by ring
+                (mul_le_mul_of_nonneg_left (S.le_opNorm (w_pos - w)) (norm_nonneg _))
+          _ = ‖w - w_pos‖ * ‖S‖ * (‖w_pos‖ + ‖w‖) := by
+              rw [norm_sub_rev w_pos w]; ring
           _ ≤ δ * ‖S‖ * (2 * ‖w‖ + c) := by
               have hsum_w : ‖w_pos‖ + ‖w‖ ≤ 2 * ‖w‖ + c := by
                 linarith only [hw_pos_norm, hδ_le_half, hc_pos]
@@ -1047,7 +1064,8 @@ theorem finrank_isotropic_le_finrank_inf_ker_add_neg {S : H →L[ℂ] H}
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   have hψ_inj : Function.Injective ψ_inj := fun u₁ u₂ h =>
-    Subtype.ext (Subtype.ext (congrArg Subtype.val h))
+    Subtype.ext (Subtype.ext
+      (congrArg (Subtype.val : ↥(U ⊓ LinearMap.ker (S : H →ₗ[ℂ] H)) → H) h))
   haveI : FiniteDimensional ℂ ↥(U ⊓ LinearMap.ker (S : H →ₗ[ℂ] H)) :=
     Submodule.finiteDimensional_of_le inf_le_left
   have hker_le : Module.finrank ℂ ↥(LinearMap.ker Φ) ≤
@@ -1092,7 +1110,8 @@ theorem finrank_isotropic_le_finrank_inf_ker_add_pos {S : H →L[ℂ] H}
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   have hψ_inj : Function.Injective ψ_inj := fun u₁ u₂ h =>
-    Subtype.ext (Subtype.ext (congrArg Subtype.val h))
+    Subtype.ext (Subtype.ext
+      (congrArg (Subtype.val : ↥(U ⊓ LinearMap.ker (S : H →ₗ[ℂ] H)) → H) h))
   haveI : FiniteDimensional ℂ ↥(U ⊓ LinearMap.ker (S : H →ₗ[ℂ] H)) :=
     Submodule.finiteDimensional_of_le inf_le_left
   have hker_le : Module.finrank ℂ ↥(LinearMap.ker Φ) ≤
@@ -1190,7 +1209,7 @@ theorem unconditionalHardyOperator_infinite_chiral_ker_or_infinite_bilateral_spe
     · apply infinite_isotropic_inf_ker_of_finite_side hsym
         (leftChiralSubspace (k + 2) (by omega) hab)
         (fun w hw => by
-          rw [leftChiralSubspace_isotropic hN ha hab hb w hw, Complex.zero_re])
+          rw [leftChiralSubspace_isotropic hN ha hab hb hw hw, Complex.zero_re])
         (fun d =>
           ⟨fun r => chiralHardyVector (leftChiralPacket d r) (k + 2) (by omega) hab,
             fun r => Submodule.le_topologicalClosure _
@@ -1202,7 +1221,7 @@ theorem unconditionalHardyOperator_infinite_chiral_ker_or_infinite_bilateral_spe
     · apply infinite_isotropic_inf_ker_of_finite_side hsym
         (rightChiralSubspace (k + 2) (by omega) hab)
         (fun w hw => by
-          rw [rightChiralSubspace_isotropic hN ha hab hb w hw, Complex.zero_re])
+          rw [rightChiralSubspace_isotropic hN ha hab hb hw hw, Complex.zero_re])
         (fun d =>
           ⟨fun r => chiralHardyVector (leftChiralPacket d r).reflect (k + 2) (by omega) hab,
             fun r => Submodule.le_topologicalClosure _

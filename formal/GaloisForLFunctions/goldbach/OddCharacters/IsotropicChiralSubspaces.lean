@@ -1,4 +1,5 @@
 import GaloisForLFunctions.goldbach.OddCharacters.ChiralPolarization
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
 /-!
 # Infinite-dimensional totally isotropic chiral Hardy subspaces, exact four-edge Hilbert–Schmidt identity, and doubled isotropic Bessel bounds
@@ -48,6 +49,20 @@ set_option autoImplicit false
 local instance instDecidableOddCharIsoSub (M : ℕ) :
     DecidablePred (fun χ : DirichletCharacter ℂ M => χ.Odd) :=
   fun _ => Classical.propDecidable _
+
+local instance factTwoNeTopIsoSub : Fact ((2 : ENNReal) ≠ ⊤) := ⟨by norm_num⟩
+
+local instance (priority := high) instInnerHardySpaceIsoSub (a b : ℝ) :
+    Inner ℂ (hardySpace a b) :=
+  InnerProductSpace.toInner
+
+private lemma hardy_inner_smul_left {a b : ℝ} (c : ℂ) (x y : hardySpace a b) :
+    ⟪c • x, y⟫_ℂ = conj c * ⟪x, y⟫_ℂ :=
+  inner_smul_left (x : Lp ℂ 2 (boundaryMeasure a b)) (y : Lp ℂ 2 (boundaryMeasure a b)) c
+
+private lemma hardy_inner_smul_right {a b : ℝ} (x : hardySpace a b) (c : ℂ) (y : hardySpace a b) :
+    ⟪x, c • y⟫_ℂ = c * ⟪x, y⟫_ℂ :=
+  inner_smul_right (x : Lp ℂ 2 (boundaryMeasure a b)) (y : Lp ℂ 2 (boundaryMeasure a b)) c
 
 /-! ## Exact block-diagonal Hilbert–Schmidt identity and four-edge boundary double integral -/
 
@@ -114,9 +129,9 @@ private lemma sqKernel_eq_subtype_comp_hardy_comp_proj {n : ℕ} (hN : 4 ≤ n +
   have hD_quad : ∀ x : Lp ℂ 2 (boundaryMeasure a b), ⟪x, (K - B) x⟫_ℂ = 0 := by
     intro x
     change ⟪x, K x - H.subtypeL (T (H.orthogonalProjectionOnto x))⟫_ℂ = 0
-    rw [inner_sub_right, ← H.subtypeL.adjoint_inner_left, H.adjoint_subtypeL,
-      unconditionalHardyOperator,
-      ← stage2HardyOperator_form stage2DirichletZeroFree_unconditional hN ha hab hb x, sub_self]
+    rw [inner_sub_right, ← H.subtypeL.adjoint_inner_left, H.adjoint_subtypeL]
+    dsimp only [K, T, unconditionalHardyOperator]
+    rw [← stage2HardyOperator_form stage2DirichletZeroFree_unconditional hN ha hab hb x, sub_self]
   exact sub_eq_zero.mp (symmetric_eq_zero_of_quad_zero hD_sym hD_quad)
 
 /-- Left composition multiplies squared Hilbert–Schmidt norm by at most `‖A‖ ^ 2`. -/
@@ -213,6 +228,56 @@ theorem hsNormSq_unconditionalHardyOperator_eq_energy {n : ℕ} (hN : 4 ≤ n + 
   rw [hsNormSq_unconditionalHardyOperator_eq_sqKernel hN ha hab hb,
     (stage2ArithmeticSqKernel stage2DirichletZeroFree_unconditional hN ha hab hb).hsNormSq_op]
 
+private lemma integral_prod_boundaryMeasure_eq_four_edges {a b B : ℝ}
+    (F : ℂ → ℂ → ℝ) (hM : Measurable (Function.uncurry F))
+    (hInt : Integrable (fun p : ℂ × ℂ => F p.1 p.2)
+      ((boundaryMeasure a b).prod (boundaryMeasure a b)))
+    (hnn : ∀ s z : ℂ, 0 ≤ F s z)
+    (hbd : ∀ s z : ℂ, F s z ≤ (B * quadEdgeDecay s.im) ^ 2 * quadEdgeDecay z.im ^ 2) :
+    (∫ p : ℂ × ℂ, F p.1 p.2 ∂((boundaryMeasure a b).prod (boundaryMeasure a b))) =
+      (∫ t₁ : ℝ, ∫ t₂ : ℝ, F (mellinLine a t₁) (mellinLine a t₂)) +
+      (∫ t₁ : ℝ, ∫ t₂ : ℝ, F (mellinLine a t₁) (mellinLine b t₂)) +
+      (∫ t₁ : ℝ, ∫ t₂ : ℝ, F (mellinLine b t₁) (mellinLine a t₂)) +
+      (∫ t₁ : ℝ, ∫ t₂ : ℝ, F (mellinLine b t₁) (mellinLine b t₂)) := by
+  rw [integral_prod _ hInt]
+  have hFs_meas : ∀ s : ℂ, Measurable (F s) :=
+    fun s => hM.comp (measurable_const.prodMk measurable_id)
+  have hFs_int : ∀ s : ℂ, Integrable (F s) (boundaryMeasure a b) := by
+    intro s
+    apply ((quadEdgeDecay_sq_integrable a b).const_mul ((B * quadEdgeDecay s.im) ^ 2)).mono'
+      (hFs_meas s).aestronglyMeasurable
+    filter_upwards with z
+    rw [Real.norm_of_nonneg (hnn s z)]
+    exact hbd s z
+  have hrow_eq : ∀ s : ℂ, (∫ z, F s z ∂(boundaryMeasure a b)) =
+      (∫ t₂ : ℝ, F s (mellinLine a t₂)) + ∫ t₂ : ℝ, F s (mellinLine b t₂) :=
+    fun s => integral_boundaryMeasure (hFs_meas s) (hFs_int s)
+  have hG_meas : Measurable (fun s : ℂ => ∫ z, F s z ∂(boundaryMeasure a b)) :=
+    (hM.stronglyMeasurable.integral_prod_right (ν := boundaryMeasure a b)).measurable
+  rw [integral_boundaryMeasure hG_meas hInt.integral_prod_left]
+  simp_rw [hrow_eq]
+  have hedge_int : ∀ σ₁ σ₂ : ℝ,
+      Integrable (fun t₁ : ℝ => ∫ t₂ : ℝ, F (mellinLine σ₁ t₁) (mellinLine σ₂ t₂)) := by
+    intro σ₁ σ₂
+    have hprod_meas : Measurable (fun p : ℝ × ℝ =>
+        F (mellinLine σ₁ p.1) (mellinLine σ₂ p.2)) :=
+      hM.comp
+        (((mellinLine_continuous σ₁).measurable.comp measurable_fst).prodMk
+          ((mellinLine_continuous σ₂).measurable.comp measurable_snd))
+    have hprod_int : Integrable (fun p : ℝ × ℝ =>
+        F (mellinLine σ₁ p.1) (mellinLine σ₂ p.2)) := by
+      have hw := quadEdgeDecay_sq_line_integrable
+      apply ((hw.mul_prod hw).const_mul (B ^ 2)).mono' hprod_meas.aestronglyMeasurable
+      filter_upwards with p
+      rw [Real.norm_of_nonneg (hnn _ _)]
+      refine (hbd (mellinLine σ₁ p.1) (mellinLine σ₂ p.2)).trans_eq ?_
+      simp only [mellinLine_im]
+      ring
+    exact hprod_int.integral_prod_left
+  rw [integral_add (hedge_int a a) (hedge_int a b),
+    integral_add (hedge_int b a) (hedge_int b b)]
+  ring
+
 /-- **Exact four-edge boundary double-integral formula** for `hsNormSq (unconditionalHardyOperator)`:
 because `(hardySpace a b)ᗮ ⊆ ker K`, the orthogonal projection onto `hardySpace a b` loses zero
 Hilbert–Schmidt energy, equating `hsNormSq T` with the sum of the four vertical-line integrals of
@@ -228,87 +293,51 @@ theorem hsNormSq_unconditionalHardyOperator_eq_four_edge_integral {n : ℕ} (hN 
         ‖quadBoundaryKernel (n + 1) (mellinLine b t₁) (mellinLine a t₂)‖ ^ 2) +
       (∫ t₁ : ℝ, ∫ t₂ : ℝ,
         ‖quadBoundaryKernel (n + 1) (mellinLine b t₁) (mellinLine b t₂)‖ ^ 2) := by
-  let k := stage2ArithmeticSqKernel stage2DirichletZeroFree_unconditional hN ha hab hb
-  let μ := boundaryMeasure a b
   rw [hsNormSq_unconditionalHardyOperator_eq_energy hN ha hab hb]
-  have hM : Measurable (Function.uncurry (quadExtendedKernel (n + 1) a b)) := k.measurable
+  have hM : Measurable (Function.uncurry (quadExtendedKernel (n + 1) a b)) :=
+    (stage2ArithmeticSqKernel stage2DirichletZeroFree_unconditional hN ha hab hb).measurable
   have hInt := quadExtendedKernel_sq_integrable
     stage2DirichletZeroFree_unconditional hN ha hab hb
-  have hBochner : k.energy.toReal =
-      ∫ p : ℂ × ℂ, ‖quadExtendedKernel (n + 1) a b p.1 p.2‖ ^ 2 ∂(μ.prod μ) := by
+  have hBochner :
+      (stage2ArithmeticSqKernel stage2DirichletZeroFree_unconditional hN ha hab hb).energy.toReal =
+        ∫ p : ℂ × ℂ, ‖quadExtendedKernel (n + 1) a b p.1 p.2‖ ^ 2
+          ∂((boundaryMeasure a b).prod (boundaryMeasure a b)) := by
     rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall fun _ => sq_nonneg _) hInt.1]
     congr 1
-    rw [SqIntKernel.energy, ← lintegral_prod _ (hM.enorm.pow_const 2).aemeasurable]
-    refine lintegral_congr fun p => ?_
-    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  rw [hBochner, integral_prod _ hInt]
+    have hMe : AEMeasurable
+        (fun p : ℂ × ℂ => ‖quadExtendedKernel (n + 1) a b p.1 p.2‖ₑ ^ 2)
+        ((boundaryMeasure a b).prod (boundaryMeasure a b)) :=
+      (hM.enorm.pow_const 2).aemeasurable
+    calc
+      (stage2ArithmeticSqKernel stage2DirichletZeroFree_unconditional hN ha hab hb).energy
+        = ∫⁻ y : ℂ, ∫⁻ x : ℂ, ‖quadExtendedKernel (n + 1) a b y x‖ₑ ^ 2
+            ∂(boundaryMeasure a b) ∂(boundaryMeasure a b) := rfl
+      _ = ∫⁻ p : ℂ × ℂ, ‖quadExtendedKernel (n + 1) a b p.1 p.2‖ₑ ^ 2
+            ∂((boundaryMeasure a b).prod (boundaryMeasure a b)) :=
+            (lintegral_prod _ hMe).symm
+      _ = ∫⁻ p : ℂ × ℂ, ENNReal.ofReal (‖quadExtendedKernel (n + 1) a b p.1 p.2‖ ^ 2)
+            ∂((boundaryMeasure a b).prod (boundaryMeasure a b)) := by
+            refine lintegral_congr fun p => ?_
+            rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  rw [hBochner]
   obtain ⟨B, _hB, hdecay⟩ := stage2_quadBoundaryKernel_strip_decay
     stage2DirichletZeroFree_unconditional hN ha hab hb
-  let g : ℂ → ℂ → ℝ := fun s z => ‖quadExtendedKernel (n + 1) a b s z‖ ^ 2
-  have hg_meas : ∀ s : ℂ, Measurable (g s) := fun s => (k.measurable_left s).norm.pow_const 2
-  have hg_int : ∀ s : ℂ, Integrable (g s) μ := by
-    intro s
-    apply ((quadEdgeDecay_sq_integrable a b).const_mul ((B * quadEdgeDecay s.im) ^ 2)).mono'
-      (hg_meas s).aestronglyMeasurable
-    filter_upwards with z
-    change ‖‖quadExtendedKernel (n + 1) a b s z‖ ^ 2‖ ≤
-      (B * quadEdgeDecay s.im) ^ 2 * quadEdgeDecay z.im ^ 2
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+  have hbd : ∀ s z : ℂ,
+      ‖quadExtendedKernel (n + 1) a b s z‖ ^ 2 ≤
+        (B * quadEdgeDecay s.im) ^ 2 * quadEdgeDecay z.im ^ 2 := by
+    intro s z
     have he := hdecay (clippedPoint a b s) (clippedPoint a b z)
       (clippedPoint_re hab s) (clippedPoint_re hab z)
     simp only [clippedPoint_im] at he
-    have H := pow_le_pow_left₀ (norm_nonneg _) he 2
-    simpa only [quadExtendedKernel, mul_pow] using H
-  have hrow_eq : ∀ s : ℂ, (∫ z, g s z ∂μ) =
-      (∫ t₂ : ℝ, g s (mellinLine a t₂)) + ∫ t₂ : ℝ, g s (mellinLine b t₂) :=
-    fun s => integral_boundaryMeasure (hg_meas s) (hg_int s)
-  have hG_meas : Measurable (fun s : ℂ => ∫ z, g s z ∂μ) :=
-    ((hM.norm.pow_const 2).stronglyMeasurable.integral_prod_right (ν := μ)).measurable
-  rw [integral_boundaryMeasure hG_meas hInt.integral_prod_left]
-  simp_rw [hrow_eq]
-  have hedge_int : ∀ σ₁ σ₂ : ℝ,
-      Integrable (fun t₁ : ℝ => ∫ t₂ : ℝ, g (mellinLine σ₁ t₁) (mellinLine σ₂ t₂)) := by
-    intro σ₁ σ₂
-    have hprod_meas : Measurable (fun p : ℝ × ℝ =>
-        g (mellinLine σ₁ p.1) (mellinLine σ₂ p.2)) :=
-      (hM.norm.pow_const 2).comp
-        (((mellinLine_continuous σ₁).measurable.comp measurable_fst).prodMk
-          ((mellinLine_continuous σ₂).measurable.comp measurable_snd))
-    have hprod_int : Integrable (fun p : ℝ × ℝ =>
-        g (mellinLine σ₁ p.1) (mellinLine σ₂ p.2)) := by
-      have hw := quadEdgeDecay_sq_line_integrable
-      apply ((hw.mul_prod hw).const_mul (B ^ 2)).mono' hprod_meas.aestronglyMeasurable
-      filter_upwards with p
-      change ‖‖quadExtendedKernel (n + 1) a b (mellinLine σ₁ p.1) (mellinLine σ₂ p.2)‖ ^ 2‖ ≤
-        B ^ 2 * (quadEdgeDecay p.1 ^ 2 * quadEdgeDecay p.2 ^ 2)
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      have he := hdecay (clippedPoint a b (mellinLine σ₁ p.1))
-        (clippedPoint a b (mellinLine σ₂ p.2))
-        (clippedPoint_re hab _) (clippedPoint_re hab _)
-      simp only [clippedPoint_im, mellinLine_im] at he
-      have H := pow_le_pow_left₀ (norm_nonneg _) he 2
-      simpa only [quadExtendedKernel, mul_pow, mul_assoc] using H
-    exact hprod_int.integral_prod_left
-  rw [integral_add (hedge_int a a) (hedge_int a b),
-    integral_add (hedge_int b a) (hedge_int b b)]
+    simpa only [quadExtendedKernel, mul_pow] using pow_le_pow_left₀ (norm_nonneg _) he 2
+  rw [integral_prod_boundaryMeasure_eq_four_edges
+    (fun s z => ‖quadExtendedKernel (n + 1) a b s z‖ ^ 2)
+    (hM.norm.pow_const 2) hInt (fun _ _ => sq_nonneg _) hbd]
   have ha_mem : ∀ t : ℝ, (mellinLine a t).re ∈ Icc a b := fun t => by
     rw [mellinLine_re]; exact ⟨le_rfl, hab⟩
   have hb_mem : ∀ t : ℝ, (mellinLine b t).re ∈ Icc a b := fun t => by
     rw [mellinLine_re]; exact ⟨hab, le_rfl⟩
-  have hgaa : ∀ t₁ t₂ : ℝ, g (mellinLine a t₁) (mellinLine a t₂) =
-      ‖quadBoundaryKernel (n + 1) (mellinLine a t₁) (mellinLine a t₂)‖ ^ 2 := fun t₁ t₂ => by
-    simp only [g, quadExtendedKernel, clippedPoint_eq (ha_mem t₁), clippedPoint_eq (ha_mem t₂)]
-  have hgab : ∀ t₁ t₂ : ℝ, g (mellinLine a t₁) (mellinLine b t₂) =
-      ‖quadBoundaryKernel (n + 1) (mellinLine a t₁) (mellinLine b t₂)‖ ^ 2 := fun t₁ t₂ => by
-    simp only [g, quadExtendedKernel, clippedPoint_eq (ha_mem t₁), clippedPoint_eq (hb_mem t₂)]
-  have hgba : ∀ t₁ t₂ : ℝ, g (mellinLine b t₁) (mellinLine a t₂) =
-      ‖quadBoundaryKernel (n + 1) (mellinLine b t₁) (mellinLine a t₂)‖ ^ 2 := fun t₁ t₂ => by
-    simp only [g, quadExtendedKernel, clippedPoint_eq (hb_mem t₁), clippedPoint_eq (ha_mem t₂)]
-  have hgbb : ∀ t₁ t₂ : ℝ, g (mellinLine b t₁) (mellinLine b t₂) =
-      ‖quadBoundaryKernel (n + 1) (mellinLine b t₁) (mellinLine b t₂)‖ ^ 2 := fun t₁ t₂ => by
-    simp only [g, quadExtendedKernel, clippedPoint_eq (hb_mem t₁), clippedPoint_eq (hb_mem t₂)]
-  simp_rw [hgaa, hgab, hgba, hgbb]
-  ring
+  simp only [quadExtendedKernel, clippedPoint_eq (ha_mem _), clippedPoint_eq (hb_mem _)]
 
 end BlockDiagonalHS
 
@@ -550,9 +579,13 @@ private lemma chiralHardyVector_cross_contour {k : ℕ} (hN : 4 ≤ k + 2)
   rw [Complex.conj_conj, map_mul, map_pow, map_add, map_one]
   field_simp [hx_ne, hy_ne]
 
+private lemma mellinLine_conj (a y : ℝ) :
+    conj (mellinLine a y) = mellinLine a (-y) := by
+  apply Complex.ext <;> simp [mellinLine]
+
 private lemma mellinLine_conj_neg (a y : ℝ) :
     conj (mellinLine a (-y)) = mellinLine a y := by
-  apply Complex.ext <;> simp [mellinLine]
+  rw [mellinLine_conj, neg_neg]
 
 private lemma betaModel_comm (N : ℕ) (s z : ℂ) :
     betaModel N s z = betaModel N z s := by
@@ -560,147 +593,197 @@ private lemma betaModel_comm (N : ℕ) (s z : ℂ) :
   rw [add_comm s z]
   ring
 
-private lemma chiral_cross_character_symm {n : ℕ} (ψ₁ ψ₂ : CentralProfile)
+private def chiralCharLineIntegrand (n : ℕ) (φ : CentralProfile)
+    (χ : DirichletCharacter ℂ (n + 1)) (a t : ℝ) : ℂ :=
+  chiralMellinMultiplier (n + 1) φ (mellinLine a t) * characterFeature χ (mellinLine a t)
+
+private lemma chiralCharLineIntegrand_integrable {n : ℕ} (φ : CentralProfile)
+    {χ : DirichletCharacter ℂ (n + 1)} (hχ : χ ≠ 1)
     {a : ℝ} (ha : stage2StripEdge < a) (ha1 : a ≤ 1) :
-    let Ck : CentralProfile → CentralProfile → ℝ × ℝ → ℂ := fun φ₁ φ₂ p =>
-      (chiralMellinMultiplier (n + 1) φ₁ (mellinLine a p.1) *
-        conj (chiralMellinMultiplier (n + 1) φ₂ (mellinLine a p.2))) *
-      characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2)
-    Integrable (Ck ψ₁ ψ₂) ∧
-      (1 / (2 * Real.pi) : ℂ) ^ 2 * (∫ p, Ck ψ₁ ψ₂ p) =
-        (1 / (2 * Real.pi) : ℂ) ^ 2 * (∫ p, Ck ψ₂ ψ₁ p) := by
-  dsimp only
-  let g : CentralProfile → DirichletCharacter ℂ (n + 1) → ℝ → ℂ := fun φ χ t =>
-    chiralMellinMultiplier (n + 1) φ (mellinLine a t) * characterFeature χ (mellinLine a t)
-  have hi_single : ∀ (φ : CentralProfile) {χ : DirichletCharacter ℂ (n + 1)},
-      χ ≠ 1 → Integrable (g φ χ) := by
-    intro φ χ hχ
-    obtain ⟨A, hA, hb⟩ := stage2_characterFeature_strip_bound
-      stage2DirichletZeroFree_unconditional (n := n) ha
-    have hv := (chiralMellinMultiplier_linear_integrable (n + 1) (Nat.succ_pos n) φ a).const_mul A
-    have hline : Continuous (mellinLine a) := mellinLine_continuous a
-    have hfc : Continuous (fun t => characterFeature χ (mellinLine a t)) :=
-      continuous_iff_continuousAt.mpr fun t =>
-        (stage2_characterFeature_analyticAt stage2DirichletZeroFree_unconditional hχ
-          (by simpa [mellinLine] using ha)).continuousAt.comp hline.continuousAt
-    have hgc : Continuous (g φ χ) :=
-      ((chiralMellinMultiplier_continuous (n + 1) (Nat.succ_pos n) φ).comp hline).mul hfc
-    apply hv.mono' hgc.aestronglyMeasurable
-    filter_upwards with t
-    have h1 : 1 ≤ 1 + |t| := by linarith only [abs_nonneg t]
-    have hgr : ‖characterFeature χ (mellinLine a t)‖ ≤ A * (1 + |t|) :=
-      (hb χ hχ _ (by simp [mellinLine]) (by simpa [mellinLine] using ha1)).trans
-        (mul_le_mul_of_nonneg_left
-          ((Real.rpow_le_rpow_of_exponent_le (by simpa [mellinLine] using h1)
-            (by norm_num : (1 / 4 : ℝ) ≤ 1)).trans_eq
-            (by simp [mellinLine, Real.rpow_one])) hA.le)
-    change ‖chiralMellinMultiplier (n + 1) φ (mellinLine a t) *
-        characterFeature χ (mellinLine a t)‖ ≤
-      A * ((1 + |t|) * ‖chiralMellinMultiplier (n + 1) φ (mellinLine a t)‖)
-    rw [norm_mul]
-    calc
-      ‖chiralMellinMultiplier (n + 1) φ (mellinLine a t)‖ *
-          ‖characterFeature χ (mellinLine a t)‖
-        ≤ ‖chiralMellinMultiplier (n + 1) φ (mellinLine a t)‖ * (A * (1 + |t|)) :=
-          mul_le_mul_of_nonneg_left hgr (norm_nonneg _)
-      _ = _ := by ring
-  let S_odd := univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd)
-  have hpair_int : ∀ (φ₁ φ₂ : CentralProfile), ∀ χ ∈ S_odd,
-      Integrable (fun p : ℝ × ℝ => g φ₁ χ p.1 * conj (g φ₂ χ p.2)) :=
-    fun φ₁ φ₂ _ hχ =>
-      (hi_single φ₁ (odd_ne_principal (mem_filter.mp hχ).2)).mul_prod
-        (hi_single φ₂ (odd_ne_principal (mem_filter.mp hχ).2)).conj
-  have hCk_eq : ∀ (φ₁ φ₂ : CentralProfile) (p : ℝ × ℝ),
-      (chiralMellinMultiplier (n + 1) φ₁ (mellinLine a p.1) *
+    Integrable (chiralCharLineIntegrand n φ χ a) := by
+  obtain ⟨A, hA, hb⟩ := stage2_characterFeature_strip_bound
+    stage2DirichletZeroFree_unconditional (n := n) ha
+  have hv := (chiralMellinMultiplier_linear_integrable (n + 1) (Nat.succ_pos n) φ a).const_mul A
+  have hline : Continuous (mellinLine a) := mellinLine_continuous a
+  have hfc : Continuous (fun t => characterFeature χ (mellinLine a t)) :=
+    continuous_iff_continuousAt.mpr fun t =>
+      (stage2_characterFeature_analyticAt stage2DirichletZeroFree_unconditional hχ
+        (by simpa [mellinLine] using ha)).continuousAt.comp hline.continuousAt
+  have hgc : Continuous (chiralCharLineIntegrand n φ χ a) :=
+    ((chiralMellinMultiplier_continuous (n + 1) (Nat.succ_pos n) φ).comp hline).mul hfc
+  apply hv.mono' hgc.aestronglyMeasurable
+  filter_upwards with t
+  have h1 : (1 : ℝ) ≤ 1 + |(mellinLine a t).im| := by
+    rw [mellinLine_im]; linarith only [abs_nonneg t]
+  have hgr : ‖characterFeature χ (mellinLine a t)‖ ≤ A * (1 + |t|) :=
+    (hb χ hχ _ (by simp [mellinLine]) (by simpa [mellinLine] using ha1)).trans
+      (mul_le_mul_of_nonneg_left
+        ((Real.rpow_le_rpow_of_exponent_le h1 (by norm_num : (1 / 4 : ℝ) ≤ 1)).trans_eq
+          (by simp [mellinLine, Real.rpow_one])) hA.le)
+  change ‖chiralMellinMultiplier (n + 1) φ (mellinLine a t) *
+      characterFeature χ (mellinLine a t)‖ ≤
+    A * ((1 + |t|) * ‖chiralMellinMultiplier (n + 1) φ (mellinLine a t)‖)
+  rw [norm_mul]
+  calc
+    ‖chiralMellinMultiplier (n + 1) φ (mellinLine a t)‖ *
+        ‖characterFeature χ (mellinLine a t)‖
+      ≤ ‖chiralMellinMultiplier (n + 1) φ (mellinLine a t)‖ * (A * (1 + |t|)) :=
+        mul_le_mul_of_nonneg_left hgr (norm_nonneg _)
+    _ = _ := by ring
+
+private lemma chiral_cross_character_eval {n : ℕ} (φ₁ φ₂ : CentralProfile)
+    {a : ℝ} (ha : stage2StripEdge < a) (ha1 : a ≤ 1) :
+    Integrable (fun p : ℝ × ℝ =>
+        (chiralMellinMultiplier (n + 1) φ₁ (mellinLine a p.1) *
           conj (chiralMellinMultiplier (n + 1) φ₂ (mellinLine a p.2))) *
-        characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2) =
-      (2 / ((n + 1).totient : ℂ)) *
-        ∑ χ ∈ S_odd, g φ₁ χ p.1 * conj (g φ₂ χ p.2) := by
-    intro φ₁ φ₂ p
-    simp only [characterKernel, g, S_odd, mul_sum, map_mul, Complex.star_def]
-    refine Finset.sum_congr rfl fun χ _ => by ring
-  have hCk_int : ∀ (φ₁ φ₂ : CentralProfile), Integrable (fun p : ℝ × ℝ =>
-      (chiralMellinMultiplier (n + 1) φ₁ (mellinLine a p.1) *
-          conj (chiralMellinMultiplier (n + 1) φ₂ (mellinLine a p.2))) *
-        characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2)) := by
-    intro φ₁ φ₂
-    simp_rw [hCk_eq φ₁ φ₂]
-    exact (integrable_finset_sum _ (hpair_int φ₁ φ₂)).const_mul _
-  refine ⟨hCk_int ψ₁ ψ₂, ?_⟩
-  let w : CentralProfile → (ZMod (n + 1))ˣ → ℂ :=
-    fun φ u => (coefficient φ (n + 1) (u : ZMod (n + 1)).val : ℂ)
-  have heval : ∀ (φ₁ φ₂ : CentralProfile),
+        characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2)) ∧
       (1 / (2 * Real.pi) : ℂ) ^ 2 *
         (∫ p : ℝ × ℝ,
           (chiralMellinMultiplier (n + 1) φ₁ (mellinLine a p.1) *
             conj (chiralMellinMultiplier (n + 1) φ₂ (mellinLine a p.2))) *
           characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2)) =
-      (((∑ u : (ZMod (n + 1))ˣ, w φ₁ u * w φ₂ u) -
-          ∑ u : (ZMod (n + 1))ˣ, w φ₁ (-u) * w φ₂ u) / ((n + 1 : ℕ) : ℂ)) := by
-    intro φ₁ φ₂
-    simp_rw [hCk_eq φ₁ φ₂]
-    rw [integral_const_mul, integral_finset_sum _ (hpair_int φ₁ φ₂)]
-    have hterm : ∀ χ ∈ S_odd,
-        (1 / (2 * Real.pi) : ℂ) ^ 2 *
-          (∫ p : ℝ × ℝ, g φ₁ χ p.1 * conj (g φ₂ χ p.2)) =
-        (unitCharacterSum n (w φ₁) χ * star (unitCharacterSum n (w φ₂) χ)) /
-          ((n + 1 : ℕ) : ℂ) := by
-      intro χ hχ
-      have hne := odd_ne_principal (mem_filter.mp hχ).2
-      rw [integral_prod_mul, integral_conj]
-      have h1 := chiral_character_polynomial_integral φ₁ hne ha ha1
-      have h2 := chiral_character_polynomial_integral φ₂ hne ha ha1
-      simp only [g, mellinLine] at *
-      have hsq_sqrt : (Real.sqrt ((n + 1 : ℕ) : ℝ) : ℂ) *
-          conj (Real.sqrt ((n + 1 : ℕ) : ℝ) : ℂ) = ((n + 1 : ℕ) : ℂ) := by
-        rw [Complex.conj_ofReal, ← Complex.ofReal_mul,
-          Real.mul_self_sqrt (Nat.cast_nonneg (n + 1)), Complex.ofReal_natCast]
-      have hc_real : conj (1 / (2 * Real.pi) : ℂ) = (1 / (2 * Real.pi) : ℂ) := by
-        simp only [map_div₀, map_one, map_mul, map_ofNat, Complex.conj_ofReal]
-      have hprod := congrArg₂ (· * ·) h1 (congrArg conj h2)
-      simp only [map_div₀, map_mul, map_neg, hc_real, ← Complex.star_def] at hprod
-      rw [div_mul_div_comm, Complex.star_def (Real.sqrt _ : ℂ), hsq_sqrt] at hprod
-      calc
-        (1 / (2 * Real.pi) : ℂ) ^ 2 *
-            ((∫ x : ℝ, chiralMellinMultiplier (n + 1) φ₁ ((a : ℂ) + x * I) *
-                characterFeature χ ((a : ℂ) + x * I)) *
-              conj (∫ y : ℝ, chiralMellinMultiplier (n + 1) φ₂ ((a : ℂ) + y * I) *
-                characterFeature χ ((a : ℂ) + y * I)))
-          = (-(1 / (2 * Real.pi) : ℂ) *
-              ∫ x : ℝ, chiralMellinMultiplier (n + 1) φ₁ ((a : ℂ) + x * I) *
-                characterFeature χ ((a : ℂ) + x * I)) *
-            (-(1 / (2 * Real.pi) : ℂ) *
-              conj (∫ y : ℝ, chiralMellinMultiplier (n + 1) φ₂ ((a : ℂ) + y * I) *
-                characterFeature χ ((a : ℂ) + y * I))) := by ring
-        _ = (unitCharacterSum n (w φ₁) χ * star (unitCharacterSum n (w φ₂) χ)) /
-              ((n + 1 : ℕ) : ℂ) := hprod.symm
-    have hsum_pull :
-        (1 / (2 * Real.pi) : ℂ) ^ 2 *
-            ((2 / ((n + 1).totient : ℂ)) *
-              ∑ χ ∈ S_odd, ∫ p : ℝ × ℝ, g φ₁ χ p.1 * conj (g φ₂ χ p.2)) =
-          (2 / ((n + 1).totient : ℂ)) *
-            ∑ χ ∈ S_odd, (1 / (2 * Real.pi) : ℂ) ^ 2 *
-              (∫ p : ℝ × ℝ, g φ₁ χ p.1 * conj (g φ₂ χ p.2)) := by
-      rw [Finset.mul_sum]; ring
-    rw [hsum_pull, Finset.sum_congr rfl hterm, ← Finset.sum_div]
-    have ht_ne : ((n + 1).totient : ℂ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (Nat.succ_pos n)).ne'
-    have horth := twice_sum_odd_unitCharacterSum_mul_star n (w φ₁) (w φ₂)
-    have hstar_w : ∀ u : (ZMod (n + 1))ˣ, star (w φ₂ u) = w φ₂ u := fun u => by
-      simp [w, Complex.star_def]
-    simp_rw [hstar_w] at horth
-    calc
+      (((∑ u : (ZMod (n + 1))ˣ,
+            (coefficient φ₁ (n + 1) (u : ZMod (n + 1)).val : ℂ) *
+              (coefficient φ₂ (n + 1) (u : ZMod (n + 1)).val : ℂ)) -
+          ∑ u : (ZMod (n + 1))ˣ,
+            (coefficient φ₁ (n + 1) ((-u : (ZMod (n + 1))ˣ) : ZMod (n + 1)).val : ℂ) *
+              (coefficient φ₂ (n + 1) (u : ZMod (n + 1)).val : ℂ)) /
+        ((n + 1 : ℕ) : ℂ)) := by
+  have hpair_int : ∀ χ ∈ univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd),
+      Integrable (fun p : ℝ × ℝ =>
+        chiralCharLineIntegrand n φ₁ χ a p.1 *
+          conj (chiralCharLineIntegrand n φ₂ χ a p.2)) := by
+    intro χ hχ
+    have hne := odd_ne_principal (mem_filter.mp hχ).2
+    have hF1 := chiralCharLineIntegrand_integrable φ₁ hne ha ha1
+    have hF2 := chiralCharLineIntegrand_integrable φ₂ hne ha ha1
+    have hF2c : Integrable (fun t => conj (chiralCharLineIntegrand n φ₂ χ a t)) :=
+      hF2.norm.mono' (continuous_conj.comp_aestronglyMeasurable hF2.1)
+        (Eventually.of_forall fun _ => (RCLike.norm_conj _).le)
+    exact hF1.mul_prod hF2c
+  have hCk_eq : ∀ p : ℝ × ℝ,
+      (chiralMellinMultiplier (n + 1) φ₁ (mellinLine a p.1) *
+          conj (chiralMellinMultiplier (n + 1) φ₂ (mellinLine a p.2))) *
+        characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2) =
       (2 / ((n + 1).totient : ℂ)) *
-          ((∑ χ ∈ S_odd, unitCharacterSum n (w φ₁) χ * star (unitCharacterSum n (w φ₂) χ)) /
-            ((n + 1 : ℕ) : ℂ))
-        = (2 * ∑ χ ∈ S_odd, unitCharacterSum n (w φ₁) χ * star (unitCharacterSum n (w φ₂) χ)) /
-            (((n + 1).totient : ℂ) * ((n + 1 : ℕ) : ℂ)) := by ring
-      _ = (((n + 1).totient : ℂ) *
-            ((∑ u, w φ₁ u * w φ₂ u) - ∑ u, w φ₁ (-u) * w φ₂ u)) /
-            (((n + 1).totient : ℂ) * ((n + 1 : ℕ) : ℂ)) := by rw [horth]
-      _ = (((∑ u, w φ₁ u * w φ₂ u) - ∑ u, w φ₁ (-u) * w φ₂ u) / ((n + 1 : ℕ) : ℂ)) :=
-            mul_div_mul_left _ _ ht_ne
-  rw [heval ψ₁ ψ₂, heval ψ₂ ψ₁]
+        ∑ χ ∈ univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd),
+          chiralCharLineIntegrand n φ₁ χ a p.1 *
+            conj (chiralCharLineIntegrand n φ₂ χ a p.2) := by
+    intro p
+    simp only [characterKernel, chiralCharLineIntegrand, mul_sum, map_mul, Complex.star_def]
+    refine Finset.sum_congr rfl fun χ _ => by ring
+  refine ⟨by simp_rw [hCk_eq]; exact (integrable_finsetSum _ hpair_int).const_mul _, ?_⟩
+  simp_rw [hCk_eq]
+  rw [integral_const_mul, integral_finsetSum _ hpair_int]
+  have hterm : ∀ χ ∈ univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd),
+      (1 / (2 * Real.pi) : ℂ) ^ 2 *
+        (∫ p : ℝ × ℝ,
+          chiralCharLineIntegrand n φ₁ χ a p.1 *
+            conj (chiralCharLineIntegrand n φ₂ χ a p.2)) =
+      (unitCharacterSum n
+          (fun u => (coefficient φ₁ (n + 1) (u : ZMod (n + 1)).val : ℂ)) χ *
+        star (unitCharacterSum n
+          (fun u => (coefficient φ₂ (n + 1) (u : ZMod (n + 1)).val : ℂ)) χ)) /
+        ((n + 1 : ℕ) : ℂ) := by
+    intro χ hχ
+    have hne := odd_ne_principal (mem_filter.mp hχ).2
+    have hpm :
+        (∫ p : ℝ × ℝ,
+          chiralCharLineIntegrand n φ₁ χ a p.1 *
+            conj (chiralCharLineIntegrand n φ₂ χ a p.2)) =
+        (∫ x : ℝ, chiralCharLineIntegrand n φ₁ χ a x) *
+          (∫ y : ℝ, conj (chiralCharLineIntegrand n φ₂ χ a y)) :=
+      integral_prod_mul (μ := volume) (ν := volume)
+        (chiralCharLineIntegrand n φ₁ χ a)
+        (fun y => conj (chiralCharLineIntegrand n φ₂ χ a y))
+    rw [hpm, integral_conj]
+    have h1 := chiral_character_polynomial_integral φ₁ hne ha ha1
+    have h2 := chiral_character_polynomial_integral φ₂ hne ha ha1
+    unfold chiralCharLineIntegrand mellinLine
+    have hsq_sqrt : (Real.sqrt ((n + 1 : ℕ) : ℝ) : ℂ) *
+        star (Real.sqrt ((n + 1 : ℕ) : ℝ) : ℂ) = ((n + 1 : ℕ) : ℂ) := by
+      rw [RCLike.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
+        Real.mul_self_sqrt (Nat.cast_nonneg (n + 1)), Complex.ofReal_natCast]
+    have hc_real : conj (1 / (2 * Real.pi) : ℂ) = (1 / (2 * Real.pi) : ℂ) := by
+      simp only [map_div₀, map_one, map_mul, map_ofNat, Complex.conj_ofReal]
+    have hprod := congrArg₂ (· * ·) h1 (congrArg conj h2)
+    simp only [map_div₀, map_mul, map_neg, hc_real, ← Complex.star_def] at hprod
+    rw [div_mul_div_comm, hsq_sqrt] at hprod
+    calc
+      (1 / (2 * Real.pi) : ℂ) ^ 2 *
+          ((∫ x : ℝ, chiralMellinMultiplier (n + 1) φ₁ ((a : ℂ) + x * I) *
+              characterFeature χ ((a : ℂ) + x * I)) *
+            conj (∫ y : ℝ, chiralMellinMultiplier (n + 1) φ₂ ((a : ℂ) + y * I) *
+              characterFeature χ ((a : ℂ) + y * I)))
+        = (-(1 / (2 * Real.pi) : ℂ) *
+            ∫ x : ℝ, chiralMellinMultiplier (n + 1) φ₁ ((a : ℂ) + x * I) *
+              characterFeature χ ((a : ℂ) + x * I)) *
+          (-(1 / (2 * Real.pi) : ℂ) *
+            conj (∫ y : ℝ, chiralMellinMultiplier (n + 1) φ₂ ((a : ℂ) + y * I) *
+              characterFeature χ ((a : ℂ) + y * I))) := by ring
+      _ = _ := hprod.symm
+  have hsum_pull :
+      (1 / (2 * Real.pi) : ℂ) ^ 2 *
+          ((2 / ((n + 1).totient : ℂ)) *
+            ∑ χ ∈ univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd),
+              ∫ p : ℝ × ℝ,
+                chiralCharLineIntegrand n φ₁ χ a p.1 *
+                  conj (chiralCharLineIntegrand n φ₂ χ a p.2)) =
+        (2 / ((n + 1).totient : ℂ)) *
+          ∑ χ ∈ univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd),
+            (1 / (2 * Real.pi) : ℂ) ^ 2 *
+              (∫ p : ℝ × ℝ,
+                chiralCharLineIntegrand n φ₁ χ a p.1 *
+                  conj (chiralCharLineIntegrand n φ₂ χ a p.2)) := by
+    rw [← mul_assoc, mul_comm ((1 / (2 * Real.pi) : ℂ) ^ 2) (2 / ((n + 1).totient : ℂ)),
+      mul_assoc, Finset.mul_sum]
+  rw [hsum_pull, Finset.sum_congr rfl hterm, ← Finset.sum_div]
+  have ht_ne : ((n + 1).totient : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (Nat.succ_pos n)).ne'
+  have horth := twice_sum_odd_unitCharacterSum_mul_star n
+    (fun u => (coefficient φ₁ (n + 1) (u : ZMod (n + 1)).val : ℂ))
+    (fun u => (coefficient φ₂ (n + 1) (u : ZMod (n + 1)).val : ℂ))
+  have hstar_w : ∀ u : (ZMod (n + 1))ˣ,
+      star (coefficient φ₂ (n + 1) (u : ZMod (n + 1)).val : ℂ) =
+        (coefficient φ₂ (n + 1) (u : ZMod (n + 1)).val : ℂ) := fun u => by
+    simp
+  simp_rw [hstar_w] at horth
+  calc
+    (2 / ((n + 1).totient : ℂ)) *
+        ((∑ χ ∈ univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd),
+            unitCharacterSum n
+              (fun u => (coefficient φ₁ (n + 1) (u : ZMod (n + 1)).val : ℂ)) χ *
+            star (unitCharacterSum n
+              (fun u => (coefficient φ₂ (n + 1) (u : ZMod (n + 1)).val : ℂ)) χ)) /
+          ((n + 1 : ℕ) : ℂ))
+      = (2 * ∑ χ ∈ univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd),
+            unitCharacterSum n
+              (fun u => (coefficient φ₁ (n + 1) (u : ZMod (n + 1)).val : ℂ)) χ *
+            star (unitCharacterSum n
+              (fun u => (coefficient φ₂ (n + 1) (u : ZMod (n + 1)).val : ℂ)) χ)) /
+          (((n + 1).totient : ℂ) * ((n + 1 : ℕ) : ℂ)) := by ring
+    _ = _ := by rw [horth, mul_div_mul_left _ _ ht_ne]
+
+private lemma chiral_cross_character_symm {n : ℕ} (ψ₁ ψ₂ : CentralProfile)
+    {a : ℝ} (ha : stage2StripEdge < a) (ha1 : a ≤ 1) :
+    Integrable (fun p : ℝ × ℝ =>
+        (chiralMellinMultiplier (n + 1) ψ₁ (mellinLine a p.1) *
+          conj (chiralMellinMultiplier (n + 1) ψ₂ (mellinLine a p.2))) *
+        characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2)) ∧
+      (1 / (2 * Real.pi) : ℂ) ^ 2 *
+        (∫ p : ℝ × ℝ,
+          (chiralMellinMultiplier (n + 1) ψ₁ (mellinLine a p.1) *
+            conj (chiralMellinMultiplier (n + 1) ψ₂ (mellinLine a p.2))) *
+          characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2)) =
+        (1 / (2 * Real.pi) : ℂ) ^ 2 *
+        (∫ p : ℝ × ℝ,
+          (chiralMellinMultiplier (n + 1) ψ₂ (mellinLine a p.1) *
+            conj (chiralMellinMultiplier (n + 1) ψ₁ (mellinLine a p.2))) *
+          characterKernel (n + 1) (mellinLine a p.1) (mellinLine a p.2)) := by
+  obtain ⟨h12, he12⟩ := chiral_cross_character_eval (n := n) ψ₁ ψ₂ ha ha1
+  obtain ⟨_, he21⟩ := chiral_cross_character_eval (n := n) ψ₂ ψ₁ ha ha1
+  refine ⟨h12, ?_⟩
+  rw [he12, he21]
   congr 2
   · refine Finset.sum_congr rfl fun u _ => mul_comm _ _
   · refine Fintype.sum_equiv (Equiv.neg (ZMod (n + 1))ˣ) _ _ fun u => ?_
@@ -711,7 +794,7 @@ private lemma symmetric_holm_pair_integral_comm {N : ℕ} (hN : 0 < N)
     (ψ₁ ψ₂ : CentralProfile) (a : ℝ) (Φ : ℂ → ℂ → ℂ)
     (hcomm : ∀ s z : ℂ, Φ s z = Φ z s)
     (hcont : Continuous (fun p : ℝ × ℝ => Φ (mellinLine a p.1) (mellinLine a p.2)))
-    {B : ℝ} (hB : 0 ≤ B)
+    {B : ℝ} (_hB : 0 ≤ B)
     (hbound : ∀ x y : ℝ, ‖Φ (mellinLine a x) (mellinLine a y)‖ ≤ B * (1 + |x|) * (1 + |y|)) :
     Integrable (fun p : ℝ × ℝ =>
         (chiralMellinMultiplier N ψ₁ (mellinLine a p.1) *
@@ -769,14 +852,13 @@ private lemma symmetric_holm_pair_integral_comm {N : ℕ} (hN : 0 < N)
           (fun p : ℝ × ℝ => Φ (mellinLine a p.1) (mellinLine a p.2)) ∘
             (fun p : ℝ × ℝ => (p.1, -p.2)) := by
         ext p
-        simp only [Function.comp_apply, ← mellinLine_conj_neg, neg_neg]
+        simp only [Function.comp_apply, mellinLine_conj]
       rw [heq]
       exact hcont.comp (continuous_fst.prodMk continuous_snd.neg)
     apply (((hlin φ₁).mul_prod (hlin φ₂)).const_mul B).mono'
       (((hc1.comp continuous_fst).mul (hc2.comp continuous_snd)).mul hcont_neg).aestronglyMeasurable
     filter_upwards with p
-    have hcy : conj (mellinLine a p.2) = mellinLine a (-p.2) := by
-      rw [← mellinLine_conj_neg, neg_neg]
+    have hcy : conj (mellinLine a p.2) = mellinLine a (-p.2) := mellinLine_conj a p.2
     change ‖(chiralMellinMultiplier N φ₁ (mellinLine a p.1) *
         conj (chiralMellinMultiplier N φ₂ (mellinLine a p.2))) *
         Φ (mellinLine a p.1) (conj (mellinLine a p.2))‖ ≤
@@ -805,15 +887,27 @@ private lemma symmetric_holm_pair_integral_comm {N : ℕ} (hN : 0 < N)
             chiralMellinMultiplier N φ₂ (mellinLine a y)) *
           Φ (mellinLine a x) (mellinLine a y) := by
     intro φ₁ φ₂
-    rw [integral_prod _ (hint_conj φ₁ φ₂)]
+    have hprod_eq :
+        (∫ p : ℝ × ℝ,
+          (chiralMellinMultiplier N φ₁ (mellinLine a p.1) *
+            conj (chiralMellinMultiplier N φ₂ (mellinLine a p.2))) *
+          Φ (mellinLine a p.1) (conj (mellinLine a p.2))) =
+        ∫ x : ℝ, ∫ y : ℝ,
+          (chiralMellinMultiplier N φ₁ (mellinLine a x) *
+            conj (chiralMellinMultiplier N φ₂ (mellinLine a y))) *
+          Φ (mellinLine a x) (conj (mellinLine a y)) :=
+      integral_prod _ (hint_conj φ₁ φ₂)
+    rw [hprod_eq]
     refine integral_congr_ae (Eventually.of_forall fun x => ?_)
     dsimp only
     rw [← integral_neg_eq_self]
     refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+    dsimp only
     rw [← chiralMellinMultiplier_conj N hN φ₂, mellinLine_conj_neg]
   rw [hflip ψ₁ ψ₂, hflip ψ₂ ψ₁, integral_integral_swap (hint_holo ψ₁ ψ₂)]
   refine integral_congr_ae (Eventually.of_forall fun y => ?_)
   refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  dsimp only
   rw [mul_comm (chiralMellinMultiplier N ψ₁ _) (chiralMellinMultiplier N ψ₂ _), hcomm]
 
 /-- **Cross-profile symmetry and reality:** for every `k + 2 ≥ 4`, `[a, b] ⊂ (59987 / 160000, 1 / 2)`,
@@ -843,6 +937,7 @@ theorem chiral_cross_hardy_symm {k : ℕ} (hN : 4 ≤ k + 2) (ψ₁ ψ₂ : Cent
     have hp : 0 < (mellinLine a p.1 + mellinLine a p.2).re := by
       simp [mellinLine]; positivity
     exact (diagonalSeries_differentiableAt (k + 2) hp).continuousAt.comp
+      (f := fun q : ℝ × ℝ => mellinLine a q.1 + mellinLine a q.2) (x := p)
       ((hline.comp continuous_fst).add (hline.comp continuous_snd)).continuousAt
   have hdiag_bound : ∀ x y : ℝ,
       ‖diagonalSeries (k + 2) (mellinLine a x + mellinLine a y)‖ ≤
@@ -853,10 +948,10 @@ theorem chiral_cross_hardy_symm {k : ℕ} (hN : 4 ≤ k + 2) (ψ₁ ψ₂ : Cent
       (le_mul_of_one_le_right (by positivity) (by linarith only [abs_nonneg y])))
   obtain ⟨hD12, hDE⟩ := symmetric_holm_pair_integral_comm hNp ψ₁ ψ₂ a
     (fun s z => diagonalSeries (k + 2) (s + z))
-    (fun s z => by rw [add_comm]) hdiag_cont hD0 hdiag_bound
+    (fun s z => by rw [add_comm s z]) hdiag_cont hD0 hdiag_bound
   obtain ⟨hD21, _⟩ := symmetric_holm_pair_integral_comm hNp ψ₂ ψ₁ a
     (fun s z => diagonalSeries (k + 2) (s + z))
-    (fun s z => by rw [add_comm]) hdiag_cont hD0 hdiag_bound
+    (fun s z => by rw [add_comm s z]) hdiag_cont hD0 hdiag_bound
   obtain ⟨K, hK0, hk⟩ := betaModel_strip_bound_lt_half hN ha0 le_rfl ht
   have hbeta_cont : Continuous (fun p : ℝ × ℝ =>
       betaModel (k + 2) (mellinLine a p.1) (mellinLine a p.2)) := by
@@ -867,6 +962,7 @@ theorem chiral_cross_hardy_symm {k : ℕ} (hN : 4 ≤ k + 2) (ψ₁ ψ₂ : Cent
       (p := (mellinLine a p.1, mellinLine a p.2))
       (by simpa [mellinLine] using hmem)
       (by simpa [mellinLine] using hmem)).continuousAt.comp
+      (f := fun q : ℝ × ℝ => (mellinLine a q.1, mellinLine a q.2)) (x := p)
       ((hline.comp continuous_fst).prodMk (hline.comp continuous_snd)).continuousAt
   have hbeta_bound : ∀ x y : ℝ,
       ‖betaModel (k + 2) (mellinLine a x) (mellinLine a y)‖ ≤
@@ -905,11 +1001,17 @@ theorem chiral_cross_hardy_symm {k : ℕ} (hN : 4 ≤ k + 2) (ψ₁ ψ₂ : Cent
   have hpair21 : (∫ p : ℝ × ℝ, Ck ψ₂ ψ₁ p - Dk ψ₂ ψ₁ p - Bk ψ₂ ψ₁ p) =
       ∫ x : ℝ, ∫ y : ℝ, Ck ψ₂ ψ₁ (x, y) - Dk ψ₂ ψ₁ (x, y) - Bk ψ₂ ψ₁ (x, y) :=
     integral_prod _ ((hC21.sub hD21).sub hB21)
+  have hint_sub12 : (∫ p : ℝ × ℝ, Ck ψ₁ ψ₂ p - Dk ψ₁ ψ₂ p - Bk ψ₁ ψ₂ p) =
+      ((∫ p, Ck ψ₁ ψ₂ p) - ∫ p, Dk ψ₁ ψ₂ p) - ∫ p, Bk ψ₁ ψ₂ p :=
+    (integral_sub (hC12.sub hD12) hB12).trans (congrArg (· - _) (integral_sub hC12 hD12))
+  have hint_sub21 : (∫ p : ℝ × ℝ, Ck ψ₂ ψ₁ p - Dk ψ₂ ψ₁ p - Bk ψ₂ ψ₁ p) =
+      ((∫ p, Ck ψ₂ ψ₁ p) - ∫ p, Dk ψ₂ ψ₁ p) - ∫ p, Bk ψ₂ ψ₁ p :=
+    (integral_sub (hC21.sub hD21) hB21).trans (congrArg (· - _) (integral_sub hC21 hD21))
   simp_rw [hrs ψ₁ ψ₂, hrs ψ₂ ψ₁]
-  rw [← hpair12, ← hpair21,
-    integral_sub (hC12.sub hD12) hB12, integral_sub hC12 hD12,
-    integral_sub (hC21.sub hD21) hB21, integral_sub hC21 hD21,
-    mul_sub, mul_sub, mul_sub, mul_sub, hCE, hDE, hBE]
+  rw [← hpair12, ← hpair21, hint_sub12, hint_sub21,
+    mul_sub, mul_sub, mul_sub, mul_sub, hCE]
+  dsimp only [Dk, Bk]
+  rw [hDE, hBE]
 
 /-- **Sesquilinear left-chiral annihilation:** any two left-chiral profiles `ψ₁ ψ₂` supported in
 `(1 / 3, 1 / 2)` (overlapping or disjoint) satisfy `⟪v_N(ψ₁), T v_N(ψ₂)⟫_ℂ = 0` at full scale `N = k + 2`. -/
@@ -922,14 +1024,20 @@ theorem unconditionalHardyOperator_leftChiral_cross_eq_zero {k : ℕ} (hN : 4 �
   let v₁ := chiralHardyVector ψ₁ (k + 2) (by omega) hab
   let v₂ := chiralHardyVector ψ₂ (k + 2) (by omega) hab
   let T := unconditionalHardyOperator hN ha hab.le hb
-  have havg := unconditionalHardyOperator_leftChiral_isotropic hN (h₁.avg h₂) ha hab hb
-  rw [chiralHardyVector_avg ψ₁ ψ₂ (by omega) hab, map_smul, inner_smul_left, inner_smul_right] at havg
+  have havg : ⟪chiralHardyVector (ψ₁.avg ψ₂) (k + 2) (by omega) hab,
+      T (chiralHardyVector (ψ₁.avg ψ₂) (k + 2) (by omega) hab)⟫_ℂ = 0 :=
+    unconditionalHardyOperator_leftChiral_isotropic hN (h₁.avg h₂) ha hab hb
+  have h0₁ : ⟪v₁, T v₁⟫_ℂ = 0 :=
+    unconditionalHardyOperator_leftChiral_isotropic hN h₁ ha hab hb
+  have h0₂ : ⟪v₂, T v₂⟫_ℂ = 0 :=
+    unconditionalHardyOperator_leftChiral_isotropic hN h₂ ha hab hb
+  have hcv : chiralHardyVector (ψ₁.avg ψ₂) (k + 2) (by omega) hab = (1 / 2 : ℂ) • (v₁ + v₂) :=
+    chiralHardyVector_avg ψ₁ ψ₂ (by omega) hab
+  rw [hcv, map_smul, hardy_inner_smul_left, hardy_inner_smul_right] at havg
   have hc_half : conj (1 / 2 : ℂ) = (1 / 2 : ℂ) := by
     simp only [map_div₀, map_one, map_ofNat]
   rw [hc_half, map_add, inner_add_left, inner_add_right, inner_add_right,
-    unconditionalHardyOperator_leftChiral_isotropic hN h₁ ha hab hb,
-    unconditionalHardyOperator_leftChiral_isotropic hN h₂ ha hab hb,
-    zero_add, add_zero] at havg
+    h0₁, h0₂, zero_add, add_zero] at havg
   have hsym := chiral_cross_hardy_symm hN ψ₁ ψ₂ ha hab hb
   change ⟪v₁, T v₂⟫_ℂ = ⟪v₂, T v₁⟫_ℂ at hsym
   rw [← hsym] at havg
@@ -949,14 +1057,20 @@ theorem unconditionalHardyOperator_rightChiral_cross_eq_zero {k : ℕ} (hN : 4 �
   let v₁ := chiralHardyVector ψ₁ (k + 2) (by omega) hab
   let v₂ := chiralHardyVector ψ₂ (k + 2) (by omega) hab
   let T := unconditionalHardyOperator hN ha hab.le hb
-  have havg := unconditionalHardyOperator_rightChiral_isotropic hN (h₁.avg h₂) ha hab hb
-  rw [chiralHardyVector_avg ψ₁ ψ₂ (by omega) hab, map_smul, inner_smul_left, inner_smul_right] at havg
+  have havg : ⟪chiralHardyVector (ψ₁.avg ψ₂) (k + 2) (by omega) hab,
+      T (chiralHardyVector (ψ₁.avg ψ₂) (k + 2) (by omega) hab)⟫_ℂ = 0 :=
+    unconditionalHardyOperator_rightChiral_isotropic hN (h₁.avg h₂) ha hab hb
+  have h0₁ : ⟪v₁, T v₁⟫_ℂ = 0 :=
+    unconditionalHardyOperator_rightChiral_isotropic hN h₁ ha hab hb
+  have h0₂ : ⟪v₂, T v₂⟫_ℂ = 0 :=
+    unconditionalHardyOperator_rightChiral_isotropic hN h₂ ha hab hb
+  have hcv : chiralHardyVector (ψ₁.avg ψ₂) (k + 2) (by omega) hab = (1 / 2 : ℂ) • (v₁ + v₂) :=
+    chiralHardyVector_avg ψ₁ ψ₂ (by omega) hab
+  rw [hcv, map_smul, hardy_inner_smul_left, hardy_inner_smul_right] at havg
   have hc_half : conj (1 / 2 : ℂ) = (1 / 2 : ℂ) := by
     simp only [map_div₀, map_one, map_ofNat]
   rw [hc_half, map_add, inner_add_left, inner_add_right, inner_add_right,
-    unconditionalHardyOperator_rightChiral_isotropic hN h₁ ha hab hb,
-    unconditionalHardyOperator_rightChiral_isotropic hN h₂ ha hab hb,
-    zero_add, add_zero] at havg
+    h0₁, h0₂, zero_add, add_zero] at havg
   have hsym := chiral_cross_hardy_symm hN ψ₁ ψ₂ ha hab hb
   change ⟪v₁, T v₂⟫_ℂ = ⟪v₂, T v₁⟫_ℂ at hsym
   rw [← hsym] at havg
@@ -1004,16 +1118,18 @@ private lemma topologicalClosure_span_isotropic
     have hsub : (Submodule.span ℂ S : Set H) ⊆ {u : H | ⟪u, T w⟫_ℂ = 0} :=
       fun u hu => hspan u hu w hw
     intro u hu
-    rw [Submodule.topologicalClosure_coe] at hu
-    exact closure_minimal hsub hclosed hu
+    have hu' : u ∈ ((Submodule.span ℂ S).topologicalClosure : Set H) := hu
+    rw [Submodule.topologicalClosure_coe] at hu'
+    exact closure_minimal hsub hclosed hu'
   intro u hu
   have hclosed : IsClosed {w : H | ⟪u, T w⟫_ℂ = 0} :=
     isClosed_eq (continuous_const.inner T.continuous) continuous_const
   have hsub : (Submodule.span ℂ S : Set H) ⊆ {w : H | ⟪u, T w⟫_ℂ = 0} :=
     fun w hw => hcl_left w hw u hu
   intro w hw
-  rw [Submodule.topologicalClosure_coe] at hw
-  exact closure_minimal hsub hclosed hw
+  have hw' : w ∈ ((Submodule.span ℂ S).topologicalClosure : Set H) := hw
+  rw [Submodule.topologicalClosure_coe] at hw'
+  exact closure_minimal hsub hclosed hw'
 
 /-- **`leftChiralSubspace` is a closed complex totally isotropic subspace** of
 `unconditionalHardyOperator` at full Goldbach scale `N = k + 2`. -/
@@ -1215,7 +1331,7 @@ theorem chiralHardyVector_inner_probe {N : ℕ} (hN : 4 ≤ N) (ψ : CentralProf
   have hcomp_val : chiralCompanion ψ u₀ = ((Real.sqrt u₀ * ψ u₀ : ℝ) : ℂ) := by
     simp [chiralCompanion, Vstar, Complex.ofReal_mul]
   rw [hcomp_val] at hproj_inner
-  rw [← inner_conj_symm (chiralHardyVector ψ N hNp hab) w, hproj_inner, Complex.conj_ofReal]
+  rw [← inner_conj_symm w (chiralHardyVector ψ N hNp hab), hproj_inner, Complex.conj_ofReal]
 
 /-- Center `1 / 3 + (2 r + 1) / (12 (K + 1))` of the `r`-th sub-packet in `(1 / 3, 1 / 2)`. -/
 def leftChiralPacketCenter (K : ℕ) (r : Fin (K + 1)) : ℝ :=
@@ -1371,8 +1487,9 @@ private lemma leftChiralPacket_eval_ne_eq_zero (K : ℕ) {r s : Fin (K + 1)} (hn
       rw [abs_of_nonpos (by linarith only [hle])]
       linarith only [hle]
   have hdist_ge : 1 / (6 * ((K + 1 : ℕ) : ℝ)) ≤ |cs - cr| := by
-    rw [hdiff_eq, abs_div, abs_of_pos (by positivity)]
-    exact div_le_div_of_nonneg_right habs_ge1 (by positivity)
+    have hden_pos : (0 : ℝ) < 6 * ((K + 1 : ℕ) : ℝ) := by positivity
+    rw [hdiff_eq, abs_div, abs_of_pos hden_pos]
+    exact div_le_div_of_nonneg_right habs_ge1 hden_pos.le
   have hrOut_lt : rOut < 1 / (6 * ((K + 1 : ℕ) : ℝ)) := by
     dsimp only [rOut]
     rw [div_lt_div_iff₀ (by positivity) (by positivity)]
@@ -1402,21 +1519,23 @@ theorem bilateralChiralPackets_linearIndependent {N : ℕ} (hN : 4 ≤ N) (K : �
             chiralHardyVector (leftChiralPacket K r).reflect N (by omega) hab) j⟫_ℂ = 0 := by
       rw [hg, inner_zero_right]
     rw [Fintype.sum_sum_type, inner_add_right, inner_sum, inner_sum] at h0
+    simp only [Sum.elim_inl, Sum.elim_inr] at h0
     have hright_zero : ∀ r : Fin (K + 1),
         ⟪w, g (Sum.inr r) •
           chiralHardyVector (leftChiralPacket K r).reflect N (by omega) hab⟫_ℂ = 0 := by
       intro r
-      rw [inner_smul_right,
+      rw [hardy_inner_smul_right,
         chiralHardyVector_inner_probe hN (leftChiralPacket K r).reflect hcs_Ioo ha0 hab hw_ae]
       have hrefl0 : (leftChiralPacket K r).reflect (leftChiralPacketCenter K s) = 0 := by
         apply Function.notMem_support.mp
         intro hmem
         have hgt := ((isLeftChiral_leftChiralPacket K r).reflect hmem).1
         linarith only [hcs.2, hgt]
-      simp [hrefl0]
+      rw [hrefl0]
+      simp
     rw [Finset.sum_eq_zero (fun r _ => hright_zero r), add_zero,
       Finset.sum_eq_single s] at h0
-    · rw [inner_smul_right,
+    · rw [hardy_inner_smul_right,
         chiralHardyVector_inner_probe hN (leftChiralPacket K s) hcs_Ioo ha0 hab hw_ae] at h0
       have hpos : 0 < Real.sqrt (leftChiralPacketCenter K s) *
           leftChiralPacket K s (leftChiralPacketCenter K s) :=
@@ -1424,7 +1543,7 @@ theorem bilateralChiralPackets_linearIndependent {N : ℕ} (hN : 4 ≤ N) (K : �
           (leftChiralPacket_eval_self_pos K s)
       exact (mul_eq_zero.mp h0).resolve_right (Complex.ofReal_ne_zero.mpr hpos.ne')
     · intro r _ hrs
-      rw [inner_smul_right,
+      rw [hardy_inner_smul_right,
         chiralHardyVector_inner_probe hN (leftChiralPacket K r) hcs_Ioo ha0 hab hw_ae,
         leftChiralPacket_eval_ne_eq_zero K hrs]
       simp
@@ -1444,11 +1563,12 @@ theorem bilateralChiralPackets_linearIndependent {N : ℕ} (hN : 4 ≤ N) (K : �
             chiralHardyVector (leftChiralPacket K r).reflect N (by omega) hab) j⟫_ℂ = 0 := by
       rw [hg, inner_zero_right]
     rw [Fintype.sum_sum_type, inner_add_right, inner_sum, inner_sum] at h0
+    simp only [Sum.elim_inl, Sum.elim_inr] at h0
     have hleft_zero : ∀ r : Fin (K + 1),
         ⟪w, g (Sum.inl r) •
           chiralHardyVector (leftChiralPacket K r) N (by omega) hab⟫_ℂ = 0 := by
       intro r
-      rw [inner_smul_right,
+      rw [hardy_inner_smul_right,
         chiralHardyVector_inner_probe hN (leftChiralPacket K r) hus_Ioo ha0 hab hw_ae]
       have hl0 : leftChiralPacket K r us = 0 := by
         apply Function.notMem_support.mp
@@ -1458,7 +1578,7 @@ theorem bilateralChiralPackets_linearIndependent {N : ℕ} (hN : 4 ≤ N) (K : �
       simp [hl0]
     rw [Finset.sum_eq_zero (fun r _ => hleft_zero r), zero_add,
       Finset.sum_eq_single s] at h0
-    · rw [inner_smul_right,
+    · rw [hardy_inner_smul_right,
         chiralHardyVector_inner_probe hN (leftChiralPacket K s).reflect hus_Ioo ha0 hab hw_ae] at h0
       have hrefl_self : (leftChiralPacket K s).reflect us =
           leftChiralPacket K s (leftChiralPacketCenter K s) := by
@@ -1469,12 +1589,13 @@ theorem bilateralChiralPackets_linearIndependent {N : ℕ} (hN : 4 ≤ N) (K : �
           (leftChiralPacket_eval_self_pos K s)
       exact (mul_eq_zero.mp h0).resolve_right (Complex.ofReal_ne_zero.mpr hpos.ne')
     · intro r _ hrs
-      rw [inner_smul_right,
+      rw [hardy_inner_smul_right,
         chiralHardyVector_inner_probe hN (leftChiralPacket K r).reflect hus_Ioo ha0 hab hw_ae]
       have hrefl_ne : (leftChiralPacket K r).reflect us = 0 := by
         simp only [CentralProfile.reflect_apply, us, sub_sub_cancel]
         exact leftChiralPacket_eval_ne_eq_zero K hrs
-      simp [hrefl_ne]
+      rw [hrefl_ne]
+      simp
     · intro hs_not
       exact absurd (Finset.mem_univ s) hs_not
 
@@ -1502,7 +1623,7 @@ theorem not_finiteDimensional_leftChiralSubspace {N : ℕ} (hN : 4 ≤ N)
     have hg' : ∑ r : Fin (K + 1),
         g r • chiralHardyVector (leftChiralPacket K r) N (by omega) hab = 0 := by
       have hcoe := congrArg (Subtype.val : leftChiralSubspace N (by omega) hab → hardySpace a b) hg
-      simpa only [AddSubmonoidClass.coe_finset_sum, SetLike.val_smul, ZeroMemClass.coe_zero]
+      simpa only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, ZeroMemClass.coe_zero]
         using hcoe
     exact hli_ambient g hg'
   have hle := hli_sub.fintype_card_le_finrank
@@ -1535,7 +1656,7 @@ theorem not_finiteDimensional_rightChiralSubspace {N : ℕ} (hN : 4 ≤ N)
     have hg' : ∑ r : Fin (K + 1),
         g r • chiralHardyVector (leftChiralPacket K r).reflect N (by omega) hab = 0 := by
       have hcoe := congrArg (Subtype.val : rightChiralSubspace N (by omega) hab → hardySpace a b) hg
-      simpa only [AddSubmonoidClass.coe_finset_sum, SetLike.val_smul, ZeroMemClass.coe_zero]
+      simpa only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, ZeroMemClass.coe_zero]
         using hcoe
     exact hli_ambient g hg'
   have hle := hli_sub.fintype_card_le_finrank
@@ -1555,14 +1676,15 @@ def finiteOrthoProj {ι : Type*} [Fintype ι] (e : ι → H) : H →L[ℂ] H :=
 @[simp]
 theorem finiteOrthoProj_apply {ι : Type*} [Fintype ι] (e : ι → H) (x : H) :
     finiteOrthoProj e x = ∑ i : ι, ⟪e i, x⟫_ℂ • e i := by
-  simp [finiteOrthoProj, ContinuousLinearMap.sum_apply]
+  simp [finiteOrthoProj]
 
 private lemma finiteOrthoProj_symmetric {ι : Type*} [Fintype ι] (e : ι → H) :
     (finiteOrthoProj e).IsSymmetric := by
   intro x y
-  simp only [finiteOrthoProj_apply, sum_inner, inner_sum, inner_smul_left, inner_smul_right,
-    inner_conj_symm]
-  refine Finset.sum_congr rfl fun i _ => by ring
+  simp only [ContinuousLinearMap.coe_coe, finiteOrthoProj_apply, sum_inner, inner_sum,
+    inner_smul_left, inner_smul_right]
+  refine Finset.sum_congr rfl fun i _ => by
+    rw [inner_conj_symm x (e i), mul_comm]
 
 private lemma finiteOrthoProj_comp_self {ι : Type*} [Fintype ι] {e : ι → H}
     (he : Orthonormal ℂ e) :
@@ -1637,54 +1759,54 @@ theorem hsNormSq_eq_two_mul_sum_add_compl_of_isotropic
       finiteOrthoProj_comp_self he, sub_self]
   have hPSP : P ∘L (S ∘L P) = 0 := by
     ext x
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.zero_apply, P,
-      finiteOrthoProj_apply, map_sum, map_smul, inner_sum, inner_smul_right, hiso,
-      mul_zero, Finset.sum_const_zero, zero_smul]
+    simp only [ContinuousLinearMap.comp_apply, _root_.zero_apply, P,
+      finiteOrthoProj_apply, map_sum, map_smul, hiso, zero_smul, smul_zero,
+      Finset.sum_const_zero]
   have hPS_eq_PSQ : P ∘L S = P ∘L (S ∘L Q) := by
     have h1 : S = S ∘L P + S ∘L Q := by
       ext x; simp [Q, sub_eq_add_neg]
-    calc
-      P ∘L S = P ∘L (S ∘L P + S ∘L Q) := by rw [h1]
-      _ = P ∘L (S ∘L P) + P ∘L (S ∘L Q) := ContinuousLinearMap.comp_add P _ _
-      _ = P ∘L (S ∘L Q) := by rw [hPSP, zero_add]
+    have h2 : P ∘L (S ∘L P + S ∘L Q) = P ∘L (S ∘L P) + P ∘L (S ∘L Q) :=
+      ContinuousLinearMap.comp_add P _ _
+    exact (congrArg (P ∘L ·) h1).trans (h2.trans (by rw [hPSP, zero_add]))
   have hS_split : S = P ∘L S + Q ∘L S := by
     ext x; simp [Q]
-  have hQS_split : Q ∘L S = (Q ∘L S ∘L P) + (Q ∘L S ∘L Q) := by
+  have hQS_split : Q ∘L S = (Q ∘L (S ∘L P)) + (Q ∘L (S ∘L Q)) := by
     ext x; simp [Q]
   have horth1 : ContinuousLinearMap.hsInner (P ∘L S) (Q ∘L S) = 0 := by
     rw [ContinuousLinearMap.hsInner]
     refine (tsum_congr fun m => ?_).trans tsum_zero
     let x := S (ContinuousLinearMap.hsBasis ℂ H m)
     change ⟪P x, Q x⟫_ℂ = 0
-    rw [finiteOrthoProj_symmetric e x (Q x), ← ContinuousLinearMap.comp_apply P Q x,
-      hPQ, ContinuousLinearMap.zero_apply, inner_zero_right]
-  have horth2 : ContinuousLinearMap.hsInner (Q ∘L S ∘L P) (Q ∘L S ∘L Q) = 0 := by
-    have hadj1 : ContinuousLinearMap.adjoint (Q ∘L S ∘L P) = P ∘L (S ∘L Q) := by
+    have hPx : ⟪P x, Q x⟫_ℂ = ⟪x, P (Q x)⟫_ℂ := finiteOrthoProj_symmetric e x (Q x)
+    rw [hPx, ← ContinuousLinearMap.comp_apply P Q x,
+      hPQ, _root_.zero_apply, inner_zero_right]
+  have horth2 : ContinuousLinearMap.hsInner (Q ∘L (S ∘L P)) (Q ∘L (S ∘L Q)) = 0 := by
+    have hadj1 : ContinuousLinearMap.adjoint (Q ∘L (S ∘L P)) = P ∘L (S ∘L Q) := by
       simp only [ContinuousLinearMap.adjoint_comp, hP_adj, hQ_adj, hS_adj]
       rfl
-    have hadj2 : ContinuousLinearMap.adjoint (Q ∘L S ∘L Q) = Q ∘L S ∘L Q := by
+    have hadj2 : ContinuousLinearMap.adjoint (Q ∘L (S ∘L Q)) = Q ∘L (S ∘L Q) := by
       simp only [ContinuousLinearMap.adjoint_comp, hQ_adj, hS_adj]
       rfl
     rw [← ContinuousLinearMap.hsInner_adjoint_adjoint
-      ((hS.comp_left Q).comp_right P) ((hS.comp_left Q).comp_right Q),
+      ((hS.comp_right Q).comp_left Q) ((hS.comp_right P).comp_left Q),
       hadj1, hadj2, ContinuousLinearMap.hsInner]
     refine (tsum_congr fun m => ?_).trans tsum_zero
     let y := S (Q (ContinuousLinearMap.hsBasis ℂ H m))
     change ⟪Q y, P y⟫_ℂ = 0
     have hQy : ⟪Q y, P y⟫_ℂ = ⟪y, Q (P y)⟫_ℂ := by
-      rw [← ContinuousLinearMap.adjoint_inner_left Q y (P y), hQ_adj]
+      rw [← ContinuousLinearMap.adjoint_inner_left Q (P y) y, hQ_adj]
     rw [hQy, ← ContinuousLinearMap.comp_apply Q P y, hQP,
-      ContinuousLinearMap.zero_apply, inner_zero_right]
-  have hQSP_norm : ContinuousLinearMap.hsNormSq (Q ∘L S ∘L P) =
+      _root_.zero_apply, inner_zero_right]
+  have hQSP_norm : ContinuousLinearMap.hsNormSq (Q ∘L (S ∘L P)) =
       ContinuousLinearMap.hsNormSq (P ∘L S) := by
-    rw [← ((hS.comp_left Q).comp_right P).hsNormSq_adjoint]
-    have hadj1 : ContinuousLinearMap.adjoint (Q ∘L S ∘L P) = P ∘L (S ∘L Q) := by
+    rw [← ((hS.comp_right P).comp_left Q).hsNormSq_adjoint]
+    have hadj1 : ContinuousLinearMap.adjoint (Q ∘L (S ∘L P)) = P ∘L (S ∘L Q) := by
       simp only [ContinuousLinearMap.adjoint_comp, hP_adj, hQ_adj, hS_adj]
       rfl
     rw [hadj1, ← hPS_eq_PSQ]
   have hPS_eval : ContinuousLinearMap.hsNormSq (P ∘L S) = ∑ i : ι, ‖S (e i)‖ ^ 2 := by
     let b := ContinuousLinearMap.hsBasis ℂ H
-    rw [ContinuousLinearMap.hsNormSq]
+    change (∑' m, ‖(P ∘L S) (b m)‖ ^ 2) = _
     have hterm : ∀ m, ‖(P ∘L S) (b m)‖ ^ 2 = ∑ i : ι, ‖⟪b m, S (e i)⟫_ℂ‖ ^ 2 := by
       intro m
       change ‖P (S (b m))‖ ^ 2 = _
@@ -1702,11 +1824,11 @@ theorem hsNormSq_eq_two_mul_sum_add_compl_of_isotropic
         ContinuousLinearMap.hsNormSq_add_eq_of_hsInner_eq_zero
           (hS.comp_left P) (hS.comp_left Q) horth1
     _ = ContinuousLinearMap.hsNormSq (P ∘L S) +
-          (ContinuousLinearMap.hsNormSq (Q ∘L S ∘L P) +
-            ContinuousLinearMap.hsNormSq (Q ∘L S ∘L Q)) := by
+          (ContinuousLinearMap.hsNormSq (Q ∘L (S ∘L P)) +
+            ContinuousLinearMap.hsNormSq (Q ∘L (S ∘L Q))) := by
         rw [hQS_split, ContinuousLinearMap.hsNormSq_add_eq_of_hsInner_eq_zero
-          ((hS.comp_left Q).comp_right P) ((hS.comp_left Q).comp_right Q) horth2]
-    _ = 2 * (∑ i : ι, ‖S (e i)‖ ^ 2) + ContinuousLinearMap.hsNormSq (Q ∘L S ∘L Q) := by
+          ((hS.comp_right P).comp_left Q) ((hS.comp_right Q).comp_left Q) horth2]
+    _ = 2 * (∑ i : ι, ‖S (e i)‖ ^ 2) + ContinuousLinearMap.hsNormSq (Q ∘L (S ∘L Q)) := by
         rw [hQSP_norm, hPS_eval]
         ring
 
@@ -1748,7 +1870,7 @@ theorem two_mul_norm_apply_sq_le_norm_sq_mul_hsNormSq_of_isotropic
     2 * ‖S v‖ ^ 2 ≤ ‖v‖ ^ 2 * ContinuousLinearMap.hsNormSq S := by
   by_cases hv : v = 0
   · subst hv
-    simp [ContinuousLinearMap.hsNormSq_nonneg S]
+    simp
   have hnorm_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv
   let e : Unit → H := fun _ => ((‖v‖⁻¹ : ℝ) : ℂ) • v
   have he : Orthonormal ℂ e := by
@@ -1797,11 +1919,13 @@ theorem chiral_goldbach_error_sq_le_two_mul_norm_sq_hsNormSq {k : ℕ} (hN : 4 �
   have h2 := two_mul_norm_apply_sq_le_norm_sq_mul_hsNormSq_of_isotropic hsym hHS hiso
   have hpol := chiral_goldbach_polarization hN hleft hnz ha hab hb
   have hcs : |(⟪v_minus, T v_plus⟫_ℂ).re| ≤ ‖T v_minus‖ * ‖v_plus‖ := by
+    have hs : ⟪v_minus, T v_plus⟫_ℂ = ⟪T v_minus, v_plus⟫_ℂ := (hsym v_minus v_plus).symm
     calc
       |(⟪v_minus, T v_plus⟫_ℂ).re|
         ≤ ‖⟪v_minus, T v_plus⟫_ℂ‖ := Complex.abs_re_le_norm _
-      _ = ‖⟪T v_minus, v_plus⟫_ℂ‖ := congrArg norm (hsym v_minus v_plus).symm
-      _ ≤ ‖T v_minus‖ * ‖v_plus‖ := norm_inner_le_norm _ _
+      _ = ‖⟪T v_minus, v_plus⟫_ℂ‖ := congrArg norm hs
+      _ ≤ ‖T v_minus‖ * ‖v_plus‖ := by
+          simpa using norm_inner_le_norm (𝕜 := ℂ) (T v_minus) v_plus
   have hcs_sq : ((⟪v_minus, T v_plus⟫_ℂ).re) ^ 2 ≤ ‖T v_minus‖ ^ 2 * ‖v_plus‖ ^ 2 := by
     rw [← sq_abs ((⟪v_minus, T v_plus⟫_ℂ).re)]
     exact (pow_le_pow_left₀ (abs_nonneg _) hcs 2).trans_eq (by ring)

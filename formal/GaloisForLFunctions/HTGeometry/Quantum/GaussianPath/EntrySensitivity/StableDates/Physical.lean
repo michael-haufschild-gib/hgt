@@ -31,7 +31,9 @@ theorem ae_germ (f : Fields n → ℝ) :
     have hA : AnalyticOnNhd ℝ f (ball x.val r) := fun _ hy => ha hy
     have h := analytic_preimage_volume_eq_zero_ball hr (Subset.rfl) hA
       ⟨x.val,mem_ball_self hr,hne⟩ ({0}:Set ℝ) (measure_singleton _)
-    exact ⟨r,hr,measure_mono_null (fun _ hy => ⟨hy.1,hy.2.2.1⟩) h⟩
+    refine ⟨r,hr,measure_mono_null ?_ h⟩
+    intro y hy
+    exact ⟨hy.1,hy.2.2.1⟩
   choose r hr hz using local_null
   let U (x : Z) := ball x.val (r x)
   have hcov : Z ⊆ ⋃ x : Z, U x :=
@@ -41,7 +43,8 @@ theorem ae_germ (f : Fields n → ℝ) :
   have hn : volume Z=0 := by
     apply measure_mono_null _ ((measure_biUnion_null_iff hI).mpr fun i _ => hz i)
     intro x hx
-    obtain ⟨i,hi,hu⟩ := by simpa only [mem_iUnion,exists_prop] using hcover hx
+    obtain ⟨i,hi'⟩ := mem_iUnion.mp (hcover hx)
+    obtain ⟨hi,hu⟩ := mem_iUnion.mp hi'
     exact mem_iUnion.mpr ⟨i,mem_iUnion.mpr ⟨hi,hu,hx⟩⟩
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp hn] with x hx ha h
   by_contra he
@@ -50,14 +53,14 @@ theorem ae_germ (f : Fields n → ℝ) :
 /-- A single parameter slice witnesses nontriviality for almost
 every field. No countability assumption on the dates is needed. -/
 theorem ae_slice {f : Fields n × ℝ → ℝ} (ha : ∀ p, AnalyticAt ℝ f p) :
-    ∀ᵐ x ∂volume, (∃ p, f p≠0) → ∀ t : ℝ, ∃ᶠ v in 𝓝 t, f (x,v)≠0 := by
-  by_cases h : ∃ p, f p≠0
+    ∀ᵐ x ∂volume, (∃ p, f p ≠ 0) → ∀ t : ℝ, ∃ᶠ v in 𝓝 t, f (x,v) ≠ 0 := by
+  by_cases h : ∃ p, f p ≠ 0
   · obtain ⟨⟨y,s⟩,hs⟩ := h
     let F (x : Fields n) := f (x,s)
     have hF : AnalyticOnNhd ℝ F univ :=
       fun x _ => (ha (x,s)).comp (f:=fun z : Fields n => (z,s)) (analyticAt_id.prod analyticAt_const)
     filter_upwards [ae_germ F] with x hx _ t he
-    have hne : ∀ᶠ v in 𝓝 t, ¬f (x,v)≠0 := not_not.mp he
+    have hne : ∀ᶠ v in 𝓝 t, ¬f (x,v) ≠ 0 := he
     have hzero : (fun v => f (x,v)) =ᶠ[𝓝 t] fun _ => 0 := hne.mono fun _ hv => not_not.mp hv
     have ht : AnalyticOnNhd ℝ (fun v => f (x,v)) univ := fun v _ =>
       (ha (x,v)).comp (f:=fun z : ℝ => (x,z)) (analyticAt_const.prod analyticAt_id)
@@ -81,9 +84,9 @@ open private date_chart from GaloisForLFunctions.HTGeometry.Quantum.GaussianPath
 
 private theorem simple_charts (f : Fields n × ℝ → ℝ) :
     ∃ G : Set (Fields n → ℝ), G.Countable ∧ ∀ p : Fields n × ℝ, AnalyticAt ℝ f p →
-      f p=0 → fderiv ℝ f p (0,1)≠0 → ∃ g∈G, AnalyticAt ℝ g p.1 ∧ g p.1=p.2 := by
+      f p=0 → fderiv ℝ f p (0,1) ≠ 0 → ∃ g ∈ G, AnalyticAt ℝ g p.1 ∧ g p.1=p.2 := by
   classical
-  let Z := {p : Fields n × ℝ | AnalyticAt ℝ f p ∧ f p=0 ∧ fderiv ℝ f p (0,1)≠0}
+  let Z := {p : Fields n × ℝ | AnalyticAt ℝ f p ∧ f p=0 ∧ fderiv ℝ f p (0,1) ≠ 0}
   choose g hg using fun p : Z => date_chart p.property.1 p.property.2.1 p.property.2.2
   let U (p : Z) := {q : Fields n × ℝ | AnalyticAt ℝ (g p) q.1 ∧ (f q=0 → g p q.1=q.2)}
   obtain ⟨I,hI,hcover⟩ := (IsLindelof.of_coe (s:=Z)).elim_nhds_subcover'
@@ -91,13 +94,13 @@ private theorem simple_charts (f : Fields n × ℝ → ℝ) :
   letI : Countable I := hI.to_subtype
   refine ⟨range (fun i : I => g i.val),countable_range _,?_⟩
   intro p hf hz hd
-  obtain ⟨j,hj⟩ := mem_iUnion.mp (hcover (show p∈Z from ⟨hf,hz,hd⟩))
+  obtain ⟨j,hj⟩ := mem_iUnion.mp (hcover (show p ∈ Z from ⟨hf,hz,hd⟩))
   obtain ⟨hi,hu⟩ := mem_iUnion.mp hj
   exact ⟨g j,⟨⟨j,hi⟩,rfl⟩,hu.1,hu.2 hz⟩
 
 theorem time_order {f : Fields n × ℝ → ℝ} {x : Fields n} {t : ℝ}
-    (hf : AnalyticAt ℝ f (x,t)) (hz : f (x,t)=0) (hn : ∃ᶠ u in 𝓝 t, f (x,u)≠0) :
-    ∃ m : ℕ, (∀ j≤m, partialTime j f (x,t)=0) ∧ partialTime (m+1) f (x,t)≠0 := by
+    (hf : AnalyticAt ℝ f (x,t)) (hz : f (x,t)=0) (hn : ∃ᶠ u in 𝓝 t, f (x,u) ≠ 0) :
+    ∃ m : ℕ, (∀ j ≤ m, partialTime j f (x,t)=0) ∧ partialTime (m+1) f (x,t) ≠ 0 := by
   let F (u : ℝ) := f (x,u)
   have ha : AnalyticAt ℝ F t := hf.comp (analyticAt_const.prod analyticAt_id)
   have hord : analyticOrderAt F t≠⊤ := fun h =>
@@ -110,7 +113,7 @@ theorem time_order {f : Fields n × ℝ → ℝ} {x : Fields n} {t : ℝ}
 
 theorem charts (f : Fields n × ℝ → ℝ) :
     ∃ G : Set (Fields n → ℝ), G.Countable ∧ ∀ x t, AnalyticAt ℝ f (x,t) → f (x,t)=0 →
-      (∃ᶠ u in 𝓝 t, f (x,u)≠0) → ∃ g∈G, AnalyticAt ℝ g x ∧ g x=t := by
+      (∃ᶠ u in 𝓝 t, f (x,u) ≠ 0) → ∃ g ∈ G, AnalyticAt ℝ g x ∧ g x=t := by
   choose G hG hh using fun j : ℕ => simple_charts (partialTime j f)
   refine ⟨⋃ j, G j,countable_iUnion hG,?_⟩
   intro x t hf hz hn
@@ -142,12 +145,14 @@ private theorem step (f : Fields n × ℝ → ℝ) (g : Fields n → ℝ)
   filter_upwards [ball_mem_nhds (x,t) hr,
     continuousAt_fst.tendsto hgr,continuousAt_fst.tendsto hz] with p hp hp' hg' h
   rw [mem_ball,Prod.dist_eq,max_lt_iff] at hp
-  have h₁ : |p.2-t|<r := by simpa only [Real.dist_eq] using hp.2
-  have h₂ : |g p.1-t|<r := by simpa only [mem_ball,Real.dist_eq] using hp'
+  have h₁ : |p.2-t| < r := by simpa only [Real.dist_eq] using hp.2
+  have h₂ : |g p.1-t| < r := by
+    change g p.1 ∈ ball t r at hp'
+    rwa [mem_ball,Real.dist_eq] at hp'
   let F (u : ℝ) := f (p.1,u)
   have hF : Continuous F := hc.comp (continuous_const.prodMk continuous_id)
-  have eq (u : ℝ) (hu : |u-t|<r) (hd' : deriv F u=0) : g p.1=u := by
-    have hm : (p.1,u)∈ball (x,t) r := by
+  have eq (u : ℝ) (hu : |u-t| < r) (hd' : deriv F u=0) : g p.1=u := by
+    have hm : (p.1,u) ∈ ball (x,t) r := by
       rw [mem_ball,Prod.dist_eq,max_lt_iff]
       exact ⟨hp.1,by simpa only [Real.dist_eq] using hu⟩
     exact hh hm hd'
@@ -166,7 +171,7 @@ private theorem step (f : Fields n × ℝ → ℝ) (g : Fields n → ℝ)
 on the graph. Hence a multiple root cannot split nearby. -/
 theorem ae_isolation (f : Fields n × ℝ → ℝ) (ha : ∀ p, AnalyticAt ℝ f p)
     (g : Fields n → ℝ) :
-    ∀ᵐ x ∂volume, AnalyticAt ℝ g x → (∃ p, f p≠0) →
+    ∀ᵐ x ∂volume, AnalyticAt ℝ g x → (∃ p, f p ≠ 0) →
       ∀ᶠ p in 𝓝 (x,g x), f p=0 → g p.1=p.2 := by
   let B (j : ℕ) (y : Fields n) := partialTime j f (y,g y)
   have hA (j : ℕ) (p) := analytic_time j (ha p)
@@ -175,17 +180,17 @@ theorem ae_isolation (f : Fields n × ℝ → ℝ) (ha : ∀ p, AnalyticAt ℝ f
   filter_upwards [ae_all_iff.mpr (fun j => ae_germ (B j)),ae_slice ha] with x hx hs hg hn
   by_cases hz : f (x,g x)=0
   · obtain ⟨m,hj,hm⟩ := time_order (ha _) hz (hs hn (g x))
-    have aux (j : ℕ) (h : j≤m+1) :
+    have aux (j : ℕ) (h : j ≤ m+1) :
         ∀ᶠ p in 𝓝 (x,g x), partialTime j f p=0 → g p.1=p.2 := by
-      induction j, h using Nat.decreasingInduction with
-      | self =>
-        filter_upwards [(hC (m+1)).continuousAt.eventually_ne hm] with p hp h'
-        exact (hp h').elim
-      | of_succ j h ih =>
+      refine Nat.decreasingInduction (motive:=fun j _ =>
+        ∀ᶠ p in 𝓝 (x,g x), partialTime j f p=0 → g p.1=p.2) ?_ ?_ h
+      · intro j h ih
         have ha' : AnalyticAt ℝ (B j) x :=
           (hA j _).comp (f:=fun z => (z,g z)) (analyticAt_id.prod hg)
         apply step _ _ (hC j) hg.continuousAt rfl (hx j ha' (hj j (by omega)))
         simpa only [partialTime,iteratedDeriv_succ] using ih
+      filter_upwards [(hC (m+1)).continuousAt.eventually_ne hm] with p hp h'
+      exact (hp h').elim
     simpa only [partialTime,iteratedDeriv_zero] using aux 0 (Nat.zero_le _)
   filter_upwards [(ha _).continuousAt.eventually_ne hz] with p hp h'
   exact (hp h').elim
@@ -206,10 +211,10 @@ zero. All vanishing tests persist on the graph and every nontrivial
 test has only this one possible root in a neighborhood. -/
 theorem ae_charts {ι : Type} [Countable ι] (f : ι → Fields n × ℝ → ℝ)
     (ha : ∀ i p, AnalyticAt ℝ (f i) p) :
-    ∀ᵐ x ∂volume, ∀ t : ℝ, (∃ i, (∃ p, f i p≠0) ∧ f i (x,t)=0) →
+    ∀ᵐ x ∂volume, ∀ t : ℝ, (∃ i, (∃ p, f i p ≠ 0) ∧ f i (x,t)=0) →
       ∃ g : Fields n → ℝ, AnalyticAt ℝ g x ∧ g x=t ∧
         (∀ i, f i (x,t)=0 → ∀ᶠ y in 𝓝 x, f i (y,g y)=0) ∧
-        (∀ i, (∃ p, f i p≠0) → ∀ᶠ p in 𝓝 (x,t), f i p=0 → g p.1=p.2) := by
+        (∀ i, (∃ p, f i p ≠ 0) → ∀ᶠ p in 𝓝 (x,t), f i p=0 → g p.1=p.2) := by
   choose C hC hgraph using fun i => charts (f i)
   let G := ⋃ i, C i
   letI : Countable G := (countable_iUnion hC).to_subtype
@@ -306,7 +311,7 @@ private theorem persists {U : Evolution n N} (hU : ∀ z, AnalyticAt ℝ U z)
   have hcl : u ∈ closure {v : B | 0 < D v.val ∧ D v.val ≠ (r:ℝ)} := by
     apply Metric.mem_closure_iff.mpr
     intro b hb
-    have hf : ∃ᶠ y in 𝓝 x, D y≠(r:ℝ) := fun h' => he (h'.mono fun _ hy => not_not.mp hy)
+    have hf : ∃ᶠ y in 𝓝 x, D y ≠ (r:ℝ) := fun h' => he (h'.mono fun _ hy => not_not.mp hy)
     have hₐ : ∀ᶠ y in 𝓝 x, y ∈ ball x a := ball_mem_nhds _ ha
     have hᵦ : ∀ᶠ y in 𝓝 x, y ∈ ball x b := ball_mem_nhds _ hb
     obtain ⟨y,hy,h₁,h₂,h₃⟩ := (hf.and_eventually (hp.and (hₐ.and hᵦ))).exists
@@ -355,7 +360,7 @@ open private firstClosed firstClosed_least continuous_first_of_graph from Galois
 open private contact_closure from GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PhaseBoundary.FiniteCertificates.OrbitContacts
 
 def First (d : Fields n × ℝ → ℝ) (r : ℝ) (x : Fields n) (a v : ℝ) :=
-  a < v ∧ d (x,v)=r ∧ ∀ t∈Ico a v, d (x,t)≠r
+  a < v ∧ d (x,v)=r ∧ ∀ t ∈ Ico a v, d (x,t) ≠ r
 
 theorem First.touch {d : Fields n × ℝ → ℝ} {r : ℝ} {x : Fields n} {a v : ℝ}
     (h : First d r x a v) (hc : Continuous d) (hr : 0 < r) : Touch d r (x,v) := by
@@ -379,10 +384,10 @@ private theorem shift_first {d : Fields n × ℝ → ℝ} {r : ℝ}
   have hp : 0 < G (x,a) := sub_pos.mpr h.1
   have hG : ContinuousAt G (x,a) :=
     (hg.comp continuousAt_fst).sub continuousAt_snd
-  have hm : IsLeast {t : ℝ | 0≤t ∧ ((x,a),t)∈Z} (G (x,a)) := by
+  have hm : IsLeast {t : ℝ | 0 ≤ t ∧ ((x,a),t) ∈ Z} (G (x,a)) := by
     refine ⟨⟨hp.le,?_⟩,?_⟩
     · change d (x,a+G (x,a)) = r
-      rw [show a+G (x,a)=g x from he _,h.2.1]
+      rw [show a+G (x,a)=g x from he (x,a),h.2.1]
     intro t ht
     apply le_of_not_gt
     intro hl
@@ -403,11 +408,11 @@ private theorem shift_first {d : Fields n × ℝ → ℝ} {r : ℝ}
   have hpos : ∀ᶠ p in 𝓝 (x,a), 0 < T p :=
     ht.eventually (lt_mem_nhds (hp.trans_eq hta.symm))
   filter_upwards [hh,hG.eventually (lt_mem_nhds hp),hpos,ht'.eventually honly] with p hz' hp' ht₀ hq
-  have hl : IsLeast {u : ℝ | 0≤u ∧ (p,u) ∈ Z} (T p) := firstClosed_least hZ p hp'.le hz'
+  have hl : IsLeast {u : ℝ | 0 ≤ u ∧ (p,u) ∈ Z} (T p) := firstClosed_least hZ p hp'.le hz'
   have first : First d r p.1 p.2 (p.2+T p) := by
     refine ⟨lt_add_of_pos_right _ ht₀,hl.1.2,?_⟩
     intro u hu hu'
-    have hh' : (p,u-p.2)∈Z := by
+    have hh' : (p,u-p.2) ∈ Z := by
       change d (p.1,p.2+(u-p.2))=r
       rwa [show p.2+(u-p.2)=u by ring]
     have hu₀ := hl.2 ⟨sub_nonneg.mpr hu.1,hh'⟩
@@ -458,10 +463,13 @@ private theorem analytic_motion (n : ℕ) (z : X n × ℝ) : AnalyticAt ℝ (mot
       simp only [numberedGenerator,Pi.add_apply,Complex.ofReal_add,add_smul,Finset.sum_add_distrib]
     map_smul' := by
       intro a x
-      rw [RingHom.id_apply,numberedGenerator_smul,Complex.real_smul] }
+      rw [RingHom.id_apply,numberedGenerator_smul]
+      ext i j
+      rw [Matrix.smul_apply,Matrix.smul_apply,Complex.real_smul,smul_eq_mul] }
   have hA : AnalyticAt ℝ (fun p : X n × ℝ => numberedGenerator n p.1) z :=
     (A.toContinuousLinearMap.analyticAt _).comp (f:=Prod.fst) analyticAt_fst
   exact (NormedSpace.exp_analytic (𝕂:=ℝ) _).comp
+    (f:=fun p : X n × ℝ => p.2 • ((-Complex.I) • numberedGenerator n p.1))
     (analyticAt_snd.smul ((analyticAt_const (v := -Complex.I)).smul hA))
 
 /-- Every genuine first contact lifts to a locally analytic absolute
@@ -525,7 +533,7 @@ theorem Regular.entry {x : X n} (hx : Regular n x) (s : ℕ) {r : ℚ}
       ∀ᶠ p in 𝓝 (x,a), visit n s r p.1 p.2=g p.1 := by
   obtain ⟨g,hg,_,h⟩ := hx s r hr a _ (hit hr hout)
   refine ⟨g,hg,?_⟩
-  have ha : ∀ᶠ p in 𝓝 (x,a), (r:ℝ)<pathGateDistance n s p.1 p.2 :=
+  have ha : ∀ᶠ p in 𝓝 (x,a), (r:ℝ) < pathGateDistance n s p.1 p.2 :=
     (continuous_distance n s).continuousAt.eventually (lt_mem_nhds hout)
   filter_upwards [ha,h] with p hp he
   exact First.unique (hit hr hp) he
@@ -558,7 +566,7 @@ theorem regular_prefixes :
 
 theorem start {x : X n} (hx : Regular n x) {j : ℕ} {σ : ℝ} (hσ : 0 < σ)
     (he : pathGateDistance n j x σ=9/80)
-    (hp : ∀ t∈Ico 0 σ, pathGateDistance n j x t < 9/80) :
+    (hp : ∀ t ∈ Ico 0 σ, pathGateDistance n j x t < 9/80) :
     AnalyticAt ℝ (crossingOrigin n j (9/80)) x := by
   have hh : ((9/80:ℚ):ℝ)=9/80 := by norm_num
   rw [←hh]
@@ -603,7 +611,7 @@ theorem gaussian_stable_dates :
   have hd : pathGateDistance n P x σ=9/80 := by
     rw [pathGateDistance,hH]
     exact he
-  have hb (t : ℝ) (ht : t∈Ico 0 σ) : pathGateDistance n P x t<9/80 := by
+  have hb (t : ℝ) (ht : t ∈ Ico 0 σ) : pathGateDistance n P x t < 9/80 := by
     rw [pathGateDistance,hH]
     exact hp t ht
   have hi : AnalyticAt ℝ (initial n) x := start (hr n) hs hd hb
@@ -619,7 +627,7 @@ theorem gaussian_stable_dates :
     rw [hd] at h'
     norm_num at h'
   have ha := (firstVisit_left_contact (prefixGenerator n x) s (initial n x)
-    (by norm_num : (0:ℝ)<1/10) hout).1
+    (by norm_num : (0:ℝ) < 1/10) hout).1
   exact ⟨sub_pos.mpr ha,returned (hr n) hi s hout⟩
 end
 

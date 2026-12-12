@@ -64,7 +64,7 @@ attribute [-instance]
 /-- Across every compact-ceiling right strip `1 / 2 ≤ Re z ≤ σ_max < 1`, `‖zetaChi z‖` is globally
 bounded by an explicit constant `C₀ > 0` independent of `z`. -/
 theorem exists_norm_zetaChi_rightStrip_le {σ_max : ℝ}
-    (h_half : 1 / 2 ≤ σ_max) (h_lt1 : σ_max < 1) :
+    (_ : 1 / 2 ≤ σ_max) (h_lt1 : σ_max < 1) :
     ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ z : ℂ, 1 / 2 ≤ z.re → z.re ≤ σ_max → ‖zetaChi z‖ ≤ C₀ := by
   set K_box : Set ℂ := Icc (1 / 2 : ℝ) σ_max ×ℂ Icc (-184 : ℝ) 184
   have hK_comp : IsCompact K_box := isCompact_Icc.reProdIm isCompact_Icc
@@ -98,8 +98,8 @@ theorem exists_norm_zetaChi_rightStrip_le {σ_max : ℝ}
       exact (h2.trans (h3.trans h4).le).trans (le_max_right _ _)
     · have hz_re : z.re = 1 / 2 := heq_half.symm
       have hconj_half : (1 - z) / 2 = conj (z / 2) := by
-        rw [show (1 - z) / 2 = (1 - z) * ((1 / 2 : ℝ) : ℂ) by ring,
-          show z / 2 = z * ((1 / 2 : ℝ) : ℂ) by ring, map_mul, Complex.conj_ofReal]
+        rw [show (1 - z) / 2 = (1 - z) * ((1 / 2 : ℝ) : ℂ) by push_cast; ring,
+          show z / 2 = z * ((1 / 2 : ℝ) : ℂ) by push_cast; ring, map_mul, Complex.conj_ofReal]
         apply Complex.ext
         · simp only [Complex.mul_re, Complex.sub_re, Complex.one_re, Complex.conj_re,
             Complex.ofReal_re, Complex.ofReal_im, hz_re]
@@ -109,7 +109,7 @@ theorem exists_norm_zetaChi_rightStrip_le {σ_max : ℝ}
           ring
       have hΓ_ne : Complex.Gamma (z / 2) ≠ 0 :=
         Complex.Gamma_ne_zero_of_re_pos (by
-          rw [show z / 2 = z * ((1 / 2 : ℝ) : ℂ) by ring]
+          rw [show z / 2 = z * ((1 / 2 : ℝ) : ℂ) by push_cast; ring]
           simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, hz_re]
           norm_num)
       have hnorm1 : ‖zetaChi z‖ = 1 := by
@@ -235,7 +235,7 @@ private lemma integrable_smoothAFEZetaReflectedTerm_deep_even_rightStrip
   have hr1 : (1 : ℝ) ≤ (r : ℝ) := Nat.one_le_cast.mpr hr
   have hc_le : c ≤ -1 := by rw [hc_def]; linarith
   have hc_ne : c ≠ 0 := by linarith
-  obtain ⟨C₁, -, hC₁⟩ := exists_norm_zetaChi_deep_even_rightStrip_le hlo hhi r
+  obtain ⟨C₁, hC₁_pos, hC₁⟩ := exists_norm_zetaChi_deep_even_rightStrip_le hlo hhi r
   obtain ⟨D_c, hDc_def⟩ : ∃ D_c : ℝ, D_c = C₁ * (1 + |w.im|) ^ (2 * r) *
       (n + 1 : ℝ) ^ (w.re + c - 1) * x ^ c * (Real.exp (c ^ 2) / |c|) := ⟨_, rfl⟩
   have hG_eq : smoothAFEZetaReflectedTerm w x n = fun u =>
@@ -474,14 +474,16 @@ theorem exists_norm_smoothAFEZetaDualCoefficientGeneral_deep_rightStrip_le
   have hG_nn : 0 ≤ G_int := by rw [hG_def]; exact integral_nonneg fun _ => by positivity
   obtain ⟨K_dual, hKd_def⟩ : ∃ K_dual : ℝ,
       K_dual = (1 / (2 * Real.pi)) * C₁ * (Real.exp (c ^ 2) / |c|) * G_int + 1 := ⟨_, rfl⟩
-  refine ⟨K_dual, by rw [hKd_def]; positivity, fun w x hlo hhi hx => ?_⟩
+  have hKd_pos : 0 < K_dual := by rw [hKd_def]; positivity
+  refine ⟨K_dual, hKd_pos, fun w x hlo hhi hx => ?_⟩
   have hw_lt1 : w.re < 1 := lt_of_le_of_lt hhi h_lt1
   have hcoeff : ∀ n : ℕ, ‖smoothAFEZetaDualCoefficientGeneral w x n‖ ≤
       K_dual * x ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r) *
         (n + 1 : ℝ) ^ (-(2 * (r : ℝ) + 1 - w.re)) := by
     intro n
+    have hc_int : (((-2 * (r : ℝ) : ℝ) : ℂ)) = (c : ℂ) := by rw [hc_def]
     rw [smoothAFEZetaDualCoefficientGeneral_eq_deep_even_rightStrip hr hx hlo hw_lt1 n,
-      ← hc_def, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      hc_int, norm_mul, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (by positivity : 0 < 1 / (2 * Real.pi))]
     obtain ⟨D_n, hDn_def⟩ : ∃ D_n : ℝ, D_n = C₁ * (1 + |w.im|) ^ (2 * r) *
       (n + 1 : ℝ) ^ (-(2 * (r : ℝ) + 1 - w.re)) * x ^ (-2 * (r : ℝ)) * (Real.exp (c ^ 2) / |c|) :=
@@ -533,12 +535,13 @@ theorem exists_norm_smoothAFEZetaDualCoefficientGeneral_deep_rightStrip_le
             (n + 1 : ℝ) ^ (-(2 * (r : ℝ) + 1 - w.re)) := by rw [hDn_def]; ring
       _ ≤ K_dual * x ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r) *
             (n + 1 : ℝ) ^ (-(2 * (r : ℝ) + 1 - w.re)) := by
-          have hfac_nn : 0 ≤ x ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r) *
-              (n + 1 : ℝ) ^ (-(2 * (r : ℝ) + 1 - w.re)) := by positivity
-          rw [mul_assoc _ _ (_ ^ (2 * r)), mul_assoc _ (_ ^ (-2 * (r : ℝ)) * _),
-            mul_assoc K_dual, mul_assoc (K_dual * _),
-            ← mul_assoc (x ^ (-2 * (r : ℝ))), hKd_def, add_mul, one_mul]
-          linarith
+          have hK_le : (1 / (2 * Real.pi)) * C₁ * (Real.exp (c ^ 2) / |c|) * G_int ≤ K_dual := by
+            rw [hKd_def]; linarith
+          exact mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_right
+              (mul_le_mul_of_nonneg_right hK_le (Real.rpow_nonneg hx.le _))
+              (by positivity))
+            (by positivity)
   refine ⟨hcoeff, fun L hL => ?_⟩
   obtain ⟨P_w, hPw_def⟩ : ∃ P_w : ℝ, P_w = 2 * (r : ℝ) + 1 - w.re := ⟨_, rfl⟩
   have hP1 : 1 < P_w := by rw [hPw_def]; linarith
@@ -817,7 +820,7 @@ private lemma norm_add_sub_sub_sub_le_of_bounds {u₁ u₂ u₃ u₄ u₅ : ℂ}
 private lemma exists_convolved_direct_tail_term_le {A : ℕ} (hA2 : 2 ≤ A) :
     ∃ C₁ : ℝ, 0 < C₁ ∧
       ∀ (w : ℂ) (x₀ : ℝ) (X d : ℕ) (cd : ℝ),
-        0 < w.re → 0 < x₀ → 1 ≤ d → d ≤ X → |cd| ≤ 1 →
+        0 < w.re → w.re < 1 → 0 < x₀ → 1 ≤ d → d ≤ X → |cd| ≤ 1 →
         ‖(cd : ℂ) * (d : ℂ) ^ (-w) *
             ∑' j : ℕ,
               (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
@@ -827,7 +830,7 @@ private lemma exists_convolved_direct_tail_term_le {A : ℕ} (hA2 : 2 ≤ A) :
   obtain ⟨C_dir, hC_dir0, hC_dir⟩ := exists_smoothAFE_direct_tail_le hA_pos
   obtain ⟨C₁, hC₁_def⟩ : ∃ C₁ : ℝ, C₁ = (2 : ℝ) ^ (A + 1) * C_dir + 1 := ⟨_, rfl⟩
   refine ⟨C₁, by rw [hC₁_def]; positivity,
-    fun w x₀ X d cd hw0 hx₀ hd1 hdX hcd => ?_⟩
+    fun w x₀ X d cd hw0 hw1 hx₀ hd1 hdX hcd => ?_⟩
   have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd1
   have hdr1 : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr hd1
   have hxd_pos : 0 < x₀ / (d : ℝ) := div_pos hx₀ hd_pos
@@ -846,7 +849,8 @@ private lemma exists_convolved_direct_tail_term_le {A : ℕ} (hA2 : 2 ≤ A) :
   have htail0 := (norm_tsum_le_tsum_norm hsh_d).trans
     ((hC_dir w (x₀ / (d : ℝ)) hxd_pos hwA (X / d) hq1).trans
       (mul_le_mul_of_nonneg_left
-        (div_le_self (Real.rpow_nonneg (Nat.cast_nonneg _) _) hden1) hC_dir0))
+        (div_le_self (Real.rpow_nonneg (Nat.cast_nonneg _) _) hden1)
+        (mul_nonneg hC_dir0 (Real.rpow_nonneg hxd_pos.le _))))
   have hcd_le : ‖(cd : ℂ) * (d : ℂ) ^ (-w)‖ ≤ (d : ℝ) ^ (-w.re) := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
       show (d : ℂ) = ((d : ℝ) : ℂ) by norm_cast,
@@ -1070,7 +1074,7 @@ theorem exists_sublinear_preTruncated_gaussian_moebius_bound_on_right_strip
   have hX_ge : x₀ * τ ^ η ≤ (X : ℝ) := by
     rw [hX_def]; exact (Nat.le_ceil _).trans (Nat.cast_le.mpr (le_max_right M _))
   obtain ⟨L_dual, hLd_def⟩ : ∃ L_dual : ℕ → ℕ,
-      L_dual = fun d => max 1 (Nat.ceil ((d : ℝ) * τ ^ (1 / 2 + η) / Real.sqrt (M : ℝ))) := ⟨_, rfl⟩
+      L_dual = fun d : ℕ => max 1 (Nat.ceil ((d : ℝ) * τ ^ (1 / 2 + η) / Real.sqrt (M : ℝ))) := ⟨_, rfl⟩
   rw [← hLd_def]
   have hw0 : 0 < w.re := by linarith
   have hw1 : w.re < 1 := by linarith
@@ -1107,7 +1111,7 @@ theorem exists_sublinear_preTruncated_gaussian_moebius_bound_on_right_strip
         ≤ ∑ _d ∈ Finset.Icc 1 M, (C₁ * τ ^ (-B - 1)) :=
           Finset.sum_le_sum fun d hd => by
             obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
-            exact (hC₁ w x₀ X d (c d) hw0 hx₀_pos hd1 (hdM.trans hMX) (hc d)).trans
+            exact (hC₁ w x₀ X d (c d) hw0 hw1 hx₀_pos hd1 (hdM.trans hMX) (hc d)).trans
               (mul_le_mul_of_nonneg_left hX_pow hC₁_pos.le)
       _ = C₁ * ((M : ℝ) * τ ^ (-B - 1)) := by rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
       _ ≤ C₁ * τ ^ (-B) := by
@@ -1192,11 +1196,11 @@ theorem exists_sublinear_preTruncated_gaussian_moebius_bound_on_right_strip
     rw [← hτ_def] at hp
     refine hp.trans (mul_le_mul_of_nonneg_left ?_ hC₃_pos.le)
     calc (M : ℝ) * x₀ * τ ^ (-(B₀ + 2))
-        ≤ τ * τ * τ ^ (-(B₀ + 2)) :=
-          mul_le_mul_of_nonneg_right
+        ≤ τ ^ (1 : ℝ) * τ ^ (1 : ℝ) * τ ^ (-(B₀ + 2)) := by
+          rw [Real.rpow_one]
+          exact mul_le_mul_of_nonneg_right
             (mul_le_mul hM_im hx₀_le_τ hx₀_pos.le hτ_pos.le) (by positivity)
       _ = τ ^ (-B₀) := by
-          nth_rw 1 [← Real.rpow_one τ, ← Real.rpow_one τ]
           rw [← Real.rpow_add hτ_pos, ← Real.rpow_add hτ_pos]; congr 1; ring
       _ ≤ τ ^ (-B) := Real.rpow_le_rpow_of_exponent_le hτ1 (by linarith)
   rw [add_mul, add_mul]
@@ -1336,8 +1340,8 @@ private lemma preTruncated_pointwise_bounds
     (by rw [hw_im]; exact hM_le_t) abs_moebiusReal_le_one
   dsimp only at hbd0
   have hLd_eq :
-      (fun d => max 1 (Nat.ceil ((d : ℝ) * |w.im| ^ (1 / 2 + η) / Real.sqrt (M : ℝ)))) =
-      (fun d => max 1 (Nat.ceil ((d : ℝ) * t ^ (1 / 2 + η) / Real.sqrt (M : ℝ)))) := by
+      (fun d : ℕ => max 1 (Nat.ceil ((d : ℝ) * |w.im| ^ (1 / 2 + η) / Real.sqrt (M : ℝ)))) =
+      (fun d : ℕ => max 1 (Nat.ceil ((d : ℝ) * t ^ (1 / 2 + η) / Real.sqrt (M : ℝ)))) := by
     funext d; rw [hw_im]
   rw [hLd_eq, hw_im, hw_def] at hbd0
   exact ⟨hX_bd, hLsum_bd, hthr_le, hbd0⟩
@@ -1433,7 +1437,8 @@ theorem moebius_powerSaving_preTruncated_sublinear_gaussian_margin
           (max M (Nat.ceil (Real.sqrt ((M : ℝ) * t) * t ^ η)))
           (fun d => max 1 (Nat.ceil ((d : ℝ) * t ^ (1 / 2 + η) / Real.sqrt (M : ℝ))))
           ((σ : ℂ) + (t : ℂ) * Complex.I) := ⟨_, rfl⟩
-    rw [← hqz_def, ← hcar_def] at hbd_pre ⊢
+    rw [← hqz_def, ← hcar_def] at hbd_pre
+    rw [← hcar_def]
     have hmol_close : ‖qz - 1‖ ≤ 1 / 2 := by
       rw [hqz_def, mul_comm]; exact not_lt.mp hnot_bad
     have hmol_ge : (1 / 2 : ℝ) ≤ ‖qz‖ := by
@@ -1731,7 +1736,7 @@ theorem exists_fullDirectCollapse_dualTriangle_duality_on_right_strip
         ≤ ∑ _d ∈ Finset.Icc 1 X, (C₁ * τ ^ (-B - 2)) :=
           Finset.sum_le_sum fun d hd => by
             obtain ⟨hd1, hdX⟩ := Finset.mem_Icc.mp hd
-            exact (hC₁ w x₀ X d (moebiusReal d) hw0 hx₀_pos hd1 hdX (abs_moebiusReal_le_one d)).trans
+            exact (hC₁ w x₀ X d (moebiusReal d) hw0 hw1 hx₀_pos hd1 hdX (abs_moebiusReal_le_one d)).trans
               (mul_le_mul_of_nonneg_left hX_pow hC₁_pos.le)
       _ = C₁ * ((X : ℝ) * τ ^ (-B - 2)) := by rw [Finset.sum_const, nsmul_eq_mul, hcardX]; ring
       _ ≤ (3 * C₁) * τ ^ (-B) := by

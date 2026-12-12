@@ -600,7 +600,7 @@ theorem gaussian_sensitivity :
   have hc : 1 ≤ C := le_add_of_nonneg_right hL.le
   have he : ∀ᶠ n : ℕ in atTop, ((n+2:ℕ):ℝ)^3 ≤ 2^(n+2) := by
     have ht := (tendsto_pow_const_div_const_pow_of_one_lt 3
-      (by norm_num : (1:ℝ)<2)).eventually (gt_mem_nhds (by norm_num : (0:ℝ)<1))
+      (by norm_num : (1:ℝ) < 2)).eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1))
     filter_upwards [(tendsto_add_atTop_nat 2).eventually ht] with n hn
     exact ((div_lt_one (by positivity : (0:ℝ) < 2^(n+2))).mp hn).le
   filter_upwards [all_coefficients (C:=16*C) (by positivity),h] with ω hp hn

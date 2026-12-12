@@ -18,10 +18,10 @@ open private numberedGenerator_smul from GaloisForLFunctions.HTGeometry.Quantum.
 theorem field_eq (x y : X n) (z : ℝ) :
     prefixGenerator n (x+z • y) = fieldLine (prefixGenerator n x) (prefixGenerator n y) z := by
   apply Subtype.ext
-  change numberedGenerator n (x+z • y) = numberedGenerator n x + z • numberedGenerator n y
+  change numberedGenerator n (x+z • y) = numberedGenerator n x + (z:ℂ) • numberedGenerator n y
   have ha (v : X n) : numberedGenerator n (x+v)=numberedGenerator n x+numberedGenerator n v := by
     simp only [numberedGenerator,Pi.add_apply,Complex.ofReal_add,add_smul,Finset.sum_add_distrib]
-  rw [ha,numberedGenerator_smul,Complex.real_smul]
+  rw [ha,numberedGenerator_smul]
 
 private theorem along (x y : X n) :
     HasDerivAt (fun z : ℝ => x+z • y) y 0 := by
@@ -52,12 +52,12 @@ theorem gaussian_recomputed :
       let E := H.2.isHermitian.eigenvalues
       let V : Register (n+2) := H.2.isHermitian.eigenvectorUnitary
       let v := absolute n 0 x
-      ∃ i j, E i≠E j ∧ ∀ y : X n,
+      ∃ i j, E i ≠ E j ∧ ∀ y : X n,
         let d := fun l => ((star V*numberedGenerator n y*V) l l).re
         let a := -v*(d i-d j)/(E i-E j)
         fderiv ℝ (absolute n 0) x y = a ∧
         fderiv ℝ (crossingWait n P 0) x y = a - fderiv ℝ (initial n) x y := by
-  have hs : (1/10:ℝ)<Real.sqrt 2 := by
+  have hs : (1/10:ℝ) < Real.sqrt 2 := by
     nlinarith only [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2),Real.sqrt_nonneg 2]
   filter_upwards [gaussian_stable_dates,gaussian_first_empty_field_response (1/10)
     (by norm_num) hs] with ω hr h
@@ -68,21 +68,29 @@ theorem gaussian_recomputed :
     by_contra! he
     have hf := (hasProjectiveCircuitApproximation_iff_infDist _ 0 (1/10:ℝ)).mpr he
     exact (sub_pos.mp hw).not_ge ((firstVisit_isLeast H (initial n x) 0
-      (by norm_num : (0:ℝ)<1/10)).2 ⟨le_rfl,hf⟩)
+      (by norm_num : (0:ℝ) < 1/10)).2 ⟨le_rfl,hf⟩)
   have he : (⟨pathHamiltonian (pathPauliDisorderShell ω n),
       isSelfAdjoint_pathHamiltonian _⟩ : selfAdjoint (Register (n+2))) = H :=
     Subtype.ext (numberedGenerator_shell _).symm
-  have h' := h k
-  rw [he] at h'
-  obtain ⟨i,j,hij,hh⟩ := h' (initial n x) hp hd
+  let pair (G : selfAdjoint (Register (n+2))) :=
+    let F := G.2.isHermitian.eigenvalues
+    let W : Register (n+2) := G.2.isHermitian.eigenvectorUnitary
+    let u := firstVisit G (initial n x) 0 (1/10)
+    1/10 < orbitCircuitDistance G 0 (initial n x) →
+    ∃ i j, F i ≠ F j ∧ ∀ Z : selfAdjoint (Register (n+2)),
+      let d := fun l => ((star W*Z.val*W) l l).re
+      HasDerivAt (fun z => firstVisit (fieldLine G Z z) (initial n x) 0 (1/10))
+        (-u*(d i-d j)/(F i-F j)) 0
+  have h' : pair H := (congrArg pair he).mp (h k (initial n x) hp)
+  obtain ⟨i,j,hij,hh⟩ := h' hd
   refine ⟨i,j,hij,?_⟩
   intro y d a
   have hd' : HasDerivAt (fun z : ℝ => absolute n 0 (x+z • y)) a 0 :=
     response hfix y (hh (prefixGenerator n y))
   have heq : x=x+(0:ℝ) • y := by rw [zero_smul,add_zero]
-  exact ⟨(ha.hasStrictFDerivAt.hasFDerivAt.comp_hasDerivAt_of_eq 0 (along x y) heq).unique hd',
-    (hg.hasStrictFDerivAt.hasFDerivAt.comp_hasDerivAt_of_eq 0 (along x y) heq).unique
-      (hd'.sub (hi.hasStrictFDerivAt.hasFDerivAt.comp_hasDerivAt_of_eq 0 (along x y) heq))⟩
+  exact ⟨(ha.differentiableAt.hasFDerivAt.comp_hasDerivAt_of_eq 0 (along x y) heq).unique hd',
+    (hg.differentiableAt.hasFDerivAt.comp_hasDerivAt_of_eq 0 (along x y) heq).unique
+      (hd'.sub (hi.differentiableAt.hasFDerivAt.comp_hasDerivAt_of_eq 0 (along x y) heq))⟩
 end
 
 #print axioms gaussian_recomputed
