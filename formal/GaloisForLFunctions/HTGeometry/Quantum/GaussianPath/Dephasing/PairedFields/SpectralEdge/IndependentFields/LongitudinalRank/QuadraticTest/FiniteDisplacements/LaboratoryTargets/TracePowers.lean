@@ -20,7 +20,7 @@ theorem hasDerivAt_power {N : ℕ} {Y : ℝ→M N} {Z : M N} {x : ℝ}
     HasDerivAt (fun s => Y s^n) (powerResponse (Y x) Z n) x := by
   induction n with
   | zero => simpa only [pow_zero,powerResponse] using (hasDerivAt_const x (1:M N))
-  | succ n ih => simpa only [pow_succ,powerResponse,Pi.mul_apply] using ih.mul h
+  | succ n ih => simpa only [pow_succ,powerResponse] using ih.fun_mul h
 
 private theorem response_norm {N : ℕ} (Y Z : M N) (hY : ‖Y‖≤1) (n : ℕ) :
     ‖powerResponse Y Z n‖≤n*‖Z‖ := by
@@ -52,7 +52,7 @@ theorem weighted_power_response {N : ℕ} (Y Z : M N) (hY : ‖Y‖≤1) (n : �
         regTrace (S*D)+regTrace ((R*Y)*D)+regTrace (R*Y^(n+1)*Z) := by
       change regTrace (R*(D*Y+Y^(n+1)*Z))=_
       rw [mul_add,←mul_assoc R D,tr_add,tr_cycle (R*D) Y,←mul_assoc Y R,
-        show Y*R=S+R*Y from (sub_add_cancel ..).symm,add_mul,tr_add,mul_assoc R (Y^(n+1))]
+        show Y*R=S+R*Y from (sub_add_cancel ..).symm,add_mul,tr_add,←mul_assoc R (Y^(n+1))]
     have he : R*Y*Y^n*Z=R*Y^(n+1)*Z := by rw [mul_assoc R Y,←pow_succ']
     have herr := ih (R*Y)
     rw [he,show Y*(R*Y)-(R*Y)*Y=S*Y by dsimp only [S]; noncomm_ring] at herr

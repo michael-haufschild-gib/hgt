@@ -83,7 +83,7 @@ private lemma integral_quadEdgeDecay_sq_pos :
       (∫ t in Icc (0 : ℝ) 1, quadEdgeDecay t ^ 2) ≤ ∫ t : ℝ, quadEdgeDecay t ^ 2 :=
     setIntegral_le_integral hint (Eventually.of_forall fun _ => sq_nonneg _)
   have hconst_eval : (∫ _t in Icc (0 : ℝ) 1, (1 / 4 : ℝ)) = 1 / 4 := by
-    simp [Real.volume_Icc]
+    simp
   linarith only [hsub_le, hset_le, hconst_eval]
 
 private lemma norm_sq_hardy_eq_boundary_integral {a b : ℝ} (w : hardySpace a b) :
@@ -95,9 +95,13 @@ private lemma norm_sq_hardy_eq_boundary_integral {a b : ℝ} (w : hardySpace a b
   have hpt : ∀ z : ℂ,
       ⟪((w : hardySpace a b) : ℂ → ℂ) z, ((w : hardySpace a b) : ℂ → ℂ) z⟫_ℂ =
         ((‖((w : hardySpace a b) : ℂ → ℂ) z‖ ^ 2 : ℝ) : ℂ) := fun z => by
-    rw [RCLike.inner_apply, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    rw [RCLike.inner_apply, mul_comm, Complex.conj_mul', Complex.ofReal_pow]
   simp_rw [hpt]
-  rw [integral_ofReal, Complex.ofReal_re]
+  have hint :
+      (∫ z : ℂ, ((‖((w : hardySpace a b) : ℂ → ℂ) z‖ ^ 2 : ℝ) : ℂ) ∂(boundaryMeasure a b)) =
+        ((∫ z : ℂ, ‖((w : hardySpace a b) : ℂ → ℂ) z‖ ^ 2 ∂(boundaryMeasure a b) : ℝ) : ℂ) :=
+    integral_ofReal
+  rw [hint, Complex.ofReal_re]
 
 private lemma point_hardy_probe_norm_sq_le {N : ℕ} (hN : 4 ≤ N)
     {u₀ : ℝ} (hu₀ : u₀ ∈ Ioo (1 / 3 : ℝ) (2 / 3))
@@ -155,13 +159,14 @@ private lemma point_hardy_probe_norm_sq_le {N : ℕ} (hN : 4 ≤ N)
         (u₀ * (N : ℝ)) ^ (-a) * (4 * ‖1 + clippedPoint a b s‖ ^ 2) :=
       mul_le_mul_of_nonneg_left hsq_den (Real.rpow_nonneg hlam_pos.le _)
     linarith only [hmul1, hmul2]
-  have hF_sq_meas : Measurable (fun s : ℂ => ‖F s‖ ^ 2) := hF_cont.norm.pow_const 2 |>.measurable
+  have hF_sq_meas : Measurable (fun s : ℂ => ‖F s‖ ^ 2) := (hF_cont.norm.pow 2).measurable
   have hline_int : ∀ x : ℝ, Integrable (fun t : ℝ => ‖F (mellinLine x t)‖ ^ 2) := by
     intro x
     apply (quadEdgeDecay_sq_line_integrable.const_mul
       (16 * (u₀ * (N : ℝ)) ^ (-2 * a))).mono'
-      (hF_cont.comp (mellinLine_continuous x)).norm.pow_const 2 |>.aestronglyMeasurable
+      ((hF_cont.comp (mellinLine_continuous x)).norm.pow 2).aestronglyMeasurable
     filter_upwards with t
+    change ‖‖F (mellinLine x t)‖ ^ 2‖ ≤ _
     rw [Real.norm_of_nonneg (sq_nonneg _)]
     have hm := pow_le_pow_left₀ (norm_nonneg _) (hmaj_scaled (mellinLine x t)) 2
     simp only [mellinLine_im] at hm
@@ -234,7 +239,11 @@ theorem chiralHardyVector_norm_sq_ge {N : ℕ} (hN : 4 ≤ N) (ψ : CentralProfi
     hcs.trans (mul_le_mul_of_nonneg_right hw_norm (sq_nonneg _))
   have hden_pos : 0 < 32 * (∫ t : ℝ, quadEdgeDecay t ^ 2) * (u₀ * (N : ℝ)) ^ (-2 * a) := by
     positivity
-  have hdiv := (div_le_iff₀ hden_pos).mpr hcs2
+  have hdiv :
+      (u₀ * ψ u₀ ^ 2) / (32 * (∫ t : ℝ, quadEdgeDecay t ^ 2) * (u₀ * (N : ℝ)) ^ (-2 * a)) ≤
+        ‖v‖ ^ 2 := by
+    rw [div_le_iff₀ hden_pos, mul_comm (‖v‖ ^ 2)]
+    exact hcs2
   refine le_trans ?_ hdiv
   apply le_of_eq
   have hrpow_inv : ((u₀ * (N : ℝ)) ^ (-2 * a))⁻¹ = u₀ ^ (2 * a) * (N : ℝ) ^ (2 * a) := by
@@ -344,7 +353,7 @@ theorem chiral_cauchy_schwarz_majorant_ge_pow {N : ℕ} (hN : 4 ≤ N) (ψ : Cen
                 show (1 + 2 * a) / 2 * ((2 : ℕ) : ℝ) = 1 + 2 * a by push_cast; ring,
                 Real.mul_rpow hu₀_pos.le h1u₀_pos.le]
             field_simp [hI_pos.ne']
-            rw [mul_pow, mul_pow, hpow_sq]
+            rw [hpow_sq]
             ring
       _ ≤ 4 * ‖chiralHardyVector ψ N (by omega) hab‖ ^ 2 *
             ‖chiralHardyVector ψ.reflect N (by omega) hab‖ ^ 2 := by
@@ -439,96 +448,67 @@ inside the integer-free sub-lobe `(1 / 3, integerFreeTop N)`. -/
 def integerFreePacketCenter (N K : ℕ) (r : Fin (K + 1)) : ℝ :=
   1 / 3 + (2 * (r.1 : ℝ) + 1) / (2 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N
 
+/-- Underlying `ContDiffBump` of the `r`-th disjoint packet in `(1 / 3, integerFreeTop N)`. -/
+def integerFreeBump (N K : ℕ) (hN : 1 ≤ N) (r : Fin (K + 1)) :
+    ContDiffBump (integerFreePacketCenter N K r) where
+  rIn := integerFreeWidth N / (6 * ((K + 1 : ℕ) : ℝ))
+  rOut := integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ))
+  rIn_pos := div_pos (integerFreeWidth_pos hN)
+    (mul_pos (by norm_num) (Nat.cast_pos.mpr (Nat.succ_pos K)))
+  rIn_lt_rOut := by
+    have hm : (0 : ℝ) < ((K + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos K)
+    have hΔ : 0 < integerFreeWidth N := integerFreeWidth_pos hN
+    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith only [hm, hΔ]
+
+private lemma integerFreeBump_support_sub {N K : ℕ} (hN : 1 ≤ N) (r : Fin (K + 1)) :
+    Function.support (integerFreeBump N K hN r) ⊆ Ioo (1 / 3 : ℝ) (integerFreeTop N) := by
+  have hm : (0 : ℝ) < ((K + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos K
+  have hr_lt : (r.1 : ℝ) + 1 ≤ ((K + 1 : ℕ) : ℝ) := by exact_mod_cast r.2
+  have hΔ : 0 < integerFreeWidth N := integerFreeWidth_pos hN
+  rw [(integerFreeBump N K hN r).support_eq]
+  intro u hu
+  change dist u (integerFreePacketCenter N K r) < (integerFreeBump N K hN r).rOut at hu
+  rw [Real.dist_eq, abs_lt] at hu
+  dsimp only [integerFreeBump, integerFreePacketCenter] at hu
+  have hlo : 1 / 3 < u := by
+    have hrew :
+        (2 * (r.1 : ℝ) + 1) / (2 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N -
+          integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ)) =
+        (6 * (r.1 : ℝ) + 1) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
+      field_simp [hm.ne']
+      ring
+    have hpos : 0 < (6 * (r.1 : ℝ) + 1) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
+      have : (0 : ℝ) ≤ r.1 := Nat.cast_nonneg r.1
+      positivity
+    linarith only [hu.1, hrew, hpos]
+  have hhi : u < integerFreeTop N := by
+    have hrew :
+        (2 * (r.1 : ℝ) + 1) / (2 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N +
+          integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ)) =
+        (6 * (r.1 : ℝ) + 5) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
+      field_simp [hm.ne']
+      ring
+    have hfrac : (6 * (r.1 : ℝ) + 5) / (6 * ((K + 1 : ℕ) : ℝ)) < 1 :=
+      (div_lt_one (by positivity)).mpr (by linarith only [hr_lt])
+    have hmul := mul_lt_of_lt_one_left hΔ hfrac
+    have hΔ_eq : integerFreeWidth N = integerFreeTop N - 1 / 3 := rfl
+    linarith only [hu.2, hrew, hmul, hΔ_eq]
+  exact ⟨hlo, hhi⟩
+
 /-- Smooth bump profile `ψ_{N, K, r}` supported inside the `r`-th disjoint subinterval of
 `(1 / 3, integerFreeTop N) ⊂ (1 / 3, 1 / 2)`. -/
-def integerFreePacket (N K : ℕ) (hN : 1 ≤ N) (r : Fin (K + 1)) : CentralProfile := by
-  have hm : (0 : ℝ) < ((K + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos K
-  have hr_lt : (r.1 : ℝ) + 1 ≤ ((K + 1 : ℕ) : ℝ) := by exact_mod_cast r.2
-  have hΔ : 0 < integerFreeWidth N := integerFreeWidth_pos hN
-  let c := integerFreePacketCenter N K r
-  let rIn : ℝ := integerFreeWidth N / (6 * ((K + 1 : ℕ) : ℝ))
-  let rOut : ℝ := integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ))
-  have hrIn_pos : 0 < rIn := by positivity
-  have hrIn_lt : rIn < rOut := by
-    dsimp only [rIn, rOut]
-    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-    nlinarith only [hm, hΔ]
-  let b : ContDiffBump c := ⟨rIn, rOut, hrIn_pos, hrIn_lt⟩
-  refine ⟨b, b.contDiff, fun _ => ⟨b.nonneg, b.le_one⟩, ?_⟩
-  rw [b.support_eq]
-  intro u hu
-  change dist u c < rOut at hu
-  rw [Real.dist_eq, abs_lt] at hu
-  dsimp only [c, integerFreePacketCenter, rOut] at hu
-  have hlo : 1 / 3 < u := by
-    have hrew :
-        (2 * (r.1 : ℝ) + 1) / (2 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N -
-          integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ)) =
-        (6 * (r.1 : ℝ) + 1) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
-      field_simp [hm.ne']
-      ring
-    have hpos : 0 < (6 * (r.1 : ℝ) + 1) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
-      have : (0 : ℝ) ≤ r.1 := Nat.cast_nonneg r.1
-      positivity
-    linarith only [hu.1, hrew, hpos]
-  have hhi : u < integerFreeTop N := by
-    have hrew :
-        (2 * (r.1 : ℝ) + 1) / (2 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N +
-          integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ)) =
-        (6 * (r.1 : ℝ) + 5) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
-      field_simp [hm.ne']
-      ring
-    have hfrac : (6 * (r.1 : ℝ) + 5) / (6 * ((K + 1 : ℕ) : ℝ)) < 1 :=
-      (div_lt_one (by positivity)).mpr (by linarith only [hr_lt])
-    have hmul := mul_lt_of_lt_one_left hΔ hfrac
-    unfold integerFreeWidth at hrew hmul
-    linarith only [hu.2, hrew, hmul]
-  exact ⟨hlo.le, (hhi.trans_le (min_le_left _ _)).trans (by norm_num)⟩
+def integerFreePacket (N K : ℕ) (hN : 1 ≤ N) (r : Fin (K + 1)) : CentralProfile where
+  toFun := integerFreeBump N K hN r
+  smooth := (integerFreeBump N K hN r).contDiff
+  values _ := ⟨(integerFreeBump N K hN r).nonneg, (integerFreeBump N K hN r).le_one⟩
+  supported := fun _ hu =>
+    have h := integerFreeBump_support_sub hN r hu
+    ⟨h.1.le, (h.2.le.trans (min_le_left _ _)).trans (by norm_num)⟩
 
 private lemma integerFreePacket_support {N K : ℕ} (hN : 1 ≤ N) (r : Fin (K + 1)) :
-    Function.support (integerFreePacket N K hN r) ⊆ Ioo (1 / 3 : ℝ) (integerFreeTop N) := by
-  have hm : (0 : ℝ) < ((K + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos K
-  have hr_lt : (r.1 : ℝ) + 1 ≤ ((K + 1 : ℕ) : ℝ) := by exact_mod_cast r.2
-  have hΔ : 0 < integerFreeWidth N := integerFreeWidth_pos hN
-  let c := integerFreePacketCenter N K r
-  let rIn : ℝ := integerFreeWidth N / (6 * ((K + 1 : ℕ) : ℝ))
-  let rOut : ℝ := integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ))
-  have hrIn_pos : 0 < rIn := by positivity
-  have hrIn_lt : rIn < rOut := by
-    dsimp only [rIn, rOut]
-    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-    nlinarith only [hm, hΔ]
-  let b : ContDiffBump c := ⟨rIn, rOut, hrIn_pos, hrIn_lt⟩
-  change Function.support b ⊆ Ioo (1 / 3 : ℝ) (integerFreeTop N)
-  rw [b.support_eq]
-  intro u hu
-  change dist u c < rOut at hu
-  rw [Real.dist_eq, abs_lt] at hu
-  dsimp only [c, integerFreePacketCenter, rOut] at hu
-  have hlo : 1 / 3 < u := by
-    have hrew :
-        (2 * (r.1 : ℝ) + 1) / (2 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N -
-          integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ)) =
-        (6 * (r.1 : ℝ) + 1) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
-      field_simp [hm.ne']
-      ring
-    have hpos : 0 < (6 * (r.1 : ℝ) + 1) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
-      have : (0 : ℝ) ≤ r.1 := Nat.cast_nonneg r.1
-      positivity
-    linarith only [hu.1, hrew, hpos]
-  have hhi : u < integerFreeTop N := by
-    have hrew :
-        (2 * (r.1 : ℝ) + 1) / (2 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N +
-          integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ)) =
-        (6 * (r.1 : ℝ) + 5) / (6 * ((K + 1 : ℕ) : ℝ)) * integerFreeWidth N := by
-      field_simp [hm.ne']
-      ring
-    have hfrac : (6 * (r.1 : ℝ) + 5) / (6 * ((K + 1 : ℕ) : ℝ)) < 1 :=
-      (div_lt_one (by positivity)).mpr (by linarith only [hr_lt])
-    have hmul := mul_lt_of_lt_one_left hΔ hfrac
-    unfold integerFreeWidth at hrew hmul
-    linarith only [hu.2, hrew, hmul]
-  exact ⟨hlo, hhi⟩
+    Function.support (integerFreePacket N K hN r) ⊆ Ioo (1 / 3 : ℝ) (integerFreeTop N) :=
+  integerFreeBump_support_sub hN r
 
 private lemma isLeftChiral_integerFreePacket {N K : ℕ} (hN : 1 ≤ N) (r : Fin (K + 1)) :
     IsLeftChiral (integerFreePacket N K hN r) :=
@@ -538,18 +518,9 @@ private lemma isLeftChiral_integerFreePacket {N K : ℕ} (hN : 1 ≤ N) (r : Fin
 
 private lemma integerFreePacket_nonzero {N K : ℕ} (hN : 1 ≤ N) (r : Fin (K + 1)) :
     ∃ x : ℝ, integerFreePacket N K hN r x ≠ 0 := by
-  have hm : (0 : ℝ) < ((K + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos K
-  have hΔ : 0 < integerFreeWidth N := integerFreeWidth_pos hN
-  let c := integerFreePacketCenter N K r
-  let rIn : ℝ := integerFreeWidth N / (6 * ((K + 1 : ℕ) : ℝ))
-  let rOut : ℝ := integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ))
-  have hrIn_pos : 0 < rIn := by positivity
-  have hrIn_lt : rIn < rOut := by
-    dsimp only [rIn, rOut]
-    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-    nlinarith only [hm, hΔ]
-  let b : ContDiffBump c := ⟨rIn, rOut, hrIn_pos, hrIn_lt⟩
-  exact ⟨c, (b.pos_of_mem_ball (Metric.mem_ball_self b.rOut_pos)).ne'⟩
+  let b := integerFreeBump N K hN r
+  exact ⟨integerFreePacketCenter N K r,
+    (b.pos_of_mem_ball (Metric.mem_ball_self b.rOut_pos)).ne'⟩
 
 private lemma integerFreePacket_mul_eq_zero_of_ne {N K : ℕ} (hN : 1 ≤ N)
     {r s : Fin (K + 1)} (hne : r ≠ s) (u : ℝ) :
@@ -560,19 +531,15 @@ private lemma integerFreePacket_mul_eq_zero_of_ne {N K : ℕ} (hN : 1 ≤ N)
   have hΔ : 0 < integerFreeWidth N := integerFreeWidth_pos hN
   let cr := integerFreePacketCenter N K r
   let cs := integerFreePacketCenter N K s
-  let rIn : ℝ := integerFreeWidth N / (6 * ((K + 1 : ℕ) : ℝ))
   let rOut : ℝ := integerFreeWidth N / (3 * ((K + 1 : ℕ) : ℝ))
-  have hrIn_pos : 0 < rIn := by positivity
-  have hrIn_lt : rIn < rOut := by
-    dsimp only [rIn, rOut]
-    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-    nlinarith only [hm, hΔ]
-  let br : ContDiffBump cr := ⟨rIn, rOut, hrIn_pos, hrIn_lt⟩
-  let bs : ContDiffBump cs := ⟨rIn, rOut, hrIn_pos, hrIn_lt⟩
+  let br := integerFreeBump N K hN r
+  let bs := integerFreeBump N K hN s
   have hur : u ∈ Function.support br := hr_ne
   have hus : u ∈ Function.support bs := hs_ne
   rw [br.support_eq, Metric.mem_ball, Real.dist_eq] at hur
   rw [bs.support_eq, Metric.mem_ball, Real.dist_eq] at hus
+  change |u - cr| < rOut at hur
+  change |u - cs| < rOut at hus
   have htri : |cs - cr| ≤ |cs - u| + |u - cr| := by
     simpa only [sub_add_sub_cancel] using abs_add_le (cs - u) (u - cr)
   rw [abs_sub_comm cs u] at htri
@@ -622,7 +589,8 @@ private lemma chiral_cross_hardy_real {k : ℕ} (hN : 4 ≤ k + 2) (φ₁ φ₂ 
 
 private lemma avg_reflect_eq_reflect_avg (ψ₁ ψ₂ : CentralProfile) :
     (ψ₁.avg ψ₂).reflect = ψ₁.reflect.avg ψ₂.reflect := by
-  ext x
+  cases ψ₁
+  cases ψ₂
   rfl
 
 /-- **Exact diagonal symmetric cross-pairing of integer-free sub-lobe packets:** for any `k + 2 ≥ 4`,
@@ -809,6 +777,7 @@ private lemma integerFreePacket_sum_apply_eq_zero_imp {k : ℕ} (hN : 4 ≤ k + 
               rw [hnorm_mul]; push_cast; rfl
       · intro s _ hsr
         have hAsym := integerFreePacket_symm_cross_pairing hN K ha hab hb r s
+        dsimp only at hAsym
         rw [if_neg (Ne.symm hsr)] at hAsym
         change A r s + A s r = 0 at hAsym
         have hAsym_c : (A r s : ℂ) + (A s r : ℂ) = 0 := by
@@ -824,6 +793,7 @@ private lemma integerFreePacket_sum_apply_eq_zero_imp {k : ℕ} (hN : 4 ≤ k + 
   have hdiag_pos : ∀ r : Fin (K + 1), 0 < A r r + A r r := by
     intro r
     have hAr := integerFreePacket_symm_cross_pairing hN K ha hab hb r r
+    dsimp only at hAr
     rw [if_pos rfl] at hAr
     change A r r + A r r = _ at hAr
     rw [hAr]
@@ -899,6 +869,7 @@ private lemma integerFreePacket_right_sum_apply_eq_zero_imp {k : ℕ} (hN : 4 �
               rw [hnorm_mul]; push_cast; rfl
       · intro r _ hrs
         have hAsym := integerFreePacket_symm_cross_pairing hN K ha hab hb r s
+        dsimp only at hAsym
         rw [if_neg hrs] at hAsym
         change A r s + A s r = 0 at hAsym
         have hAsym_c : (A r s : ℂ) + (A s r : ℂ) = 0 := by
@@ -914,6 +885,7 @@ private lemma integerFreePacket_right_sum_apply_eq_zero_imp {k : ℕ} (hN : 4 �
   have hdiag_pos : ∀ s : Fin (K + 1), 0 < A s s + A s s := by
     intro s
     have hAs := integerFreePacket_symm_cross_pairing hN K ha hab hb s s
+    dsimp only at hAs
     rw [if_pos rfl] at hAs
     change A s s + A s s = _ at hAs
     rw [hAs]
@@ -962,8 +934,7 @@ private lemma exists_isotropic_subspace_disjoint_ker {k : ℕ} (hN : 4 ≤ k + 2
     rw [eq_bot_iff]
     rintro u ⟨huU, huKer⟩
     rw [Submodule.mem_bot]
-    rw [Submodule.mem_span_range_iff_exists_fun] at huU
-    obtain ⟨α, rfl⟩ := huU
+    obtain ⟨α, rfl⟩ := Submodule.mem_span_range_iff_exists_fun.mp huU
     have hα0 := integerFreePacket_sum_apply_eq_zero_imp hN K ha hab hb (α := α) huKer
     simp [hα0]
   exact ⟨U, hU_le, inferInstance, hU_dim, hdisj⟩
@@ -979,8 +950,7 @@ theorem unconditionalHardyOperator_infinite_neg_spectrum {k : ℕ} (hN : 4 ≤ k
   dsimp only
   let T := unconditionalHardyOperator hN ha hab.le hb
   letI : Fact (IsCompactOperator T) := ⟨unconditionalHardyOperator_compact hN ha hab.le hb⟩
-  intro hnot_inf
-  have hfin : Set.Finite {i : EigenIndex T | i.1.1.re < 0} := Set.not_infinite.mp hnot_inf
+  intro hfin
   let F := hfin.toFinset
   obtain ⟨U, hU_le, hU_fd, hU_dim, hU_disj⟩ :=
     exists_isotropic_subspace_disjoint_ker hN F.card ha hab hb
@@ -1004,8 +974,7 @@ theorem unconditionalHardyOperator_infinite_pos_spectrum {k : ℕ} (hN : 4 ≤ k
   dsimp only
   let T := unconditionalHardyOperator hN ha hab.le hb
   letI : Fact (IsCompactOperator T) := ⟨unconditionalHardyOperator_compact hN ha hab.le hb⟩
-  intro hnot_inf
-  have hfin : Set.Finite {i : EigenIndex T | 0 < i.1.1.re} := Set.not_infinite.mp hnot_inf
+  intro hfin
   let F := hfin.toFinset
   obtain ⟨U, hU_le, hU_fd, hU_dim, hU_disj⟩ :=
     exists_isotropic_subspace_disjoint_ker hN F.card ha hab hb
@@ -1027,11 +996,14 @@ theorem unconditionalHardyOperator_ne_zero {k : ℕ} (hN : 4 ≤ k + 2)
   letI : Fact (IsCompactOperator T) := ⟨unconditionalHardyOperator_compact hN ha hab.le hb⟩
   obtain ⟨i, _⟩ := (unconditionalHardyOperator_infinite_pos_spectrum hN ha hab hb).nonempty
   have hempty : IsEmpty (EigenIndex T) := by
-    have : T = 0 := h0
+    have hsym : T.IsSymmetric := unconditionalHardyOperator_symmetric hN ha hab.le hb
     exact ⟨fun j => by
       have hv := apply_eigenVec T j
-      have hnorm : ‖eigenVec T j‖ = 1 := (eigenVec_orthonormal T).1 j
-      rw [this, ContinuousLinearMap.zero_apply] at hv
+      have hnorm : ‖eigenVec T j‖ = 1 := (orthonormal_eigenVec hsym).1 j
+      have hTz : T (eigenVec T j) = 0 := by
+        change unconditionalHardyOperator hN ha hab.le hb (eigenVec T j) = 0
+        rw [h0, zero_apply]
+      rw [hTz] at hv
       have hne : j.1.1 ≠ 0 := j.1.2
       have he0 : eigenVec T j = 0 := (smul_eq_zero.mp hv.symm).resolve_left hne
       rw [he0, norm_zero] at hnorm

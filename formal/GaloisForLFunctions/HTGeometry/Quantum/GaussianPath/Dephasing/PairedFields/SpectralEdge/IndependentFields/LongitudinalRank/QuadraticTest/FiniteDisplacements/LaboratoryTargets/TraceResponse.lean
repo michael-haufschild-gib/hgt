@@ -21,13 +21,14 @@ theorem conserved_duhamel_trace {N : ℕ} (R X P : Matrix (Fin N→Bool) (Fin N�
     let U := exp (s • X)
     let V := exp (s • (-X))
     have huv : U*V=1 := by
+      letI : NormedAlgebra ℚ (Matrix (Fin N→Bool) (Fin N→Bool) ℂ) := .restrictScalars ℚ ℂ _
       dsimp only [U,V]
-      rw [smul_neg,←exp_add_of_commute (Commute.refl (s • X)).neg_right,add_neg_cancel,exp_zero]
+      rw [smul_neg,←NormedSpace.exp_add_of_commute (Commute.refl (s • X)).neg_right,add_neg_cancel,NormedSpace.exp_zero]
     have hcom : R*U=U*R := (hc.smul_right s).exp_right.eq
     change (R*(V*P*U)).trace=(R*P).trace
     rw [←mul_assoc R (V*P) U,Matrix.trace_mul_comm,←mul_assoc U R,hcom.symm,
       mul_assoc R U,←mul_assoc U V P,huv,one_mul]
-  have h := L.intervalIntegral_comp_comm ((continuous_duhamelConjugationIntegrand X P).intervalIntegrable 0 t)
+  have h := L.intervalIntegral_comp_comm (μ := volume) ((continuous_duhamelConjugationIntegrand X P).intervalIntegrable 0 t)
   simp_rw [point] at h
   rw [intervalIntegral.integral_const,sub_zero] at h
   change t • (R*P).trace=(R*duhamelConjugationPrimitive X P t).trace at h

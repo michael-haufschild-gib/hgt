@@ -87,8 +87,8 @@ theorem finiteStateComplement_divisor {ι κ : Type*} [Fintype ι] {a : ι → �
     MeromorphicAt (complementPartition a) s ∧
       meromorphicOrderAt (complementPartition a) s = meromorphicOrderAt riemannZeta s := by
   obtain ⟨han, hne⟩ := finiteStateSubsystem_unit h hs
-  refine ⟨(meromorphicAt_riemannZeta s).div han.meromorphicAt, ?_⟩
-  rw [complementPartition, meromorphicOrderAt_div (meromorphicAt_riemannZeta s) han.meromorphicAt,
+  refine ⟨(HTGeometry.meromorphicAt_riemannZeta s).div han.meromorphicAt, ?_⟩
+  rw [complementPartition, meromorphicOrderAt_div (HTGeometry.meromorphicAt_riemannZeta s) han.meromorphicAt,
     meromorphicOrderAt_eq_zero_of_analyticAt_ne_zero han hne, sub_zero]
 
 /-! ### Part 2: Exact-Complement Clock Return and Universal Laurent Excess Gauge Invariance -/
@@ -101,7 +101,7 @@ def continuedComplementReturn {ι : Type*} (a : ι → ℕ+) (p : Nat.Primes) (D
 theorem continuedComplementReturn_eq_mul {ι : Type*} (a : ι → ℕ+) (p : Nat.Primes) (D : ℕ+) :
     continuedComplementReturn a p D = subsystemTrace a * continuedClockReturn p D := by
   funext s
-  unfold continuedComplementReturn complementPartition continuedClockReturn
+  unfold continuedComplementReturn complementPartition continuedClockReturn deletedPartition
   simp only [Pi.div_apply, Pi.mul_apply, Pi.inv_apply]
   rw [mul_div_assoc', inv_div, div_eq_mul_inv]
 
@@ -127,7 +127,7 @@ private lemma continuedComplementReturn_order_of_unit {ι : Type*} {a : ι → �
     continuedClockReturn_order p D hs]
 
 private lemma continuedComplementReturn_coefficient_of_unit {ι : Type*} {a : ι → ℕ+}
-    (p : Nat.Primes) (D : ℕ+) {s : ℂ} (hs : 0 < s.re)
+    (p : Nat.Primes) (D : ℕ+) {s : ℂ} (_hs : 0 < s.re)
     (han : AnalyticAt ℂ (subsystemTrace a) s) (hne : subsystemTrace a s ≠ 0) :
     meromorphicTrailingCoeffAt (continuedComplementReturn a p D) s =
       subsystemTrace a s * meromorphicTrailingCoeffAt (continuedClockReturn p D) s := by
@@ -313,7 +313,7 @@ theorem global_complementVisibility_above_one {s : ℂ} (hs : 1 < s.re) :
     exact (div_le_one (hpv_pos.trans_le hle)).mpr hle
   · intro c hc
     by_contra hlt
-    push_neg at hlt
+    rw [not_le] at hlt
     set c' : ℝ := max c (1 / 2)
     have hc'_pos : 0 < c' := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
     have hc'_lt1 : c' < 1 := max_lt hlt (by norm_num)
@@ -321,15 +321,18 @@ theorem global_complementVisibility_above_one {s : ℂ} (hs : 1 < s.re) :
       intro hlb
       have hle := hglb.2 hlb
       have hgt : partitionVisibility s < partitionVisibility s / c' :=
-        lt_div_of_lt_one_right hpv_pos hc'_pos hc'_lt1
+        (lt_div_iff₀ hc'_pos).mpr (by nlinarith [hpv_pos, hc'_lt1])
       linarith
-    rw [mem_lowerBounds] at hnot_lb
-    push_neg at hnot_lb
-    obtain ⟨v, hv_mem, hv_lt⟩ := hnot_lb
+    rw [mem_lowerBounds, not_forall] at hnot_lb
+    obtain ⟨v, hv⟩ := hnot_lb
+    rw [_root_.not_imp, not_le] at hv
+    obtain ⟨hv_mem, hv_lt⟩ := hv
     have hv_pos : 0 < v := finite_visibility_pos hs0 hv_mem
     have hw_le : partitionVisibility s / v ≤ c := hc ⟨v, hv_mem, rfl⟩
-    have hw_gt : c' < partitionVisibility s / v :=
-      (lt_div_iff₀ hv_pos).mpr ((lt_div_iff₀ hc'_pos).mp hv_lt |>.trans_eq (mul_comm _ _))
+    have hw_gt : c' < partitionVisibility s / v := by
+      rw [lt_div_iff₀ hv_pos]
+      have := (lt_div_iff₀ hc'_pos).mp hv_lt
+      linarith
     have hc_le : c ≤ c' := le_max_left _ _
     linarith
 
@@ -373,9 +376,10 @@ theorem not_bddAbove_allComplementVisibilities_of_zeta_ne_zero
   have hδ_pos : 0 < δ := div_pos hpv_pos hB_pos
   have hnot_lb : ¬ (δ ∈ lowerBounds (allFiniteVisibilities s)) := fun hlb =>
     not_lt.mpr (hglb.2 hlb) hδ_pos
-  rw [mem_lowerBounds] at hnot_lb
-  push_neg at hnot_lb
-  obtain ⟨v, hv_mem, hv_lt⟩ := hnot_lb
+  rw [mem_lowerBounds, not_forall] at hnot_lb
+  obtain ⟨v, hv⟩ := hnot_lb
+  rw [_root_.not_imp, not_le] at hv
+  obtain ⟨hv_mem, hv_lt⟩ := hv
   have hv_pos : 0 < v := finite_visibility_pos hlo hv_mem
   have hw_mem : partitionVisibility s / v ∈ allComplementVisibilities s := by
     rw [allComplementVisibilities_eq_image hlo]

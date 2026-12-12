@@ -67,6 +67,7 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnSpacing.Couplin
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.EntrySensitivity.FirstCrossing
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.EntrySensitivity.MovingOrigin
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.EntrySensitivity.StableDates.Response
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.EntrySensitivity.StableDates.Readings.Forecasts
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.SuccessiveCrossings
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.MaximumWindow
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Startup.FirstDip

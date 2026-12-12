@@ -32,9 +32,8 @@ theorem field_derivative_trace {N : ℕ} (H P : selfAdjoint (M N)) (x t : ℝ) (
   have hX := imaginary_skew hB
   have hZ := imaginary_skew P.2
   have hd := hasDerivAt_autonomousPerturbedEndpoint_zero X Z hX hZ ht
-  have hshift : HasDerivAt (fun y : ℝ => y-x) 1 x := (hasDerivAt_id x).sub_const x
-  have h₀ : x-x=0 := sub_self x
-  have hd' := (show HasDerivAt (autonomousPerturbedEndpoint X Z t) (U*S) (x-x) from h₀ ▸ hd).comp x hshift
+  have hd' := HasDerivAt.comp_sub_const x x
+    (show HasDerivAt (autonomousPerturbedEndpoint X Z t) (U*S) (x-x) by rw [sub_self]; exact hd)
   have he (y : ℝ) : autonomousPerturbedEndpoint X Z t (y-x)=unitaryEvolution (H.val+y • P.val) t := by
     have hy : H.val+y • P.val=B+(y-x) • P.val := by
       dsimp only [B]
@@ -42,7 +41,7 @@ theorem field_derivative_trace {N : ℕ} (H P : selfAdjoint (M N)) (x t : ℝ) (
     dsimp only [autonomousPerturbedEndpoint,X,Z,unitaryEvolution]
     rw [hy,smul_add,smul_comm (-Complex.I) (y-x)]
   refine ⟨U*S,?_,?_,?_⟩
-  · simpa only [Function.comp_def,he,one_smul] using hd'
+  · simpa only [he] using hd'
   · rw [CStarRing.norm_mem_unitary_mul _ (unitaryEvolution_mem_unitary hB t)]
     have hm : ‖S‖ ≤ ‖Z‖*|t-0| :=
       intervalIntegral.norm_integral_le_of_norm_le_const (fun s _ => (norm_exp_conjugation_eq X Z hX s).le)
