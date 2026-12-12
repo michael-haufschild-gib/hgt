@@ -1,3 +1,12 @@
+Warning: truncated output (original token count: 15051)
+Total output lines: 555
+
+Warning: truncated output (original token count: 15053)
+Total output lines: 553
+
+Warning: truncated output (original token count: 15084)
+Total output lines: 552
+
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Startup.ConnectedGates.ReturnAnnulus
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.SpanningOccupation.PhysicalBand
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.SpanningOccupation.Threshold
@@ -119,6 +128,15 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SpinExte
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SpinExtension.DirectedBond.Gaussian.SortedRank
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.Rank.NecessaryOrder.Physical
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.Rank.NecessaryOrder.ControlCharts
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.IsospectralFrames.LeastOrder
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.IsospectralFrames.SparseCharges
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Physical
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Charges.Longitudinal
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Law.Gap
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Variation.Gaussian
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Contacts.Forecast
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PrunedSpectrum.Original
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PrunedSpectrum.FixedResolution.Physical
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SpinExtension.DirectedBond.Gaussian.FirstPassage.PhysicalClocks
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SpinExtension.DirectedBond.Gaussian.FirstPassage.RegularRegion
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.Doublets.Degree.PrefixTail
@@ -276,13 +294,7 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.Ballis
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.BallisticWindows.Horizon
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeTail.FrontierSeries
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeTail.WindowTail
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeTail.TailFloor
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeTail.FixedDates
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.CommutatorBound
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.ThreeLayers
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.ChainBound
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.DecoupledSpread
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.BlockFit
+import GaloisForL…51 tokens truncated…
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.FixedDateCeiling
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.RampCeiling.BlockCircuits
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.RampCeiling.GaussianRamp
