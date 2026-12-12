@@ -33,7 +33,8 @@ open scoped ComplexConjugate InnerProductSpace Topology Classical BigOperators
 noncomputable section
 set_option autoImplicit false
 
-local instance (M : ℕ) : DecidablePred (fun χ : DirichletCharacter ℂ M => χ.Odd) :=
+local instance instDecidableOddCharStage2Engine (M : ℕ) :
+    DecidablePred (fun χ : DirichletCharacter ℂ M => χ.Odd) :=
   fun _ => Classical.propDecidable _
 
 /-- Left abscissa `59987 / 160000 = 139987 / 160000 - 1 / 2 < 3 / 8 < 1 / 2` of the unconditional

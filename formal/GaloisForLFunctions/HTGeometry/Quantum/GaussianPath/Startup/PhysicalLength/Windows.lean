@@ -54,10 +54,10 @@ def Localized (X : Readout) (D : ℝ) :=
     let j := e.val-R
     let L := 2*R+2
     let ω' := extendWindow j (readWindow j L ω)
-    |X (pathPauliDisorderShell ω' n) e t-X (pathPauliDisorderShell ω n) e t| ≤ D*|t|*γ
+    |X (pathPauliDisorderShell ω' n) e t-X (pathPauliDisorderShell ω n) e t| ≤ D*|t| *γ
 
 private theorem pass (hloc : Localized X D) (ω : PathPauliDisorder) (e : Fin (n+1))
-    (hl : R≤e.val) (hr : e.val+R≤n) (herr : D*|t|*γ≤c)
+    (hl : R≤e.val) (hr : e.val+R≤n) (herr : D*|t| *γ≤c)
     (h : readWindow (e.val-R) (2*R+2) ω∉reject X R γ c t e) :
     usable X R γ c t ω e := by
   have hs : ω∉failedStrips γ R e.val := fun hf => h (Or.inl ((window_guards ω R e.val γ hl).mpr hf))
@@ -73,7 +73,7 @@ private theorem region (hloc : Localized X D)
     (hmeas : ∀ {n : ℕ} (e : Fin (n+1)) (t : ℝ),
       Measurable fun ω => X (pathPauliDisorderShell ω n) e t)
     (hnn : ∀ {n : ℕ} (u : PathShell n) (e : Fin (n+1)) (t : ℝ), 0 ≤ X u e t) {p : ℝ} (e : Fin (n+1))
-    (hl : R≤e.val) (hr : e.val+R≤n) (herr : D*|t|*γ≤c)
+    (hl : R≤e.val) (hr : e.val+R≤n) (herr : D*|t| *γ≤c)
     (hs : ∀ j, pathPauliDisorderLaw.real (absentStrip γ R j)≤p)
     (hp : pathPauliDisorderLaw.real {ω | |X (pathPauliDisorderShell ω n) e t|≤3*c} ≤ p) :
     (windowLaw (2*R+2)).real (reject X R γ c t e) ≤ 3*p := by
@@ -103,7 +103,7 @@ private theorem region (hloc : Localized X D)
 private def shifted (X : Readout) (n R : ℕ) (γ c t : ℝ) (s : ℕ) : Set (WindowRows (2*R+2)) :=
   if h : s+R+R≤n then reject X R γ c t (n:=n) ⟨s+R,by omega⟩ else ∅
 
-theorem failed_count (hloc : Localized X D) (n : ℕ) (ω : PathPauliDisorder) (herr : D*|t|*γ≤c) (R : ℕ) :
+theorem failed_count (hloc : Localized X D) (n : ℕ) (ω : PathPauliDisorder) (herr : D*|t| *γ≤c) (R : ℕ) :
     (missing X n R γ c t ω).card ≤ 2*R+
       ((Finset.range (n+1)).filter fun s => readWindow s (2*R+2) ω∈shifted X n R γ c t s).card := by
   let B := univ.filter fun e : Fin (n+1) => e.val<R ∨ n<e.val+R
@@ -139,7 +139,7 @@ private theorem local_tail (hloc : Localized X D)
     (hmeas : ∀ {n : ℕ} (e : Fin (n+1)) (t : ℝ),
       Measurable fun ω => X (pathPauliDisorderShell ω n) e t)
     (hnn : ∀ {n : ℕ} (u : PathShell n) (e : Fin (n+1)) (t : ℝ), 0 ≤ X u e t) {p : ℝ} (hp : 0<p)
-    (herr : D*|t|*γ≤c)
+    (herr : D*|t| *γ≤c)
     (hs : ∀ j, pathPauliDisorderLaw.real (absentStrip γ R j)≤p)
     (hh : ∀ e : Fin (n+1), R≤e.val → e.val+R≤n →
       pathPauliDisorderLaw.real {ω | |X (pathPauliDisorderShell ω n) e t|≤3*c} ≤ p)
@@ -212,7 +212,7 @@ theorem window_tail (hloc : Localized X D)
   intro t ht
   have hl : 2*(R:ℝ)+4*p*L ≤ n*(4*p) :=
     (div_le_iff₀ (by positivity : 0<4*p)).mp (hn₀.le.trans (Nat.cast_le.mpr hn))
-  have hweak : D*|t|*γ≤c := by
+  have hweak : D*|t| *γ≤c := by
     have htime : |t|≤|T|+1 := by
       rw [abs_of_pos (ha.trans_le ht.1)]
       linarith only [ht.2,le_abs_self T]
@@ -304,19 +304,14 @@ private theorem color_bound (ω : PathPauliDisorder) (ht : |t|≤|T|+1)
   rw [←inner_conj_symm,Complex.norm_conj]
   exact (color_pair ω ht (hs j hj) hl (he j hj i hi)).trans hγ
 
-/-- Every test missed by a common correlated unit vector is charged
-either to the physical exceptional set or to a constant per color. -/
-theorem all_colors (ω : PathPauliDisorder) (ht : |t|≤|T|+1)
-    (hR : 0<R) (hb : 0<b) (hc : 0<c) (hγ : charge r T*γ≤(c*b)^2/2)
-    {y : Vec (n+2) r} (hy : ‖y‖=1) (ho : b≤‖inner ℂ y (observedState r n t ω)‖)
-    (s : Finset (Fin (n+1))) (h : ∀ i ∈ s, alt (leftBlock i) y=0) :
-    (s.card:ℝ) ≤ (missing r n R γ c t ω).card+R*cost r b c := by
-  let F := missing r n R γ c t ω
+/-- One constant per residue class suffices after discarding the
+failed windows. -/
+theorem LocalWindow.colors {L : ℕ} (hL : 0<L) {M : ℝ}
+    (s F : Finset (Fin (n+1)))
+    (h : ∀ G ⊆ s \ F, (∀ i∈G, ∀ j∈G, i.val%L=j.val%L) → (G.card:ℝ)≤M) :
+    (s.card:ℝ)≤F.card+L*M := by
   let G := s \ F
-  let f (e : Fin (n+1)) := e.val%R
-  have hg (e) (he : e ∈ G) : usable r R γ c t ω e := by
-    by_contra hn
-    exact (mem_sdiff.mp he).2 (mem_filter.mpr ⟨mem_univ _,hn⟩)
+  let f (e : Fin (n+1)) := e.val%L
   have h₁ : s ⊆ F∪G := by
     intro i hi
     by_cases h : i ∈ F
@@ -325,16 +320,28 @@ theorem all_colors (ω : PathPauliDisorder) (ht : |t|≤|T|+1)
   have hsum : (s.card:ℝ) ≤ (F.card:ℝ)+G.card := by
     exact_mod_cast (card_le_card h₁).trans (card_union_le ..)
   refine hsum.trans (add_le_add le_rfl ?_)
-  have hf : Set.MapsTo f G (Finset.range R) := fun i _ => mem_range.mpr (Nat.mod_lt _ hR)
+  have hf : Set.MapsTo f G (Finset.range L) := fun i _ => mem_range.mpr (Nat.mod_lt _ hL)
   rw [card_eq_sum_card_fiberwise hf,Nat.cast_sum]
   calc
-    _ ≤ ∑ _i ∈ Finset.range R, cost r b c := by
-      refine sum_le_sum fun k _ => color_bound ω ht hb hc hγ hy ho _
-        (fun _ hi => hg _ (mem_filter.mp hi).1)
-        (fun _ hi => h _ (mem_sdiff.mp (mem_filter.mp hi).1).1) ?_
+    _ ≤ ∑ _i ∈ Finset.range L, M := by
+      refine sum_le_sum fun k _ => h _ (filter_subset ..) ?_
       intro i hi j hj
       exact (mem_filter.mp hi).2.trans (mem_filter.mp hj).2.symm
     _ = _ := by rw [sum_const,card_range,nsmul_eq_mul]
+
+/-- Every test missed by a common correlated unit vector is charged
+either to the physical exceptional set or to a constant per color. -/
+theorem all_colors (ω : PathPauliDisorder) (ht : |t|≤|T|+1)
+    (hR : 0<R) (hb : 0<b) (hc : 0<c) (hγ : charge r T*γ≤(c*b)^2/2)
+    {y : Vec (n+2) r} (hy : ‖y‖=1) (ho : b≤‖inner ℂ y (observedState r n t ω)‖)
+    (s : Finset (Fin (n+1))) (h : ∀ i ∈ s, alt (leftBlock i) y=0) :
+    (s.card:ℝ) ≤ (missing r n R γ c t ω).card+R*cost r b c := by
+  apply LocalWindow.colors hR
+  intro G hG he
+  refine color_bound ω ht hb hc hγ hy ho G ?_
+    (fun _ hi => h _ (mem_sdiff.mp (hG hi)).1) he
+  intro i hi
+  exact of_not_not fun hn => (mem_sdiff.mp (hG hi)).2 (mem_filter.mpr ⟨mem_univ _,hn⟩)
 
 def obstruction (r n : ℕ) (t η b : ℝ) : Set PathPauliDisorder :=
   {ω | ∃ y : Vec (n+2) r, ‖y‖=1 ∧ b≤‖inner ℂ y (observedState r n t ω)‖ ∧
@@ -352,34 +359,34 @@ private theorem density_scale (r : ℕ) (T : ℝ) (hr : 0<r) (hc : 0<c) (hb : 0<
   rw [mul_comm,←le_div_iff₀ hB]
   exact min_le_right ..
 
-theorem exponential (hr : 0<r) {η : ℝ} (ha : 0<A) (hη : 0<η) (hb : 0<b) (T : ℝ) :
+theorem LocalWindow.exponential {X : LocalWindow.Readout} {p M : ℝ} (ha : 0<A) (hp : 0<p)
+    (S : ℕ → ℝ → Set PathPauliDisorder)
+    (hbad : ∀ᶠ n : ℕ in atTop, ∀ t∈Set.Icc A T,
+      pathPauliDisorderLaw.real {ω | 8*p*(n+1:ℕ)≤((LocalWindow.missing X n R γ c t ω).card:ℝ)}
+        ≤ (2*R+2:ℕ)*Real.exp (-2*p^2*(n/(2*R+2)+1:ℕ)))
+    (hcount : ∀ n t, |t|≤|T|+1 → ∀ ω∈S n t,
+      16*p*(n+1:ℕ)≤((LocalWindow.missing X n R γ c t ω).card:ℝ)+M) :
     ∃ L>0, ∃ α>0, ∀ᶠ n : ℕ in atTop, ∀ t∈Set.Icc A T,
-      pathPauliDisorderLaw.real (obstruction r n t η b)≤ L*Real.exp (-α*n) := by
-  let p := η/16
-  have hp : 0<p := by unfold p; positivity
-  obtain ⟨c,hc,hs⟩ := window_tail (T:=T) ha hp hr
-  obtain ⟨γ,hγ,h₁,h₂⟩ := density_scale r T hr hc hb
-  obtain ⟨R,hR,hbad⟩ := hs γ hγ h₁
+      pathPauliDisorderLaw.real (S n t)≤ L*Real.exp (-α*n) := by
   let L := 2*R+2
   have hL : 0<(L:ℝ) := by dsimp only [L]; positivity
   let α := 2*p^2/(L:ℝ)
   have hα : 0<α := by unfold α; positivity
-  obtain ⟨n₀,hn₀⟩ := exists_nat_gt (R*cost r b c/(8*p))
+  obtain ⟨n₀,hn₀⟩ := exists_nat_gt (M/(8*p))
   refine ⟨L,hL,α,hα,?_⟩
   filter_upwards [hbad,eventually_ge_atTop n₀] with n hn hnn
   intro t ht
   have htime : |t|≤|T|+1 := by
     rw [abs_of_pos (ha.trans_le ht.1)]
     linarith only [le_abs_self T,ht.2]
-  have hconst : R*cost r b c ≤ (n+1:ℕ)*(8*p) :=
+  have hconst : M ≤ (n+1:ℕ)*(8*p) :=
     (div_le_iff₀ (by positivity : 0<8*p)).mp (hn₀.le.trans (Nat.cast_le.mpr (by omega)))
-  have hsub : obstruction r n t η b ⊆
-      {ω | 8*p*(n+1:ℕ)≤((missing r n R γ c t ω).card:ℝ)} := by
-    rintro ω ⟨y,hy,ho,s,hc',h⟩
-    have hq := all_colors ω htime (hr.trans hR) hb hc h₂ hy ho s h
-    change 8*p*(n+1:ℕ)≤((missing r n R γ c t ω).card:ℝ)
-    dsimp only [p] at hconst ⊢
-    linarith only [hconst,hq,hc']
+  have hsub : S n t ⊆
+      {ω | 8*p*(n+1:ℕ)≤((LocalWindow.missing X n R γ c t ω).card:ℝ)} := by
+    intro ω hw
+    have hq := hcount n t htime ω hw
+    change 8*p*(n+1:ℕ)≤((LocalWindow.missing X n R γ c t ω).card:ℝ)
+    linarith only [hconst,hq]
   refine ((measureReal_mono (μ:=pathPauliDisorderLaw) hsub (measure_ne_top _ _)).trans (hn t ht)).trans ?_
   apply mul_le_mul_of_nonneg_left _ hL.le
   apply Real.exp_le_exp.mpr
@@ -395,6 +402,20 @@ theorem exponential (hr : 0<r) {η : ℝ} (ha : 0<A) (hη : 0<η) (hb : 0<b) (T 
   change -2*p^2*((n/L+1:ℕ):ℝ) ≤ -(2*p^2/(L:ℝ))*n
   exact (show -2*p^2*((n/L+1:ℕ):ℝ) = -(2*p^2*((n/L+1:ℕ):ℝ)) by ring).le.trans
     ((neg_le_neg hprod).trans_eq (by ring))
+
+theorem exponential (hr : 0<r) {η : ℝ} (ha : 0<A) (hη : 0<η) (hb : 0<b) (T : ℝ) :
+    ∃ L>0, ∃ α>0, ∀ᶠ n : ℕ in atTop, ∀ t∈Set.Icc A T,
+      pathPauliDisorderLaw.real (obstruction r n t η b)≤ L*Real.exp (-α*n) := by
+  let p := η/16
+  have hp : 0<p := by unfold p; positivity
+  obtain ⟨c,hc,hs⟩ := window_tail (T:=T) ha hp hr
+  obtain ⟨γ,hγ,h₁,h₂⟩ := density_scale r T hr hc hb
+  obtain ⟨R,hR,hbad⟩ := hs γ hγ h₁
+  refine LocalWindow.exponential (M:=R*cost r b c) ha hp
+    (fun n t => obstruction r n t η b) hbad ?_
+  rintro n t htime ω ⟨y,hy,ho,s,hc',h⟩
+  rw [show 16*p=η by unfold p; ring]
+  exact hc'.trans (all_colors ω htime (hr.trans hR) hb hc h₂ hy ho s h)
 
 #print axioms all_colors
 #print axioms exponential

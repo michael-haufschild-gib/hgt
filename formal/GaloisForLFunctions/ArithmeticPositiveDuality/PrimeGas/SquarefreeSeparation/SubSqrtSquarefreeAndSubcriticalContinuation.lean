@@ -542,10 +542,8 @@ theorem exists_squarefree_error_rpow_of_riemannHypothesis
     by_cases hlt1 : z.re < 1
     · exact (_root_.RHTower.riemannHypothesis_iff_riemannZeta_ne_zero_of_mem_upper_strip.mp hRH)
         z hz hlt1
-    · push Not at hlt1
-      rcases lt_or_eq_of_le hlt1 with hgt1 | heq1
-      · exact riemannZeta_ne_zero_of_one_lt_re hgt1
-      · exact riemannZeta_ne_zero_of_one_le_re (by linarith)
+    · exact GaloisForLFunctions.MetaplecticMobiusDescent.CubicEisenstein.riemannZeta_ne_zero_of_69993_div_80000_lt_re
+        (by linarith)
   obtain ⟨C₀, hC₀_nn, hC₀⟩ := _root_.RHTower.mobiusMertens_subpower_of_zeroFree
     le_rfl (by norm_num) hzf (b - 1 / 2) (by linarith)
   set C_M : ℝ := (2 : ℝ) ^ b * C₀
@@ -1074,9 +1072,11 @@ theorem exists_closedHalfPlane_squarefree_quotient_and_dyadic_error :
           squarefreeRegularPart s₀‖ ≤
         2 * (C_sqf * 18 * X ^ (-(1 / 34 : ℝ))) :=
       mul_le_mul h2s_norm hb2 (norm_nonneg _) zero_le_two
-    have h54_le87 : (54 : ℝ) ≤ 87 := by norm_num
-    have hXr_nn : 0 ≤ X ^ (-(1 / 34 : ℝ)) := Real.rpow_nonneg hx_pos.le _
-    nlinarith
+    have h54 : C_sqf * 18 * X ^ (-(1 / 34 : ℝ)) + 2 * (C_sqf * 18 * X ^ (-(1 / 34 : ℝ))) ≤
+        87 * C_sqf * X ^ (-(1 / 34 : ℝ)) := by
+      have : 0 ≤ C_sqf * X ^ (-(1 / 34 : ℝ)) := mul_nonneg hC_pos.le hXr_nn
+      linarith
+    linarith
 
 /-- **Critical-Line Convergence and Zero Detection by `dyadicSquarefreeDifference`:**
 1. at `s = 1 / 2`, `dyadicSquarefreeDifference X (1 / 2) → 0` unconditionally as `X → +∞`;

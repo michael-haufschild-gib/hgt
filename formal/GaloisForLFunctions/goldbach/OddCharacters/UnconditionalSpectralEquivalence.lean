@@ -57,13 +57,13 @@ theorem algHom_quaternion_I_re (f : ℂ →ₐ[ℝ] ℍ) : (f Complex.I).re = 0 
   have hJ2 : J * J = -1 := by
     dsimp only [J]
     rw [← map_mul, Complex.I_mul_I, map_neg, map_one]
-  have hre : (J * J).re = (-1 : ℍ).re := congrArg Quaternion.re hJ2
-  have hi : (J * J).imI = (-1 : ℍ).imI := congrArg Quaternion.imI hJ2
-  have hj : (J * J).imJ = (-1 : ℍ).imJ := congrArg Quaternion.imJ hJ2
-  have hk : (J * J).imK = (-1 : ℍ).imK := congrArg Quaternion.imK hJ2
-  simp only [Quaternion.mul_re, Quaternion.mul_imI, Quaternion.mul_imJ, Quaternion.mul_imK,
-    Quaternion.neg_re, Quaternion.one_re, Quaternion.neg_imI, Quaternion.one_imI,
-    Quaternion.neg_imJ, Quaternion.one_imJ, Quaternion.neg_imK, Quaternion.one_imK,
+  have hre : (J * J).re = (-1 : ℍ).re := congrArg (fun q : ℍ => q.re) hJ2
+  have hi : (J * J).imI = (-1 : ℍ).imI := congrArg (fun q : ℍ => q.imI) hJ2
+  have hj : (J * J).imJ = (-1 : ℍ).imJ := congrArg (fun q : ℍ => q.imJ) hJ2
+  have hk : (J * J).imK = (-1 : ℍ).imK := congrArg (fun q : ℍ => q.imK) hJ2
+  simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul,
+    Quaternion.re_neg, Quaternion.re_one, Quaternion.imI_neg, Quaternion.imI_one,
+    Quaternion.imJ_neg, Quaternion.imJ_one, Quaternion.imK_neg, Quaternion.imK_one,
     neg_zero] at hre hi hj hk
   have hpoly : 4 * J.re ^ 4 + 4 * J.re ^ 2 = 0 := by
     calc
@@ -86,8 +86,8 @@ theorem algHom_quaternion_re (f : ℂ →ₐ[ℝ] ℍ) (z : ℂ) : (f z).re = z.
   have hz : z = z.re • (1 : ℂ) + z.im • Complex.I := by
     apply Complex.ext <;> simp
   conv_lhs => rw [hz]
-  rw [map_add, map_smul, map_smul, map_one, Quaternion.add_re, Quaternion.smul_re,
-    Quaternion.smul_re, Quaternion.one_re, algHom_quaternion_I_re f]
+  rw [map_add, map_smul, map_smul, map_one, Quaternion.re_add, Quaternion.re_smul,
+    Quaternion.re_smul, Quaternion.re_one, smul_eq_mul, smul_eq_mul, algHom_quaternion_I_re f]
   ring
 
 /-! ## Bidirectional quaternionic spectral equivalences and functional equation -/
@@ -124,11 +124,16 @@ private lemma eigenvalue_sq_le_hsNormSq (hs : T.IsSymmetric) (hT : IsHilbertSchm
   have h := _root_.RHTower.sum_norm_sq_apply_le_hsNormSq hT
     (horth.comp (fun j : ({i} : Finset (EigenIndex T)) => (j : EigenIndex T))
       Subtype.val_injective)
-  rw [← Finset.sum_coe_sort ({i} : Finset (EigenIndex T))
-    (fun j : EigenIndex T => ‖T (eigenVec T j)‖ ^ 2), Finset.sum_singleton,
-    ← eigenvalue_sq_eq_norm_apply_sq hs i] at h
-  exact h
+  calc
+    i.1.1.re ^ 2 = ∑ j ∈ ({i} : Finset (EigenIndex T)), j.1.1.re ^ 2 := by
+      simp only [Finset.sum_singleton]
+    _ = ∑ j : ({i} : Finset (EigenIndex T)), (j : EigenIndex T).1.1.re ^ 2 :=
+      (Finset.sum_coe_sort ({i} : Finset (EigenIndex T))
+        (fun j : EigenIndex T => j.1.1.re ^ 2)).symm
+    _ ≤ hsNormSq T := by
+      simpa only [Function.comp_apply, ← eigenvalue_sq_eq_norm_apply_sq hs] using h
 
+omit [CompleteSpace H] in
 /-- Complex-plane functional equation `spectralProduct T δ (1 - z) = spectralProduct T δ z`. -/
 theorem spectralProduct_symm (δ : ℝ) (z : ℂ) :
     spectralProduct T δ (1 - z) = spectralProduct T δ z := by
@@ -266,7 +271,7 @@ theorem quaternionSpectralProduct_unconditional_zeroFree_strip (hs : T.IsSymmetr
   refine ⟨hright, fun q hq => ?_⟩
   rw [← quaternionSpectralProduct_symm hs hT δ q]
   apply hright (1 - q)
-  simp only [Quaternion.sub_re, Quaternion.one_re]
+  simp only [Quaternion.re_sub, Quaternion.re_one]
   linarith only [hq]
 
 end AbstractOperator
@@ -274,7 +279,7 @@ end AbstractOperator
 /-! ## GRH-free Stage-2 quaternionic spectral product and boundary-calibrated Goldbach scale -/
 
 /-- Compactness `Fact` instance for `unconditionalHardyOperator` across `[a, b] ⊂ (59987/160000, 1/2)`. -/
-def unconditionalHardyOperator_factCompact {n : ℕ} (hN : 4 ≤ n + 1)
+instance unconditionalHardyOperator_factCompact {n : ℕ} (hN : 4 ≤ n + 1)
     {a b : ℝ} (ha : stage2StripEdge < a) (hab : a ≤ b) (hb : b < 1 / 2) :
     Fact (IsCompactOperator (unconditionalHardyOperator hN ha hab hb)) :=
   ⟨unconditionalHardyOperator_compact hN ha hab hb⟩
@@ -292,8 +297,7 @@ theorem stage2SpectralScale_pos (a : ℝ) {N : ℕ} (hN : 1 < N) :
 any closed substrip `[a, b] ⊂ (59987 / 160000, 1 / 2)` — defined with zero `modulusGRH` premise. -/
 def unconditionalStage2SpectralProduct {k : ℕ} (hN : 4 ≤ k + 2)
     {a b : ℝ} (ha : stage2StripEdge < a) (hab : a ≤ b) (hb : b < 1 / 2) (q : ℍ) : ℍ :=
-  @quaternionSpectralProduct _ _ _ _ (unconditionalHardyOperator (n := k + 1) hN ha hab hb)
-    (unconditionalHardyOperator_factCompact (n := k + 1) hN ha hab hb)
+  quaternionSpectralProduct (unconditionalHardyOperator (n := k + 1) hN ha hab hb)
     (stage2SpectralScale a (k + 2)) q
 
 /-- Quaternionic functional equation `P_{a, b}(k + 2; 1 - q) = P_{a, b}(k + 2; q)` with zero
@@ -302,7 +306,7 @@ theorem unconditionalStage2SpectralProduct_symm {k : ℕ} (hN : 4 ≤ k + 2)
     {a b : ℝ} (ha : stage2StripEdge < a) (hab : a ≤ b) (hb : b < 1 / 2) (q : ℍ) :
     unconditionalStage2SpectralProduct hN ha hab hb (1 - q) =
       unconditionalStage2SpectralProduct hN ha hab hb q := by
-  letI := unconditionalHardyOperator_factCompact (n := k + 1) hN ha hab hb
+  unfold unconditionalStage2SpectralProduct
   exact quaternionSpectralProduct_symm
     (unconditionalHardyOperator_symmetric (n := k + 1) hN ha hab hb)
     (unconditionalHardyOperator_hilbertSchmidt (n := k + 1) hN ha hab hb)
@@ -315,11 +319,11 @@ theorem unconditionalStage2SpectralProduct_critical_iff {k : ℕ} (hN : 4 ≤ k 
     {a b : ℝ} (ha : stage2StripEdge < a) (hab : a ≤ b) (hb : b < 1 / 2) :
     (∀ q : ℍ, unconditionalStage2SpectralProduct hN ha hab hb q = 0 → q.re = 1 / 2) ↔
       ‖unconditionalHardyOperator (n := k + 1) hN ha hab hb‖ ≤ stage2SpectralScale a (k + 2) := by
-  letI := unconditionalHardyOperator_factCompact (n := k + 1) hN ha hab hb
+  unfold unconditionalStage2SpectralProduct
   exact quaternionSpectralProduct_critical_iff_norm_le
     (unconditionalHardyOperator_symmetric (n := k + 1) hN ha hab hb)
     (unconditionalHardyOperator_hilbertSchmidt (n := k + 1) hN ha hab hb)
-    (stage2SpectralScale_pos a (by omega))
+    (stage2SpectralScale_pos a (N := k + 2) (by omega))
 
 /-- **Unconditional relative power-saving decay** across the entire open half-line `a < 1 / 2`:
 `N^{2a} * stage2SpectralScale a N / singularSeries N → 0` as `N → ∞`. -/
@@ -332,7 +336,7 @@ theorem stage2PowerSavingScale_div_singularSeries_tendsto {a : ℝ} (ha : a < 1 
   have hlog := (isLittleO_log_rpow_rpow_atTop 3 h12a).tendsto_div_nhds_zero
   have hnat : Tendsto (fun N : ℕ => Real.log N ^ 3 / (N : ℝ) ^ (1 - 2 * a)) atTop (𝓝 0) := by
     simpa only [Function.comp_def, ← Real.rpow_natCast, Nat.cast_ofNat] using
-      hlog.comp (tendsto_natCast_atTop_atTop (R := ℝ))
+      hlog.comp tendsto_natCast_atTop_atTop
   have hlim : Tendsto
       (fun N : ℕ => Real.sqrt ((Real.log N ^ 3 / (N : ℝ) ^ (1 - 2 * a)) / c)) atTop (𝓝 0) := by
     simpa only [Function.comp_def, zero_div, Real.sqrt_zero] using
@@ -385,11 +389,9 @@ theorem stage2PowerSavingScale_div_singularSeries_tendsto {a : ℝ} (ha : a < 1 
     exact Real.sqrt_le_sqrt
       (div_le_div_of_nonneg_left hn hc (two_mul_twinPrimeConstant_le N))
 
-/-- **GRH-free Stage-2 spectral consequence:** any even-target sequence satisfying the quaternionic
-critical-line condition on `[a, b] ⊂ (59987 / 160000, 1 / 2)` (equivalently
-`‖T_{k+2, a, b}‖ ≤ stage2SpectralScale a (k + 2)`, with zero `eventualEvenGRH` hypothesis) has
-quantitative central-third Goldbach representations `≥ (φ.mass / 4) S(N) N / (log N)²`. -/
-theorem centralPrimePairs_of_stage2SpectralCritical (φ : TestWeight)
+/-- **GRH-free Stage-2 eventual spectral equivalence** across all large even targets `k + 2` on
+`[a, b] ⊂ (59987 / 160000, 1 / 2)` (with zero `eventualEvenGRH` hypothesis). -/
+theorem eventual_stage2SpectralCritical_iff
     {a b : ℝ} (ha : stage2StripEdge < a) (hab : a < b) (hb : b < 1 / 2) :
     (∀ᶠ k : ℕ in atTop, Even (k + 2) → ∀ (hN : 4 ≤ k + 2) (q : ℍ),
         unconditionalStage2SpectralProduct hN ha hab.le hb q = 0 → q.re = 1 / 2) ↔

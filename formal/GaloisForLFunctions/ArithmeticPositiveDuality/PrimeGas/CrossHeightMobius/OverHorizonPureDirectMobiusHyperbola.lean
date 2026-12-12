@@ -280,6 +280,213 @@ theorem convolvedGaussianDirectSum_moebius_eq_cutoff_sub_quotient_sum
 
 /-! ### Part 2: Over-Horizon Pure-Direct Zero-Dual Möbius Sieve on the Right Critical Strip -/
 
+private lemma abs_moebiusReal_le_one' (d : ℕ) : |moebiusReal d| ≤ 1 := by
+  unfold moebiusReal
+  by_cases hsq : Squarefree d
+  · rw [ArithmeticFunction.moebius_apply_of_squarefree hsq, Int.cast_pow, Int.cast_neg,
+      Int.cast_one, abs_pow, abs_neg, abs_one, one_pow]
+  · rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hsq, Int.cast_zero, abs_zero]
+    exact zero_le_one
+
+private lemma div_two_mul_le_nat_div' {X d : ℕ} (hd1 : 1 ≤ d) (hdX : d ≤ X) :
+    (X : ℝ) / (2 * (d : ℝ)) ≤ ((X / d : ℕ) : ℝ) := by
+  have hq1 : 1 ≤ X / d := (Nat.le_div_iff_mul_le hd1).mpr (by simpa using hdX)
+  have hlt : X < 2 * d * (X / d) := by
+    have hdiv := Nat.div_add_mod X d
+    have hmod : X % d < d := Nat.mod_lt X hd1
+    have hd_le : d ≤ d * (X / d) := Nat.le_mul_of_pos_right d hq1
+    rw [mul_assoc, two_mul]; linarith
+  have hle_r : (X : ℝ) ≤ (2 * (d : ℝ)) * ((X / d : ℕ) : ℝ) := by exact_mod_cast hlt.le
+  exact (div_le_iff₀ (by positivity : 0 < 2 * (d : ℝ))).mpr (by linarith)
+
+private lemma norm_sub_sub_le_of_bounds' {u v w : ℂ} {a b c d : ℝ}
+    (hu : ‖u‖ ≤ a) (hv : ‖v‖ ≤ b) (hw : ‖w‖ ≤ c) (hd : 0 ≤ d) :
+    ‖u - v - w‖ ≤ a + b + c + d := by
+  have h1 := norm_sub_le (u - v) w
+  have h2 := norm_sub_le u v
+  linarith only [h1, h2, hu, hv, hw, hd]
+
+private lemma norm_sub_le_of_bounds' {u v : ℂ} {a b : ℝ}
+    (hu : ‖u‖ ≤ a) (hv : ‖v‖ ≤ b) :
+    ‖u - v‖ ≤ a + b :=
+  (norm_sub_le u v).trans (add_le_add hu hv)
+
+private lemma err_move_pole_algebra {qz cd u₁ u₂ p : ℂ}
+    (h : qz - cd = u₁ - u₂ - p) :
+    qz - cd + p = u₁ - u₂ := by
+  linear_combination h
+
+private lemma pole_cleared_diff_algebra {α qz d₁ d₂ c p₁ p₂ : ℂ}
+    (hp : α * p₂ = p₁) :
+    (1 - α) * qz - (d₁ - α * d₂) =
+      (qz - d₁ + c * p₁) - α * (qz - d₂ + c * p₂) := by
+  linear_combination -c * hp
+
+private lemma exists_overHorizon_scaled_direct_tail_term_le {A : ℕ} (hA2 : 2 ≤ A) :
+    ∃ C₁ : ℝ, 0 < C₁ ∧
+      ∀ (w : ℂ) (x₀ κ : ℝ) (X d : ℕ) (cd : ℝ),
+        0 < w.re → 0 < x₀ → 1 ≤ κ → κ ≤ 2 → 1 ≤ d → d ≤ X → |cd| ≤ 1 →
+        ‖(cd : ℂ) * (d : ℂ) ^ (-w) *
+            ∑' j : ℕ,
+              (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
+                smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / ((κ * x₀) / (d : ℝ))))‖ ≤
+          C₁ * (x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
+  have hA_pos : (0 : ℝ) < (A : ℝ) := Nat.cast_pos.mpr (by omega : 0 < A)
+  obtain ⟨C_dir, hC_dir0, hC_dir⟩ := exists_smoothAFE_direct_tail_le hA_pos
+  obtain ⟨C₁, hC₁_def⟩ : ∃ C₁ : ℝ, C₁ = (2 : ℝ) ^ (2 * A + 1) * C_dir + 1 := ⟨_, rfl⟩
+  refine ⟨C₁, by rw [hC₁_def]; positivity,
+    fun w x₀ κ X d cd hw0 hx₀ hκ1 hκ2 hd1 hdX hcd => ?_⟩
+  have hx_pos : 0 < κ * x₀ := mul_pos (lt_of_lt_of_le zero_lt_one hκ1) hx₀
+  have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd1
+  have hdr1 : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr hd1
+  have hxd_pos : 0 < (κ * x₀) / (d : ℝ) := div_pos hx_pos hd_pos
+  have hq1 : 1 ≤ X / d := (Nat.le_div_iff_mul_le hd1).mpr (by simpa using hdX)
+  have hA2r : (2 : ℝ) ≤ (A : ℝ) := by exact_mod_cast hA2
+  have hwA : 1 < w.re + (A : ℝ) := by linarith
+  have hden1 : 1 ≤ w.re + (A : ℝ) - 1 := by linarith
+  have hsum_d := summable_smoothAFE_direct hA_pos hxd_pos hwA
+  have hsh_d : Summable (fun j : ℕ =>
+      ‖(((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
+        smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / ((κ * x₀) / (d : ℝ))))‖) :=
+    (summable_nat_add_iff
+      (f := fun n : ℕ =>
+        ‖(((n + 1 : ℕ) : ℂ) ^ (-w) *
+          smoothAFECutoff (((n + 1 : ℕ) : ℝ) / ((κ * x₀) / (d : ℝ))))‖) (X / d)).mpr hsum_d.norm
+  have htail0 := (norm_tsum_le_tsum_norm hsh_d).trans
+    ((hC_dir w ((κ * x₀) / (d : ℝ)) hxd_pos hwA (X / d) hq1).trans
+      (mul_le_mul_of_nonneg_left
+        (div_le_self (Real.rpow_nonneg (Nat.cast_nonneg _) _) hden1) hC_dir0))
+  have hcd_le : ‖(cd : ℂ) * (d : ℂ) ^ (-w)‖ ≤ (d : ℝ) ^ (-w.re) := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      show (d : ℂ) = ((d : ℝ) : ℂ) by norm_cast,
+      Complex.norm_cpow_eq_rpow_re_of_pos hd_pos, Complex.neg_re]
+    exact mul_le_of_le_one_left (Real.rpow_nonneg hd_pos.le _) hcd
+  have hXr_pos : (0 : ℝ) < (X : ℝ) := Nat.cast_pos.mpr (hd1.trans hdX)
+  have hexp_neg : 1 - (w.re + (A : ℝ)) ≤ 0 := by linarith
+  have hq_pow : ((X / d : ℕ) : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤
+      ((X : ℝ) / (2 * (d : ℝ))) ^ (1 - (w.re + (A : ℝ))) :=
+    Real.rpow_le_rpow_of_nonpos (div_pos hXr_pos (by positivity))
+      (div_two_mul_le_nat_div' hd1 hdX) hexp_neg
+  have hxA_le : (κ * x₀) ^ (A : ℝ) ≤ (2 : ℝ) ^ A * x₀ ^ (A : ℝ) := by
+    rw [Real.mul_rpow (zero_le_one.trans hκ1) hx₀.le, ← Real.rpow_natCast (2 : ℝ) A]
+    exact mul_le_mul_of_nonneg_right
+      (Real.rpow_le_rpow (zero_le_one.trans hκ1) hκ2 (Nat.cast_nonneg A)) (by positivity)
+  have halg_d : (d : ℝ) ^ (-w.re) *
+      (C_dir * ((κ * x₀) / (d : ℝ)) ^ (A : ℝ) *
+        ((X : ℝ) / (2 * (d : ℝ))) ^ (1 - (w.re + (A : ℝ)))) ≤
+      C₁ * (x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
+    rw [Real.div_rpow hx_pos.le hd_pos.le,
+      Real.div_rpow hXr_pos.le (by positivity : 0 ≤ 2 * (d : ℝ)),
+      Real.mul_rpow zero_le_two hd_pos.le]
+    have hd_comb : (d : ℝ) ^ (-w.re) * ((d : ℝ) ^ (A : ℝ))⁻¹ *
+        ((d : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ = (d : ℝ) ^ (-1 : ℝ) := by
+      rw [← Real.rpow_neg hd_pos.le (A : ℝ),
+        ← Real.rpow_neg hd_pos.le (1 - (w.re + (A : ℝ))),
+        ← Real.rpow_add hd_pos, ← Real.rpow_add hd_pos]
+      congr 1; ring
+    have hd_le1 : (d : ℝ) ^ (-1 : ℝ) ≤ 1 :=
+      Real.rpow_le_one_of_one_le_of_nonpos hdr1 (by norm_num)
+    have h2_pow : ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ ≤ (2 : ℝ) ^ (A + 1) := by
+      rw [← Real.rpow_neg zero_le_two, ← Real.rpow_natCast (2 : ℝ) (A + 1)]
+      exact Real.rpow_le_rpow_of_exponent_le one_lt_two.le (by push_cast; linarith)
+    have hrew : (d : ℝ) ^ (-w.re) *
+        (C_dir * ((κ * x₀) ^ (A : ℝ) / (d : ℝ) ^ (A : ℝ)) *
+          ((X : ℝ) ^ (1 - (w.re + (A : ℝ))) /
+            ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))) * (d : ℝ) ^ (1 - (w.re + (A : ℝ)))))) =
+        ((d : ℝ) ^ (-w.re) * ((d : ℝ) ^ (A : ℝ))⁻¹ * ((d : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹) *
+          ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ * C_dir *
+          ((κ * x₀) ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
+      simp only [div_eq_mul_inv, mul_inv]; ring
+    rw [hrew, hd_comb]
+    have h12 : (d : ℝ) ^ (-1 : ℝ) * ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ ≤ (2 : ℝ) ^ (A + 1) := by
+      simpa only [one_mul] using mul_le_mul hd_le1 h2_pow (by positivity) zero_le_one
+    calc (d : ℝ) ^ (-1 : ℝ) * ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ * C_dir *
+            ((κ * x₀) ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ))))
+        ≤ (2 : ℝ) ^ (A + 1) * C_dir *
+            (((2 : ℝ) ^ A * x₀ ^ (A : ℝ)) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) :=
+          mul_le_mul (mul_le_mul_of_nonneg_right h12 hC_dir0)
+            (mul_le_mul_of_nonneg_right hxA_le (by positivity)) (by positivity) (by positivity)
+      _ = ((2 : ℝ) ^ (2 * A + 1) * C_dir) *
+            (x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
+          rw [show 2 * A + 1 = (A + 1) + A by omega, pow_add]; ring
+      _ ≤ C₁ * (x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
+          refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+          rw [hC₁_def]; linarith only []
+  rw [norm_mul]
+  exact (mul_le_mul hcd_le htail0 (norm_nonneg _) (by positivity)).trans
+    ((mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_left hq_pow (by positivity)) (by positivity)).trans halg_d)
+
+private lemma exists_overHorizon_full_dual_term_le {r : ℕ} (hr1 : 1 ≤ r) :
+    ∃ C₂ : ℝ, 0 < C₂ ∧
+      ∀ (w : ℂ) (y x : ℝ) (d : ℕ) (cd : ℝ),
+        1 / 2 ≤ w.re → w.re ≤ 20999 / 24000 → 1 ≤ |w.im| → |w.im| ≤ y →
+        0 < x → 1 ≤ d → |cd| ≤ 1 →
+        ‖(cd : ℂ) * (d : ℂ) ^ (-w) *
+            ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖ ≤
+          C₂ * ((x / (d : ℝ)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ))) := by
+  obtain ⟨K_dual, hK_dual_pos, hK_dual⟩ :=
+    exists_norm_smoothAFEZetaDualCoefficientGeneral_deep_rightStrip_le
+      (σ_max := 20999 / 24000) (by norm_num) (by norm_num) hr1
+  have hsum_p2 : Summable (fun m : ℕ => ((m + 1 : ℕ) : ℝ) ^ (-2 : ℝ)) := by
+    have h := Real.summable_nat_rpow.mpr (by norm_num : (-2 : ℝ) < -1)
+    simpa only [Nat.cast_add, Nat.cast_one] using
+      (summable_nat_add_iff (f := fun n : ℕ => (n : ℝ) ^ (-2 : ℝ)) 1).mpr h
+  obtain ⟨S_p2, hSp2_def⟩ : ∃ S_p2 : ℝ,
+      S_p2 = ∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ (-2 : ℝ) := ⟨_, rfl⟩
+  have hSp2_nn : 0 ≤ S_p2 := by rw [hSp2_def]; exact tsum_nonneg fun _ => by positivity
+  obtain ⟨C₂, hC₂_def⟩ : ∃ C₂ : ℝ, C₂ = (2 : ℝ) ^ (2 * r) * K_dual * S_p2 + 1 := ⟨_, rfl⟩
+  refine ⟨C₂, by rw [hC₂_def]; positivity,
+    fun w y x d cd hlo hhi him1 hy hx hd1 hcd => ?_⟩
+  have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd1
+  have hdr1 : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr hd1
+  have hxd_pos : 0 < x / (d : ℝ) := div_pos hx hd_pos
+  have hr1r : (1 : ℝ) ≤ (r : ℝ) := Nat.one_le_cast.mpr hr1
+  have hcd_le : ‖(cd : ℂ) * (d : ℂ) ^ (-w)‖ ≤ 1 := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      show (d : ℂ) = ((d : ℝ) : ℂ) by norm_cast,
+      Complex.norm_cpow_eq_rpow_re_of_pos hd_pos, Complex.neg_re]
+    exact mul_le_one₀ hcd (by positivity)
+      (Real.rpow_le_one_of_one_le_of_nonpos hdr1 (by linarith))
+  have hcoeff_d := (hK_dual w (x / (d : ℝ)) hlo hhi hxd_pos).1
+  have h1y_le : (1 + |w.im|) ^ (2 * r) ≤ (2 : ℝ) ^ (2 * r) * y ^ (2 * (r : ℝ)) := by
+    calc (1 + |w.im|) ^ (2 * r) ≤ (2 * y) ^ (2 * r) :=
+          pow_le_pow_left₀ (by positivity) (by linarith) (2 * r)
+      _ = (2 : ℝ) ^ (2 * r) * y ^ (2 * (r : ℝ)) := by
+          rw [mul_pow, ← Real.rpow_natCast y (2 * r)]; push_cast; rfl
+  have hmaj_m : ∀ j : ℕ,
+      ‖smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖ ≤
+        (K_dual * (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r)) *
+          ((j + 1 : ℕ) : ℝ) ^ (-2 : ℝ) := fun j => by
+    simp only [Nat.add_zero]
+    have h0 := hcoeff_d j
+    have hle_p2 : ((j + 1 : ℝ) ^ (-(2 * (r : ℝ) + 1 - w.re))) ≤ ((j + 1 : ℕ) : ℝ) ^ (-2 : ℝ) := by
+      push_cast
+      exact Real.rpow_le_rpow_of_exponent_le (by linarith [Nat.cast_nonneg (α := ℝ) j]) (by linarith)
+    exact h0.trans (mul_le_mul_of_nonneg_left hle_p2 (by positivity))
+  have hsum_du : Summable (fun j : ℕ =>
+      ‖smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖) :=
+    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hmaj_m (hsum_p2.mul_left _)
+  have hts_du : ‖∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖ ≤
+      (K_dual * (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r)) * S_p2 := by
+    rw [hSp2_def]
+    exact (norm_tsum_le_tsum_norm hsum_du).trans
+      ((hsum_du.tsum_le_tsum hmaj_m (hsum_p2.mul_left _)).trans_eq tsum_mul_left)
+  rw [norm_mul]
+  calc ‖(cd : ℂ) * (d : ℂ) ^ (-w)‖ * ‖∑' j : ℕ, _‖
+      ≤ 1 * ((K_dual * (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r)) * S_p2) :=
+        mul_le_mul hcd_le hts_du (norm_nonneg _) zero_le_one
+    _ ≤ (K_dual * (x / (d : ℝ)) ^ (-2 * (r : ℝ)) *
+          ((2 : ℝ) ^ (2 * r) * y ^ (2 * (r : ℝ)))) * S_p2 := by
+        rw [one_mul]
+        exact mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_left h1y_le (by positivity)) hSp2_nn
+    _ = ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) *
+          ((x / (d : ℝ)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ))) := by ring
+    _ ≤ C₂ * ((x / (d : ℝ)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ))) := by
+        refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+        rw [hC₂_def]; linarith only []
+
 /-- **Over-horizon pure-direct zero-dual Gaussian Möbius rapid-decay theorem
 (`1 / 2 ≤ Re w ≤ 20999 / 24000`, `184 < |Im w|`):**
 for every `η > 0` and `B : ℝ`, there exists `E > 0` such that across all `1 / 2 ≤ Re w ≤ 20999 / 24000`,
@@ -299,344 +506,156 @@ theorem exists_overHorizon_pureDirect_moebius_hyperbola_on_right_strip
         ‖dirichletSurgPoly M c w * riemannZeta w -
             convolvedGaussianDirectSum M c x₀ X w‖ ≤
           E * |w.im| ^ (-B) := by
-  set B₀ : ℝ := max 1 B
-  have hB_le : B ≤ B₀ := le_max_right 1 B
-  set A : ℕ := max 2 (Nat.ceil ((B₀ + 2 + 3 * η) / η))
-  have hA2 : 2 ≤ A := le_max_left _ _
-  have hA_η : B₀ + 2 + 3 * η ≤ (A : ℝ) * η := by
-    have hc : (B₀ + 2 + 3 * η) / η ≤ (Nat.ceil ((B₀ + 2 + 3 * η) / η) : ℝ) := Nat.le_ceil _
-    have hm : (Nat.ceil ((B₀ + 2 + 3 * η) / η) : ℝ) ≤ (A : ℝ) := by exact_mod_cast le_max_right 2 _
-    exact (div_le_iff₀ hη).mp (hc.trans hm)
-  set r : ℕ := max 1 (Nat.ceil ((B₀ + 1 + η) / η))
-  have hr1 : 1 ≤ r := le_max_left _ _
-  have hr_η : B₀ + 1 + η ≤ (r : ℝ) * η := by
-    have hc : (B₀ + 1 + η) / η ≤ (Nat.ceil ((B₀ + 1 + η) / η) : ℝ) := Nat.le_ceil _
-    have hm : (Nat.ceil ((B₀ + 1 + η) / η) : ℝ) ≤ (r : ℝ) := by exact_mod_cast le_max_right 1 _
-    exact (div_le_iff₀ hη).mp (hc.trans hm)
-  have hA_pos : (0 : ℝ) < (A : ℝ) := by exact_mod_cast (by omega : 0 < A)
-  obtain ⟨C_dir, hC_dir0, hC_dir⟩ := exists_smoothAFE_direct_tail_le hA_pos
-  obtain ⟨K_dual, hK_dual_pos, hK_dual⟩ :=
-    exists_norm_smoothAFEZetaDualCoefficientGeneral_deep_rightStrip_le
-      (σ_max := 20999 / 24000) (by norm_num) (by norm_num) hr1
+  obtain ⟨B₀, hB₀_def⟩ : ∃ B₀ : ℝ, B₀ = max 1 B := ⟨_, rfl⟩
+  have hB_le : B ≤ B₀ := by rw [hB₀_def]; exact le_max_right 1 B
+  obtain ⟨A, hA_def⟩ : ∃ A : ℕ, A = max 2 (Nat.ceil ((B₀ + 2 + 3 * η) / η)) := ⟨_, rfl⟩
+  have hA2 : 2 ≤ A := by rw [hA_def]; exact le_max_left _ _
+  have hA_η : B₀ + 2 + 3 * η ≤ (A : ℝ) * η :=
+    (div_le_iff₀ hη).mp ((Nat.le_ceil _).trans
+      (by rw [hA_def]; exact Nat.cast_le.mpr (le_max_right 2 _)))
+  obtain ⟨r, hr_def⟩ : ∃ r : ℕ, r = max 1 (Nat.ceil ((B₀ + 1 + η) / η)) := ⟨_, rfl⟩
+  have hr1 : 1 ≤ r := by rw [hr_def]; exact le_max_left _ _
+  have hr_η : B₀ + 1 + η ≤ (r : ℝ) * η :=
+    (div_le_iff₀ hη).mp ((Nat.le_ceil _).trans
+      (by rw [hr_def]; exact Nat.cast_le.mpr (le_max_right 1 _)))
+  obtain ⟨C₁, hC₁_pos, hC₁⟩ := exists_overHorizon_scaled_direct_tail_term_le hA2
+  obtain ⟨C₂, hC₂_pos, hC₂⟩ := exists_overHorizon_full_dual_term_le hr1
   obtain ⟨K_exp, hK_exp_pos, hK_exp⟩ :=
     exists_rpow_mul_exp_neg_quarter_sq_le (B₀ + 2 + 2 * η)
-  have hsum_p2 : Summable (fun m : ℕ => ((m + 1 : ℕ) : ℝ) ^ (-2 : ℝ)) := by
-    have h := Real.summable_nat_rpow.mpr (by norm_num : (-2 : ℝ) < -1)
-    simpa only [Nat.cast_add, Nat.cast_one] using (summable_nat_add_iff 1).mpr h
-  set S_p2 : ℝ := ∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ (-2 : ℝ)
-  have hSp2_nn : 0 ≤ S_p2 := tsum_nonneg fun _ => by positivity
-  set E : ℝ := (2 : ℝ) ^ (A + 1) * C_dir + (2 : ℝ) ^ (2 * r) * K_dual * S_p2 +
-    Real.exp 1 * K_exp + 1
-  refine ⟨E, by dsimp only [E]; positivity,
-    fun w M c hlo hhi him hM1 hM_im hc => ?_⟩
+  obtain ⟨E, hE_def⟩ : ∃ E : ℝ, E = C₁ + C₂ + Real.exp 1 * K_exp + 1 := ⟨_, rfl⟩
+  refine ⟨E, by rw [hE_def]; positivity, fun w M c hlo hhi him hM1 hM_im hc => ?_⟩
   dsimp only
-  set τ : ℝ := |w.im|
-  have hτ1 : 1 ≤ τ := by dsimp only [τ]; linarith
+  obtain ⟨τ, hτ_def⟩ : ∃ τ : ℝ, τ = |w.im| := ⟨_, rfl⟩
+  rw [← hτ_def] at hM_im ⊢
+  have hτ1 : 1 ≤ τ := by rw [hτ_def]; linarith
   have hτ_pos : 0 < τ := lt_of_lt_of_le zero_lt_one hτ1
-  set x₀ : ℝ := τ ^ (1 + η)
-  have hx₀_pos : 0 < x₀ := Real.rpow_pos_of_pos hτ_pos _
-  have hx₀_ge1 : 1 ≤ x₀ := Real.one_le_rpow hτ1 (by linarith)
-  set X : ℕ := max M (Nat.ceil (τ ^ (1 + 2 * η)))
-  have hMX : M ≤ X := le_max_left _ _
-  have hX_ge : τ ^ (1 + 2 * η) ≤ (X : ℝ) :=
-    (Nat.le_ceil _).trans (by exact_mod_cast le_max_right M _)
-  have hcarrier_zero :
-      convolvedGaussianAFECarrier M c x₀ X (fun _ => 0) w =
-        convolvedGaussianDirectSum M c x₀ X w := by
-    unfold convolvedGaussianAFECarrier
-    simp
+  obtain ⟨x₀, hx₀_def⟩ : ∃ x₀ : ℝ, x₀ = τ ^ (1 + η) := ⟨_, rfl⟩
+  rw [← hx₀_def]
+  have hx₀_pos : 0 < x₀ := by rw [hx₀_def]; exact Real.rpow_pos_of_pos hτ_pos _
+  have hx₀_ge1 : 1 ≤ x₀ := by rw [hx₀_def]; exact Real.one_le_rpow hτ1 (by linarith)
+  obtain ⟨X, hX_def⟩ : ∃ X : ℕ, X = max M (Nat.ceil (τ ^ (1 + 2 * η))) := ⟨_, rfl⟩
+  rw [← hX_def]
+  have hMX : M ≤ X := by rw [hX_def]; exact le_max_left _ _
+  have hX_ge : τ ^ (1 + 2 * η) ≤ (X : ℝ) := by
+    rw [hX_def]; exact (Nat.le_ceil _).trans (Nat.cast_le.mpr (le_max_right M _))
+  have hcarrier_zero : convolvedGaussianAFECarrier M c x₀ X (fun _ => 0) w =
+      convolvedGaussianDirectSum M c x₀ X w := by unfold convolvedGaussianAFECarrier; simp
   rw [← hcarrier_zero]
   have hw0 : 0 < w.re := by linarith
   have hw1 : w.re < 1 := by linarith
   rw [convolvedGaussianAFECarrier_error_decomp M c hx₀_pos X (fun _ => 0) hw0 hw1]
-  have hcard : ((Finset.Icc 1 M).card : ℝ) = (M : ℝ) := by
-    rw [Nat.card_Icc, Nat.add_sub_cancel]
-  have hbd_dir :
-      ‖∑ d ∈ Finset.Icc 1 M,
-          (c d : ℂ) * (d : ℂ) ^ (-w) *
-            ∑' j : ℕ,
-              (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-                smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x₀ / (d : ℝ))))‖ ≤
-        ((2 : ℝ) ^ (A + 1) * C_dir) * τ ^ (-B) := by
+  have hcard : ((Finset.Icc 1 M).card : ℝ) = (M : ℝ) := by rw [Nat.card_Icc, Nat.add_sub_cancel]
+  have hbd_dir : ‖∑ d ∈ Finset.Icc 1 M,
+      (c d : ℂ) * (d : ℂ) ^ (-w) *
+        ∑' j : ℕ,
+          (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
+            smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x₀ / (d : ℝ))))‖ ≤ C₁ * τ ^ (-B) := by
+    have hX_pow : x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤ τ ^ (-B - η / 2) := by
+      have hexp_neg : 1 - (w.re + (A : ℝ)) ≤ 0 := by
+        have hA2r : (2 : ℝ) ≤ (A : ℝ) := by exact_mod_cast hA2
+        linarith
+      calc x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))
+          ≤ (τ ^ (1 + η)) ^ (A : ℝ) * (τ ^ (1 + 2 * η)) ^ (1 - (w.re + (A : ℝ))) := by
+            rw [hx₀_def]
+            exact mul_le_mul_of_nonneg_left
+              (Real.rpow_le_rpow_of_nonpos (by positivity) hX_ge hexp_neg) (by positivity)
+        _ = τ ^ ((1 + η) * (A : ℝ) + (1 + 2 * η) * (1 - (w.re + (A : ℝ)))) := by
+            rw [← Real.rpow_mul hτ_pos.le, ← Real.rpow_mul hτ_pos.le, ← Real.rpow_add hτ_pos]
+        _ ≤ τ ^ (-B - η / 2) := by
+            refine Real.rpow_le_rpow_of_exponent_le hτ1 ?_
+            have hid : (1 + η) * (A : ℝ) + (1 + 2 * η) * (1 - (w.re + (A : ℝ))) =
+                -((A : ℝ) * η) + (1 + 2 * η) * (1 - w.re) := by ring
+            have hle_lin : (1 + 2 * η) * (1 - w.re) ≤ 1 + 2 * η :=
+              mul_le_of_le_one_right (by positivity) (by linarith)
+            linarith
     refine (norm_sum_le _ _).trans ?_
-    have hpt : ∀ d ∈ Finset.Icc 1 M,
-        ‖(c d : ℂ) * (d : ℂ) ^ (-w) *
-            ∑' j : ℕ,
-              (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-                smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x₀ / (d : ℝ))))‖ ≤
-          (2 : ℝ) ^ (A + 1) * C_dir * τ ^ (-B - η / 2) := by
-      intro d hd
-      obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
-      have hdX : d ≤ X := hdM.trans hMX
-      have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
-      have hdr1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd1
-      have hxd_pos : 0 < x₀ / (d : ℝ) := div_pos hx₀_pos hd_pos
-      have hq1 : 1 ≤ X / d := (Nat.le_div_iff_mul_le hd1).mpr (by simpa using hdX)
-      have hwA : 1 < w.re + (A : ℝ) := by
-        have hA2r : (2 : ℝ) ≤ (A : ℝ) := by exact_mod_cast hA2; linarith
-      have hsum_d := summable_smoothAFE_direct hA_pos hxd_pos hwA
-      have hsh_d : Summable (fun j : ℕ =>
-          ‖(((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-            smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x₀ / (d : ℝ))))‖) :=
-        (summable_nat_add_iff
-          (f := fun n : ℕ =>
-            ‖(((n + 1 : ℕ) : ℂ) ^ (-w) *
-              smoothAFECutoff (((n + 1 : ℕ) : ℝ) / (x₀ / (d : ℝ))))‖) (X / d)).mpr
-          hsum_d.norm
-      have hden1 : 1 ≤ w.re + (A : ℝ) - 1 := by
-        have hA2r : (2 : ℝ) ≤ (A : ℝ) := by exact_mod_cast hA2; linarith
-      have htail0 := (norm_tsum_le_tsum_norm hsh_d).trans
-        ((hC_dir w (x₀ / (d : ℝ)) hxd_pos hwA (X / d) hq1).trans
-          (mul_le_mul_of_nonneg_left
-            (div_le_self (Real.rpow_nonneg (Nat.cast_nonneg _) _) hden1) (by positivity)))
-      have hcd_le : ‖(c d : ℂ) * (d : ℂ) ^ (-w)‖ ≤ (d : ℝ) ^ (-w.re) := by
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          show (d : ℂ) = ((d : ℝ) : ℂ) by norm_cast,
-          Complex.norm_cpow_eq_rpow_re_of_pos hd_pos, Complex.neg_re]
-        exact mul_le_of_le_one_left (Real.rpow_nonneg hd_pos.le _) (hc d)
-      have hq_ge : (X : ℝ) / (2 * (d : ℝ)) ≤ ((X / d : ℕ) : ℝ) := by
-        have hlt : X < 2 * d * (X / d) := by
-          have := Nat.div_add_mod X d
-          have := Nat.mod_lt X hd1
-          have := Nat.le_mul_of_pos_right d hq1
-          omega
-        exact (div_le_iff₀ (by positivity)).mpr (by exact_mod_cast hlt.le)
-      have hexp_neg : 1 - (w.re + (A : ℝ)) ≤ 0 := by linarith
-      have hq_pow : ((X / d : ℕ) : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤
-          ((X : ℝ) / (2 * (d : ℝ))) ^ (1 - (w.re + (A : ℝ))) :=
-        Real.rpow_le_rpow_of_nonpos (div_pos (by exact_mod_cast (hd1.trans hdX)) (by positivity))
-          hq_ge hexp_neg
-      have halg_d : (d : ℝ) ^ (-w.re) *
-          (C_dir * (x₀ / (d : ℝ)) ^ (A : ℝ) *
-            ((X : ℝ) / (2 * (d : ℝ))) ^ (1 - (w.re + (A : ℝ)))) ≤
-          (2 : ℝ) ^ (A + 1) * C_dir * (x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
-        have hXr_pos : (0 : ℝ) < (X : ℝ) := by exact_mod_cast (hd1.trans hdX)
-        rw [Real.div_rpow hx₀_pos.le hd_pos.le,
-          Real.div_rpow hXr_pos.le (by positivity : 0 ≤ 2 * (d : ℝ)),
-          Real.mul_rpow zero_le_two hd_pos.le]
-        have hd_comb : (d : ℝ) ^ (-w.re) * ((d : ℝ) ^ (A : ℝ))⁻¹ *
-            ((d : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ = (d : ℝ) ^ (-1 : ℝ) := by
-          rw [← Real.rpow_neg hd_pos.le (A : ℝ),
-            ← Real.rpow_neg hd_pos.le (1 - (w.re + (A : ℝ))),
-            ← Real.rpow_add hd_pos, ← Real.rpow_add hd_pos]
-          congr 1; ring
-        have hd_le1 : (d : ℝ) ^ (-1 : ℝ) ≤ 1 :=
-          Real.rpow_le_one_of_one_le_of_nonpos hdr1 (by norm_num)
-        have h2_pow : ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ ≤ (2 : ℝ) ^ (A + 1) := by
-          rw [← Real.rpow_neg zero_le_two, ← Real.rpow_natCast (2 : ℝ) (A + 1)]
-          exact Real.rpow_le_rpow_of_exponent_le one_lt_two.le (by push_cast; linarith)
-        have hrew : (d : ℝ) ^ (-w.re) *
-            (C_dir * (x₀ ^ (A : ℝ) / (d : ℝ) ^ (A : ℝ)) *
-              ((X : ℝ) ^ (1 - (w.re + (A : ℝ))) /
-                ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))) * (d : ℝ) ^ (1 - (w.re + (A : ℝ)))))) =
-            ((d : ℝ) ^ (-w.re) * ((d : ℝ) ^ (A : ℝ))⁻¹ * ((d : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹) *
-              ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ * C_dir *
-              (x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
-          simp only [div_eq_mul_inv, mul_inv]; ring
-        rw [hrew, hd_comb]
-        have hfac_pos : 0 ≤ C_dir * (x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) :=
-          by positivity
-        have h12 : (d : ℝ) ^ (-1 : ℝ) * ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ ≤
-            1 * (2 : ℝ) ^ (A + 1) :=
-          mul_le_mul hd_le1 h2_pow (by positivity) zero_le_one
-        nlinarith
-      have hX_pow : x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤ τ ^ (-B - η / 2) := by
-        have h1 : (X : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤
-            (τ ^ (1 + 2 * η)) ^ (1 - (w.re + (A : ℝ))) :=
-          Real.rpow_le_rpow_of_nonpos (by positivity) hX_ge hexp_neg
-        calc x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))
-            ≤ (τ ^ (1 + η)) ^ (A : ℝ) * (τ ^ (1 + 2 * η)) ^ (1 - (w.re + (A : ℝ))) :=
-              mul_le_mul_of_nonneg_left h1 (by positivity)
-          _ = τ ^ ((1 + η) * (A : ℝ) + (1 + 2 * η) * (1 - (w.re + (A : ℝ)))) := by
-              rw [← Real.rpow_mul hτ_pos.le, ← Real.rpow_mul hτ_pos.le,
-                ← Real.rpow_add hτ_pos]
-          _ ≤ τ ^ (-B - η / 2) := by
-              refine Real.rpow_le_rpow_of_exponent_le hτ1 ?_
-              have hid : (1 + η) * (A : ℝ) + (1 + 2 * η) * (1 - (w.re + (A : ℝ))) =
-                  -((A : ℝ) * η) + (1 + 2 * η) * (1 - w.re) := by ring
-              have hle_lin : (1 + 2 * η) * (1 - w.re) ≤ 1 + 2 * η :=
-                mul_le_of_le_one_right (by positivity) (by linarith)
-              linarith
-      rw [norm_mul]
-      calc ‖(c d : ℂ) * (d : ℂ) ^ (-w)‖ * ‖∑' j : ℕ, _‖
-          ≤ (d : ℝ) ^ (-w.re) *
-              (C_dir * (x₀ / (d : ℝ)) ^ (A : ℝ) *
-                ((X / d : ℕ) : ℝ) ^ (1 - (w.re + (A : ℝ)))) :=
-            mul_le_mul hcd_le htail0 (norm_nonneg _) (by positivity)
-        _ ≤ (d : ℝ) ^ (-w.re) *
-              (C_dir * (x₀ / (d : ℝ)) ^ (A : ℝ) *
-                ((X : ℝ) / (2 * (d : ℝ))) ^ (1 - (w.re + (A : ℝ)))) :=
-            mul_le_mul_of_nonneg_left
-              (mul_le_mul_of_nonneg_left hq_pow (by positivity)) (by positivity)
-        _ ≤ (2 : ℝ) ^ (A + 1) * C_dir * (x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) :=
-            halg_d
-        _ ≤ (2 : ℝ) ^ (A + 1) * C_dir * τ ^ (-B - η / 2) :=
-            mul_le_mul_of_nonneg_left hX_pow (by positivity)
     calc (∑ d ∈ Finset.Icc 1 M, ‖(c d : ℂ) * (d : ℂ) ^ (-w) * ∑' j : ℕ, _‖)
-        ≤ ∑ _d ∈ Finset.Icc 1 M, ((2 : ℝ) ^ (A + 1) * C_dir * τ ^ (-B - η / 2)) :=
-          Finset.sum_le_sum hpt
-      _ = (2 : ℝ) ^ (A + 1) * C_dir * ((M : ℝ) * τ ^ (-B - η / 2)) := by
-          rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
-      _ ≤ ((2 : ℝ) ^ (A + 1) * C_dir) * τ ^ (-B) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        ≤ ∑ _d ∈ Finset.Icc 1 M, (C₁ * τ ^ (-B - η / 2)) :=
+          Finset.sum_le_sum fun d hd => by
+            obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
+            have h0 := hC₁ w x₀ 1 X d (c d) hw0 hx₀_pos le_rfl (by norm_num) hd1 (hdM.trans hMX) (hc d)
+            rw [one_mul] at h0
+            exact h0.trans (mul_le_mul_of_nonneg_left hX_pow hC₁_pos.le)
+      _ = C₁ * ((M : ℝ) * τ ^ (-B - η / 2)) := by rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
+      _ ≤ C₁ * τ ^ (-B) := by
+          refine mul_le_mul_of_nonneg_left ?_ hC₁_pos.le
           calc (M : ℝ) * τ ^ (-B - η / 2) ≤ τ ^ (η / 2) * τ ^ (-B - η / 2) :=
                 mul_le_mul_of_nonneg_right hM_im (by positivity)
             _ = τ ^ (-B) := by rw [← Real.rpow_add hτ_pos]; congr 1; ring
-  have hbd_dual :
-      ‖∑ d ∈ Finset.Icc 1 M,
-          (c d : ℂ) * (d : ℂ) ^ (-w) *
-            ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x₀ / (d : ℝ)) (j + 0)‖ ≤
-        ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * τ ^ (-B) := by
+  have hbd_dual : ‖∑ d ∈ Finset.Icc 1 M,
+      (c d : ℂ) * (d : ℂ) ^ (-w) *
+        ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x₀ / (d : ℝ)) (j + 0)‖ ≤
+      C₂ * τ ^ (-B) := by
     refine (norm_sum_le _ _).trans ?_
-    have hpt : ∀ d ∈ Finset.Icc 1 M,
-        ‖(c d : ℂ) * (d : ℂ) ^ (-w) *
-            ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x₀ / (d : ℝ)) (j + 0)‖ ≤
-          ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * τ ^ (-B - η / 2) := by
-      intro d hd
-      obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
-      have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
-      have hdr1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd1
-      have hxd_pos : 0 < x₀ / (d : ℝ) := div_pos hx₀_pos hd_pos
-      have hd_le_η2 : (d : ℝ) ≤ τ ^ (η / 2) :=
-        (by exact_mod_cast hdM : (d : ℝ) ≤ (M : ℝ)).trans hM_im
-      have hxd_ge : τ ^ (1 + η / 2) ≤ x₀ / (d : ℝ) := by
-        rw [le_div_iff₀ hd_pos]
-        calc τ ^ (1 + η / 2) * (d : ℝ)
-            ≤ τ ^ (1 + η / 2) * τ ^ (η / 2) :=
-              mul_le_mul_of_nonneg_left hd_le_η2 (by positivity)
-          _ = x₀ := by
-              dsimp only [x₀]; rw [← Real.rpow_add hτ_pos]; congr 1; ring
-      have hcd_le : ‖(c d : ℂ) * (d : ℂ) ^ (-w)‖ ≤ 1 := by
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          show (d : ℂ) = ((d : ℝ) : ℂ) by norm_cast,
-          Complex.norm_cpow_eq_rpow_re_of_pos hd_pos, Complex.neg_re]
-        exact mul_le_one₀ (hc d) (by positivity)
-          (Real.rpow_le_one_of_one_le_of_nonpos hdr1 (by linarith))
-      have hcoeff_d := (hK_dual w (x₀ / (d : ℝ)) hlo hhi hxd_pos).1
-      have h1τ_le : (1 + τ) ^ (2 * r) ≤ (2 : ℝ) ^ (2 * r) * τ ^ (2 * (r : ℝ)) := by
-        have h2τ : 1 + τ ≤ 2 * τ := by linarith
-        calc (1 + τ) ^ (2 * r) ≤ (2 * τ) ^ (2 * r) :=
-              pow_le_pow_left₀ (by positivity) h2τ (2 * r)
-          _ = (2 : ℝ) ^ (2 * r) * τ ^ (2 * (r : ℝ)) := by
-              rw [mul_pow, ← Real.rpow_natCast τ (2 * r)]; push_cast; rfl
-      have hmaj_m : ∀ j : ℕ,
-          ‖smoothAFEZetaDualCoefficientGeneral w (x₀ / (d : ℝ)) (j + 0)‖ ≤
-            (K_dual * (x₀ / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + τ) ^ (2 * r)) *
-              ((j + 1 : ℕ) : ℝ) ^ (-2 : ℝ) := fun j => by
-        simp only [Nat.add_zero]
-        have h0 := hcoeff_d j
-        have hle_p2 : ((j + 1 : ℝ) ^ (-(2 * (r : ℝ) + 1 - w.re))) ≤
-            ((j + 1 : ℕ) : ℝ) ^ (-2 : ℝ) := by
-          push_cast
-          have hr1r : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr1
-          exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast Nat.succ_pos j) (by linarith)
-        exact h0.trans (mul_le_mul_of_nonneg_left hle_p2 (by positivity))
-      have hsum_du : Summable (fun j : ℕ =>
-          ‖smoothAFEZetaDualCoefficientGeneral w (x₀ / (d : ℝ)) (j + 0)‖) :=
-        Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hmaj_m (hsum_p2.mul_left _)
-      have hts_du : ‖∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x₀ / (d : ℝ)) (j + 0)‖ ≤
-          (K_dual * (x₀ / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + τ) ^ (2 * r)) * S_p2 :=
-        (norm_tsum_le_tsum_norm hsum_du).trans
-          ((hsum_du.tsum_le_tsum hmaj_m (hsum_p2.mul_left _)).trans_eq tsum_mul_left)
-      have hscale_low : (x₀ / (d : ℝ)) ^ (-2 * (r : ℝ)) * τ ^ (2 * (r : ℝ)) ≤
-          τ ^ (-B - η / 2) := by
-        have hexp_neg : -2 * (r : ℝ) ≤ 0 := by
-          have hr1r : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr1; linarith
-        calc (x₀ / (d : ℝ)) ^ (-2 * (r : ℝ)) * τ ^ (2 * (r : ℝ))
-            ≤ (τ ^ (1 + η / 2)) ^ (-2 * (r : ℝ)) * τ ^ (2 * (r : ℝ)) :=
-              mul_le_mul_of_nonneg_right
-                (Real.rpow_le_rpow_of_nonpos (by positivity) hxd_ge hexp_neg) (by positivity)
-          _ = τ ^ (-(r : ℝ) * η) := by
-              rw [← Real.rpow_mul hτ_pos.le, ← Real.rpow_add hτ_pos]; congr 1; ring
-          _ ≤ τ ^ (-B - η / 2) :=
-              Real.rpow_le_rpow_of_exponent_le hτ1 (by linarith)
-      rw [norm_mul]
-      calc ‖(c d : ℂ) * (d : ℂ) ^ (-w)‖ * ‖∑' j : ℕ, _‖
-          ≤ 1 * ((K_dual * (x₀ / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + τ) ^ (2 * r)) * S_p2) :=
-            mul_le_mul hcd_le hts_du (norm_nonneg _) zero_le_one
-        _ ≤ (K_dual * (x₀ / (d : ℝ)) ^ (-2 * (r : ℝ)) *
-              ((2 : ℝ) ^ (2 * r) * τ ^ (2 * (r : ℝ)))) * S_p2 := by
-            rw [one_mul]
-            exact mul_le_mul_of_nonneg_right
-              (mul_le_mul_of_nonneg_left h1τ_le (by positivity)) hSp2_nn
-        _ = ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) *
-              ((x₀ / (d : ℝ)) ^ (-2 * (r : ℝ)) * τ ^ (2 * (r : ℝ))) := by ring
-        _ ≤ ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * τ ^ (-B - η / 2) :=
-            mul_le_mul_of_nonneg_left hscale_low (by positivity)
     calc (∑ d ∈ Finset.Icc 1 M, ‖(c d : ℂ) * (d : ℂ) ^ (-w) * ∑' j : ℕ, _‖)
-        ≤ ∑ _d ∈ Finset.Icc 1 M, (((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * τ ^ (-B - η / 2)) :=
-          Finset.sum_le_sum hpt
-      _ = ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * ((M : ℝ) * τ ^ (-B - η / 2)) := by
-          rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
-      _ ≤ ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * τ ^ (-B) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        ≤ ∑ _d ∈ Finset.Icc 1 M, (C₂ * τ ^ (-B - η / 2)) := by
+          refine Finset.sum_le_sum fun d hd => ?_
+          obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
+          have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd1
+          have h0 := hC₂ w τ x₀ d (c d) hlo hhi (by rw [← hτ_def]; exact hτ1)
+            (by rw [hτ_def]) hx₀_pos hd1 (hc d)
+          refine h0.trans (mul_le_mul_of_nonneg_left ?_ hC₂_pos.le)
+          have hxd_ge : τ ^ (1 + η / 2) ≤ x₀ / (d : ℝ) := by
+            rw [le_div_iff₀ hd_pos]
+            calc τ ^ (1 + η / 2) * (d : ℝ) ≤ τ ^ (1 + η / 2) * τ ^ (η / 2) :=
+                  mul_le_mul_of_nonneg_left ((Nat.cast_le.mpr hdM).trans hM_im) (by positivity)
+              _ = x₀ := by rw [hx₀_def, ← Real.rpow_add hτ_pos]; congr 1; ring
+          have hr1r : (1 : ℝ) ≤ (r : ℝ) := Nat.one_le_cast.mpr hr1
+          calc (x₀ / (d : ℝ)) ^ (-2 * (r : ℝ)) * τ ^ (2 * (r : ℝ))
+              ≤ (τ ^ (1 + η / 2)) ^ (-2 * (r : ℝ)) * τ ^ (2 * (r : ℝ)) :=
+                mul_le_mul_of_nonneg_right
+                  (Real.rpow_le_rpow_of_nonpos (by positivity) hxd_ge (by linarith)) (by positivity)
+            _ = τ ^ (-(r : ℝ) * η) := by
+                rw [← Real.rpow_mul hτ_pos.le, ← Real.rpow_add hτ_pos]; congr 1; ring
+            _ ≤ τ ^ (-B - η / 2) := Real.rpow_le_rpow_of_exponent_le hτ1 (by linarith)
+      _ = C₂ * ((M : ℝ) * τ ^ (-B - η / 2)) := by rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
+      _ ≤ C₂ * τ ^ (-B) := by
+          refine mul_le_mul_of_nonneg_left ?_ hC₂_pos.le
           calc (M : ℝ) * τ ^ (-B - η / 2) ≤ τ ^ (η / 2) * τ ^ (-B - η / 2) :=
                 mul_le_mul_of_nonneg_right hM_im (by positivity)
             _ = τ ^ (-B) := by rw [← Real.rpow_add hτ_pos]; congr 1; ring
-  have hbd_pole :
-      ‖(∑ d ∈ Finset.Icc 1 M, (c d : ℂ) * ((d : ℂ)⁻¹)) *
-          smoothAFEZetaShiftedPoleResidue w x₀‖ ≤
-        (Real.exp 1 * K_exp) * τ ^ (-B) := by
+  have hbd_pole : ‖(∑ d ∈ Finset.Icc 1 M, (c d : ℂ) * ((d : ℂ)⁻¹)) *
+      smoothAFEZetaShiftedPoleResidue w x₀‖ ≤ (Real.exp 1 * K_exp) * τ ^ (-B) := by
     rw [norm_mul]
     have hsum_c : ‖∑ d ∈ Finset.Icc 1 M, (c d : ℂ) * ((d : ℂ)⁻¹)‖ ≤ (M : ℝ) := by
       refine (norm_sum_le _ _).trans ?_
       calc (∑ d ∈ Finset.Icc 1 M, ‖(c d : ℂ) * ((d : ℂ)⁻¹)‖)
           ≤ ∑ _d ∈ Finset.Icc 1 M, (1 : ℝ) := by
             refine Finset.sum_le_sum fun d hd => ?_
-            have hd1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hd).1
+            have hd1 : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr (Finset.mem_Icc.mp hd).1
             rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_inv, Complex.norm_natCast]
             exact mul_le_one₀ (hc d) (by positivity) (inv_le_one_of_one_le₀ hd1)
         _ = (M : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_one, hcard]
     have hpole := norm_smoothAFEZetaShiftedPoleResidue_le_of_rightStrip hlo hw1 him hx₀_ge1
+    rw [← hτ_def] at hpole
     have hexp_dom : τ ^ (B₀ + 2 + 2 * η) * Real.exp (-τ ^ (2 : ℕ) / 4) ≤ K_exp := hK_exp hτ1
     have hexp_le : Real.exp (1 - τ ^ (2 : ℕ)) ≤ Real.exp 1 * Real.exp (-τ ^ (2 : ℕ) / 4) := by
-      rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by nlinarith)
+      have hτ2 : 0 ≤ τ ^ (2 : ℕ) := pow_nonneg hτ_pos.le 2
+      rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by linarith)
     have hMx_le : (M : ℝ) * x₀ ≤ τ ^ (2 + 2 * η) := by
-      calc (M : ℝ) * x₀ ≤ τ ^ (η / 2) * τ ^ (1 + η) :=
-            mul_le_mul hM_im le_rfl (by positivity) (by positivity)
+      calc (M : ℝ) * x₀ ≤ τ ^ (η / 2) * τ ^ (1 + η) := by
+            rw [hx₀_def]; exact mul_le_mul hM_im le_rfl (by positivity) (by positivity)
         _ = τ ^ (1 + 3 * η / 2) := by rw [← Real.rpow_add hτ_pos]; congr 1; ring
         _ ≤ τ ^ (2 + 2 * η) := Real.rpow_le_rpow_of_exponent_le hτ1 (by linarith)
     calc ‖∑ d ∈ Finset.Icc 1 M, (c d : ℂ) * ((d : ℂ)⁻¹)‖ * ‖smoothAFEZetaShiftedPoleResidue w x₀‖
-        ≤ (M : ℝ) * (x₀ * Real.exp (1 - τ ^ (2 : ℕ))) :=
-          mul_le_mul hsum_c hpole (norm_nonneg _) (Nat.cast_nonneg M)
-      _ = ((M : ℝ) * x₀) * Real.exp (1 - τ ^ (2 : ℕ)) := by ring
+        ≤ ((M : ℝ) * x₀) * Real.exp (1 - τ ^ (2 : ℕ)) := by
+          rw [mul_assoc]; exact mul_le_mul hsum_c hpole (norm_nonneg _) (Nat.cast_nonneg M)
       _ ≤ τ ^ (2 + 2 * η) * (Real.exp 1 * Real.exp (-τ ^ (2 : ℕ) / 4)) :=
           mul_le_mul hMx_le hexp_le (Real.exp_nonneg _) (by positivity)
       _ = Real.exp 1 * (τ ^ (B₀ + 2 + 2 * η) * Real.exp (-τ ^ (2 : ℕ) / 4)) * τ ^ (-B₀) := by
           have h1 : τ ^ (B₀ + 2 + 2 * η) * τ ^ (-B₀) = τ ^ (2 + 2 * η) := by
             rw [← Real.rpow_add hτ_pos]; congr 1; ring
           calc τ ^ (2 + 2 * η) * (Real.exp 1 * Real.exp (-τ ^ (2 : ℕ) / 4))
-              = Real.exp 1 * (τ ^ (2 + 2 * η) * Real.exp (-τ ^ (2 : ℕ) / 4)) := by ring
-            _ = Real.exp 1 * ((τ ^ (B₀ + 2 + 2 * η) * τ ^ (-B₀)) * Real.exp (-τ ^ (2 : ℕ) / 4)) := by rw [h1]
+              = Real.exp 1 * ((τ ^ (B₀ + 2 + 2 * η) * τ ^ (-B₀)) * Real.exp (-τ ^ (2 : ℕ) / 4)) := by
+                rw [h1]; ring
             _ = Real.exp 1 * (τ ^ (B₀ + 2 + 2 * η) * Real.exp (-τ ^ (2 : ℕ) / 4)) * τ ^ (-B₀) := by ring
-      _ ≤ (Real.exp 1 * K_exp) * τ ^ (-B₀) := by
-          have := mul_le_mul_of_nonneg_left hexp_dom (Real.exp_nonneg 1)
-          exact mul_le_mul_of_nonneg_right this (Real.rpow_nonneg hτ_pos.le _)
+      _ ≤ (Real.exp 1 * K_exp) * τ ^ (-B₀) :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp_dom (Real.exp_nonneg 1))
+            (Real.rpow_nonneg hτ_pos.le _)
       _ ≤ (Real.exp 1 * K_exp) * τ ^ (-B) :=
-          mul_le_mul_of_nonneg_left
-            (Real.rpow_le_rpow_of_exponent_le hτ1 (by linarith)) (by positivity)
-  have ht1 := norm_sub_le
-    ((∑ d ∈ Finset.Icc 1 M,
-        (c d : ℂ) * (d : ℂ) ^ (-w) *
-          ∑' j : ℕ,
-            (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-              smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x₀ / (d : ℝ))))) -
-     (∑ d ∈ Finset.Icc 1 M,
-        (c d : ℂ) * (d : ℂ) ^ (-w) *
-          ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x₀ / (d : ℝ)) (j + 0)))
-    ((∑ d ∈ Finset.Icc 1 M, (c d : ℂ) * ((d : ℂ)⁻¹)) * smoothAFEZetaShiftedPoleResidue w x₀)
-  have ht2 := norm_sub_le
-    (∑ d ∈ Finset.Icc 1 M,
-      (c d : ℂ) * (d : ℂ) ^ (-w) *
-        ∑' j : ℕ,
-          (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-            smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x₀ / (d : ℝ)))))
-    (∑ d ∈ Finset.Icc 1 M,
-      (c d : ℂ) * (d : ℂ) ^ (-w) *
-        ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x₀ / (d : ℝ)) (j + 0))
-  have hτ_nn : 0 ≤ τ ^ (-B) := Real.rpow_nonneg hτ_pos.le _
-  dsimp only [E]
-  nlinarith
+          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hτ1 (by linarith)) (by positivity)
+  rw [hE_def, add_mul, add_mul, add_mul, one_mul]
+  exact norm_sub_sub_le_of_bounds' hbd_dir hbd_dual hbd_pole (Real.rpow_nonneg hτ_pos.le _)
 
 /-- **Pure-direct zero-dual high-ordinate Möbius power-saving margin (`η = 1`):**
 there exist `B_mob > 0`, `E_pd > 0`, and `U₀ ≥ exp 100` such that across
@@ -685,87 +704,98 @@ theorem moebius_powerSaving_pureDirect_zeroDual_gaussian_margin :
     rw [← Real.exp_nat_mul] at hp5
     have he100 : Real.exp ((5 : ℕ) * 20) ≤ Real.exp 100 := Real.exp_le_exp.mpr (by norm_num)
     have h21 : (10000 : ℝ) ≤ (21 : ℝ) ^ 5 := by norm_num
-    linarith
+    linarith only [hp5, he100, h21, hU_exp]
   have hM1 : 1 ≤ M := by
-    have h1 : (1 : ℝ) ≤ U ^ (1 / 4 : ℝ) := Real.one_le_rpow (by linarith) (by norm_num)
+    have h1 : (1 : ℝ) ≤ U ^ (1 / 4 : ℝ) := Real.one_le_rpow (by linarith only [hU_big]) (by norm_num)
     exact Nat.le_floor (by exact_mod_cast h1)
-  have hM_le : (M : ℝ) ≤ U ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
-  have habs_mob : ∀ d : ℕ, |moebiusReal d| ≤ 1 := fun d => by
-    unfold moebiusReal
-    by_cases hsq : Squarefree d
-    · rw [ArithmeticFunction.moebius_apply_of_squarefree hsq, Int.cast_pow, Int.cast_neg,
-        Int.cast_one, abs_pow, abs_neg, abs_one, one_pow]
-    · rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hsq, Int.cast_zero, abs_zero]
-      exact zero_le_one
+  have hM_le : (M : ℝ) ≤ U ^ (1 / 4 : ℝ) :=
+    Nat.floor_le (Real.rpow_nonneg (by linarith only [hU_big]) _)
   have hpt : ∀ t ∈ Icc T₁ T₂,
-      let w : ℂ := (σ : ℂ) + (t : ℂ) * Complex.I
-      let X : ℕ := max M (Nat.ceil (t ^ (3 : ℝ)))
       E_pd * t ^ (-1 : ℝ) ≤ 1 / 10 ∧
-      ‖dirichletSurgPoly M moebiusReal w * riemannZeta w -
-          convolvedGaussianDirectSum M moebiusReal (t ^ (2 : ℝ)) X w‖ ≤
+      ‖dirichletSurgPoly M moebiusReal ((σ : ℂ) + (t : ℂ) * Complex.I) *
+          riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I) -
+        convolvedGaussianDirectSum M moebiusReal (t ^ (2 : ℝ))
+          (max M (Nat.ceil (t ^ (3 : ℝ))))
+          ((σ : ℂ) + (t : ℂ) * Complex.I)‖ ≤
         E_pd * t ^ (-1 : ℝ) := by
     intro t ht
-    dsimp only
-    set w : ℂ := (σ : ℂ) + (t : ℂ) * Complex.I
+    obtain ⟨w, hw_def⟩ : ∃ w : ℂ, w = (σ : ℂ) + (t : ℂ) * Complex.I := ⟨_, rfl⟩
+    rw [← hw_def]
     have ht_lo : U / 4 < t := lt_of_lt_of_le hT₁ ht.1
-    have ht_hi : t < U / 2 := lt_of_le_of_lt ht.2 hT₂
-    have ht_pos : 0 < t := by linarith
-    have hw_re : w.re = σ := by simp [w]
+    have ht_pos : 0 < t := by linarith only [hU_big, ht_lo]
+    have hU_pos : 0 < U := by linarith only [hU_big]
+    have hw_re : w.re = σ := by
+      rw [hw_def]
+      simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
+        Complex.I_re, Complex.I_im]
+      ring
     have hw_im : |w.im| = t := by
-      have him : w.im = t := by simp [w]
+      have him : w.im = t := by
+        rw [hw_def]
+        simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
+          Complex.I_re, Complex.I_im]
+        ring
       rw [him, abs_of_pos ht_pos]
     have hM_sqrt_t : (M : ℝ) ≤ t ^ ((1 : ℝ) / 2) := by
       have hU_quarter : (2 : ℝ) ≤ U ^ (1 / 4 : ℝ) := by
         calc (2 : ℝ) ≤ (10000 : ℝ) ^ (1 / 4 : ℝ) := by
-              have : (10000 : ℝ) = (10 : ℝ) ^ (4 : ℕ) := by norm_num
-              rw [this, ← Real.rpow_natCast 10 4, ← Real.rpow_mul (by norm_num)]
-              norm_num
+              rw [show (10000 : ℝ) = (10 : ℝ) ^ (4 : ℕ) by norm_num,
+                ← Real.rpow_natCast 10 4, ← Real.rpow_mul (by norm_num)]; norm_num
           _ ≤ U ^ (1 / 4 : ℝ) := Real.rpow_le_rpow (by norm_num) hU_big (by norm_num)
       have hprod : U ^ (1 / 4 : ℝ) * U ^ (1 / 4 : ℝ) = U ^ (1 / 2 : ℝ) := by
-        rw [← Real.rpow_add (by linarith : 0 < U)]; norm_num
+        rw [← Real.rpow_add hU_pos]; norm_num
       have hU4_half : (U / 4) ^ ((1 : ℝ) / 2) = U ^ (1 / 2 : ℝ) / 2 := by
-        rw [Real.div_rpow (by linarith) (by norm_num)]
+        rw [Real.div_rpow hU_pos.le (by norm_num)]
         have : (4 : ℝ) ^ ((1 : ℝ) / 2) = 2 := by
-          have h4 : (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) := by norm_num
-          rw [h4, ← Real.rpow_natCast 2 2, ← Real.rpow_mul zero_le_two]
-          norm_num
+          rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, ← Real.rpow_natCast 2 2,
+            ← Real.rpow_mul zero_le_two]; norm_num
         rw [this]
       calc (M : ℝ) ≤ U ^ (1 / 4 : ℝ) := hM_le
-        _ ≤ U ^ (1 / 2 : ℝ) / 2 := by nlinarith
+        _ ≤ U ^ (1 / 2 : ℝ) / 2 := by
+            have h2mul : 2 * U ^ (1 / 4 : ℝ) ≤ U ^ (1 / 2 : ℝ) := by
+              calc 2 * U ^ (1 / 4 : ℝ) ≤ U ^ (1 / 4 : ℝ) * U ^ (1 / 4 : ℝ) :=
+                    mul_le_mul_of_nonneg_right hU_quarter (by positivity)
+                _ = U ^ (1 / 2 : ℝ) := hprod
+            linarith only [h2mul]
         _ = (U / 4) ^ ((1 : ℝ) / 2) := hU4_half.symm
-        _ ≤ t ^ ((1 : ℝ) / 2) := Real.rpow_le_rpow (by linarith) ht_lo.le (by norm_num)
+        _ ≤ t ^ ((1 : ℝ) / 2) := Real.rpow_le_rpow (by linarith only [hU_pos]) ht_lo.le (by norm_num)
     have hthr_le : E_pd * t ^ (-1 : ℝ) ≤ 1 / 10 := by
       rw [Real.rpow_neg_one, ← div_eq_mul_inv, div_le_div_iff₀ ht_pos (by norm_num)]
-      linarith
-    have hbd := hpd w M moebiusReal (by rw [hw_re]; linarith)
-      (by rw [hw_re]; linarith) (by rw [hw_im]; linarith) hM1
-      (by rw [hw_im]; exact hM_sqrt_t) habs_mob
+      linarith only [hU_E, ht_lo]
+    have hbd := hpd w M moebiusReal (by rw [hw_re]; linarith only [hσ])
+      (by rw [hw_re]; linarith only [hσ_hi]) (by rw [hw_im]; linarith only [hU_big, ht_lo]) hM1
+      (by rw [hw_im]; exact hM_sqrt_t) abs_moebiusReal_le_one'
     dsimp only at hbd
     rw [hw_im, show (1 : ℝ) + 1 = 2 by norm_num, show (1 : ℝ) + 2 * 1 = 3 by norm_num] at hbd
     exact ⟨hthr_le, hbd⟩
   refine ⟨hmeas, hvol, fun t ht => ?_, fun t ht => ?_⟩
-  · obtain ⟨hthr_le, hbd⟩ := hpt t ht
+  · dsimp only
+    obtain ⟨hthr_le, hbd⟩ := hpt t ht
     refine ⟨hthr_le, fun hζ => ?_⟩
     simpa only [hζ, mul_zero, zero_sub, norm_neg] using hbd
   · obtain ⟨hthr_le, hbd⟩ := hpt t ht.1
-    dsimp only
-    set w : ℂ := (σ : ℂ) + (t : ℂ) * Complex.I
-    set X : ℕ := max M (Nat.ceil (t ^ (3 : ℝ)))
     have hnot_bad : ¬ ((1 / 2 : ℝ) <
-        ‖riemannZeta w * dirichletSurgPoly M moebiusReal w - 1‖) := fun hgt =>
+        ‖riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I) *
+          dirichletSurgPoly M moebiusReal ((σ : ℂ) + (t : ℂ) * Complex.I) - 1‖) := fun hgt =>
       ht.2 ⟨ht.1, hgt⟩
-    have hmol_close : ‖dirichletSurgPoly M moebiusReal w * riemannZeta w - 1‖ ≤ 1 / 2 := by
-      rw [mul_comm]; exact not_lt.mp hnot_bad
-    have hmol_ge : (1 / 2 : ℝ) ≤ ‖dirichletSurgPoly M moebiusReal w * riemannZeta w‖ := by
-      have h := norm_sub_norm_le (1 : ℂ) (dirichletSurgPoly M moebiusReal w * riemannZeta w)
-      rw [norm_sub_rev, norm_one] at h; linarith
-    have hcarrier_ge : (2 / 5 : ℝ) ≤
-        ‖convolvedGaussianDirectSum M moebiusReal (t ^ (2 : ℝ)) X w‖ := by
-      have h := norm_sub_norm_le
-        (dirichletSurgPoly M moebiusReal w * riemannZeta w)
-        (convolvedGaussianDirectSum M moebiusReal (t ^ (2 : ℝ)) X w)
-      linarith
-    exact ⟨hcarrier_ge, by linarith⟩
+    dsimp only
+    obtain ⟨qz, hqz_def⟩ : ∃ qz : ℂ,
+        qz = dirichletSurgPoly M moebiusReal ((σ : ℂ) + (t : ℂ) * Complex.I) *
+          riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I) := ⟨_, rfl⟩
+    obtain ⟨car, hcar_def⟩ : ∃ car : ℂ,
+        car = convolvedGaussianDirectSum M moebiusReal (t ^ (2 : ℝ))
+          (max M (Nat.ceil (t ^ (3 : ℝ))))
+          ((σ : ℂ) + (t : ℂ) * Complex.I) := ⟨_, rfl⟩
+    rw [← hqz_def, ← hcar_def] at hbd ⊢
+    have hmol_close : ‖qz - 1‖ ≤ 1 / 2 := by
+      rw [hqz_def, mul_comm]; exact not_lt.mp hnot_bad
+    have hmol_ge : (1 / 2 : ℝ) ≤ ‖qz‖ := by
+      have h := norm_sub_norm_le (1 : ℂ) qz
+      rw [norm_sub_rev, norm_one] at h; linarith only [h, hmol_close]
+    have hcarrier_ge : (2 / 5 : ℝ) ≤ ‖car‖ := by
+      have h := norm_sub_norm_le qz car
+      linarith only [h, hmol_ge, hbd, hthr_le]
+    exact ⟨hcarrier_ge, by linarith only [hthr_le, hcarrier_ge]⟩
 
 /-- Dyadic pole-cleared pure-direct Gaussian Möbius carrier at scale `x₀` (canceling
 `smoothAFEZetaShiftedPoleResidue` identically for arbitrary `x₀ > 0` while keeping zero dual terms). -/
@@ -798,38 +828,22 @@ theorem rh_iff_poleCleared_pureDirect_moebius_sub_69993_above_184
             E * y ^ (-1 : ℝ) <
               ‖poleClearedConvolvedGaussianDirectSum M moebiusReal (y ^ (1 + η))
                 (max M (Nat.ceil (y ^ (1 + 2 * η)))) w‖) := by
-  set A : ℕ := max 2 (Nat.ceil ((3 + 3 * η) / η))
-  have hA2 : 2 ≤ A := le_max_left _ _
-  have hA_η : 3 + 3 * η ≤ (A : ℝ) * η := by
-    have hc : (3 + 3 * η) / η ≤ (Nat.ceil ((3 + 3 * η) / η) : ℝ) := Nat.le_ceil _
-    have hm : (Nat.ceil ((3 + 3 * η) / η) : ℝ) ≤ (A : ℝ) := by exact_mod_cast le_max_right 2 _
-    exact (div_le_iff₀ hη).mp (hc.trans hm)
-  set r : ℕ := max 1 (Nat.ceil ((2 + η) / η))
-  have hr1 : 1 ≤ r := le_max_left _ _
-  have hr_η : 2 + η ≤ (r : ℝ) * η := by
-    have hc : (2 + η) / η ≤ (Nat.ceil ((2 + η) / η) : ℝ) := Nat.le_ceil _
-    have hm : (Nat.ceil ((2 + η) / η) : ℝ) ≤ (r : ℝ) := by exact_mod_cast le_max_right 1 _
-    exact (div_le_iff₀ hη).mp (hc.trans hm)
-  have hA_pos : (0 : ℝ) < (A : ℝ) := by exact_mod_cast (by omega : 0 < A)
-  obtain ⟨C_dir, hC_dir0, hC_dir⟩ := exists_smoothAFE_direct_tail_le hA_pos
-  obtain ⟨K_dual, hK_dual_pos, hK_dual⟩ :=
-    exists_norm_smoothAFEZetaDualCoefficientGeneral_deep_rightStrip_le
-      (σ_max := 20999 / 24000) (by norm_num) (by norm_num) hr1
-  have hsum_p2 : Summable (fun m : ℕ => ((m + 1 : ℕ) : ℝ) ^ (-2 : ℝ)) := by
-    have h := Real.summable_nat_rpow.mpr (by norm_num : (-2 : ℝ) < -1)
-    simpa only [Nat.cast_add, Nat.cast_one] using (summable_nat_add_iff 1).mpr h
-  set S_p2 : ℝ := ∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ (-2 : ℝ)
-  have hSp2_nn : 0 ≤ S_p2 := tsum_nonneg fun _ => by positivity
-  set E₀ : ℝ := (2 : ℝ) ^ (2 * A + 1) * C_dir + (2 : ℝ) ^ (2 * r) * K_dual * S_p2
-  set E : ℝ := 2 * E₀ + 1
-  have habs_mob : ∀ d : ℕ, |moebiusReal d| ≤ 1 := fun d => by
-    unfold moebiusReal
-    by_cases hsq : Squarefree d
-    · rw [ArithmeticFunction.moebius_apply_of_squarefree hsq, Int.cast_pow, Int.cast_neg,
-        Int.cast_one, abs_pow, abs_neg, abs_one, one_pow]
-    · rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hsq, Int.cast_zero, abs_zero]
-      exact zero_le_one
-  -- Single-scale non-pole error bound at `κ * y^{1 + η}` (`κ ∈ {1, 2}`):
+  obtain ⟨A, hA_def⟩ : ∃ A : ℕ, A = max 2 (Nat.ceil ((3 + 3 * η) / η)) := ⟨_, rfl⟩
+  have hA2 : 2 ≤ A := by rw [hA_def]; exact le_max_left _ _
+  have hA_η : 3 + 3 * η ≤ (A : ℝ) * η :=
+    (div_le_iff₀ hη).mp ((Nat.le_ceil _).trans
+      (by rw [hA_def]; exact Nat.cast_le.mpr (le_max_right 2 _)))
+  obtain ⟨r, hr_def⟩ : ∃ r : ℕ, r = max 1 (Nat.ceil ((2 + η) / η)) := ⟨_, rfl⟩
+  have hr1 : 1 ≤ r := by rw [hr_def]; exact le_max_left _ _
+  have hr_η : 2 + η ≤ (r : ℝ) * η :=
+    (div_le_iff₀ hη).mp ((Nat.le_ceil _).trans
+      (by rw [hr_def]; exact Nat.cast_le.mpr (le_max_right 1 _)))
+  obtain ⟨C₁, hC₁_pos, hC₁⟩ := exists_overHorizon_scaled_direct_tail_term_le hA2
+  obtain ⟨C₂, hC₂_pos, hC₂⟩ := exists_overHorizon_full_dual_term_le hr1
+  obtain ⟨E₀, hE₀_def⟩ : ∃ E₀ : ℝ, E₀ = C₁ + C₂ := ⟨_, rfl⟩
+  have hE₀_pos : 0 < E₀ := by rw [hE₀_def]; positivity
+  obtain ⟨E, hE_def⟩ : ∃ E : ℝ, E = 2 * E₀ + 1 := ⟨_, rfl⟩
+  have hE_pos : 0 < E := by rw [hE_def]; positivity
   have hsingle : ∀ (w : ℂ) (y κ : ℝ) (M : ℕ),
       1 / 2 ≤ w.re → w.re ≤ 20999 / 24000 → 184 < |w.im| → |w.im| ≤ y →
       1 ≤ κ → κ ≤ 2 → 1 ≤ M → (M : ℝ) ≤ y ^ (η / 2) →
@@ -844,280 +858,97 @@ theorem rh_iff_poleCleared_pureDirect_moebius_sub_69993_above_184
     dsimp only
     have hy1 : 1 ≤ y := by linarith
     have hy_pos : 0 < y := lt_of_lt_of_le zero_lt_one hy1
-    set x : ℝ := κ * y ^ (1 + η)
-    have hx_pos : 0 < x := mul_pos (lt_of_lt_of_le zero_lt_one hκ1) (Real.rpow_pos_of_pos hy_pos _)
-    set X : ℕ := max M (Nat.ceil (y ^ (1 + 2 * η)))
-    have hMX : M ≤ X := le_max_left _ _
-    have hX_ge : y ^ (1 + 2 * η) ≤ (X : ℝ) :=
-      (Nat.le_ceil _).trans (by exact_mod_cast le_max_right M _)
+    obtain ⟨x₀, hx₀_def⟩ : ∃ x₀ : ℝ, x₀ = y ^ (1 + η) := ⟨_, rfl⟩
+    have hx₀_pos : 0 < x₀ := by rw [hx₀_def]; exact Real.rpow_pos_of_pos hy_pos _
+    obtain ⟨x, hx_def⟩ : ∃ x : ℝ, x = κ * x₀ := ⟨_, rfl⟩
+    have hx_pos : 0 < x := by rw [hx_def]; exact mul_pos (lt_of_lt_of_le zero_lt_one hκ1) hx₀_pos
+    obtain ⟨X, hX_def⟩ : ∃ X : ℕ, X = max M (Nat.ceil (y ^ (1 + 2 * η))) := ⟨_, rfl⟩
+    rw [← hx₀_def, ← hx_def, ← hX_def]
+    have hMX : M ≤ X := by rw [hX_def]; exact le_max_left _ _
+    have hX_ge : y ^ (1 + 2 * η) ≤ (X : ℝ) := by
+      rw [hX_def]; exact (Nat.le_ceil _).trans (Nat.cast_le.mpr (le_max_right M _))
     have hw0 : 0 < w.re := by linarith
     have hw1 : w.re < 1 := by linarith
-    have hcz : convolvedGaussianDirectSum M moebiusReal x X w =
-        convolvedGaussianAFECarrier M moebiusReal x X (fun _ => 0) w := by
+    have hcz : convolvedGaussianAFECarrier M moebiusReal x X (fun _ => 0) w =
+        convolvedGaussianDirectSum M moebiusReal x X w := by
       unfold convolvedGaussianAFECarrier; simp
     have hdec := convolvedGaussianAFECarrier_error_decomp M moebiusReal hx_pos X (fun _ => 0) hw0 hw1
-    have hrew_err : dirichletSurgPoly M moebiusReal w * riemannZeta w -
-          convolvedGaussianDirectSum M moebiusReal x X w +
-          (∑ d ∈ Finset.Icc 1 M, (moebiusReal d : ℂ) * ((d : ℂ)⁻¹)) *
-            smoothAFEZetaShiftedPoleResidue w x =
-        (∑ d ∈ Finset.Icc 1 M,
-            (moebiusReal d : ℂ) * (d : ℂ) ^ (-w) *
-              ∑' j : ℕ,
-                (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-                  smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x / (d : ℝ))))) -
-        (∑ d ∈ Finset.Icc 1 M,
-            (moebiusReal d : ℂ) * (d : ℂ) ^ (-w) *
-              ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)) := by
-      rw [hcz]; linear_combination hdec
-    rw [hrew_err]
-    have hcard : ((Finset.Icc 1 M).card : ℝ) = (M : ℝ) := by
-      rw [Nat.card_Icc, Nat.add_sub_cancel]
-    have hb_dir :
-        ‖∑ d ∈ Finset.Icc 1 M,
-            (moebiusReal d : ℂ) * (d : ℂ) ^ (-w) *
-              ∑' j : ℕ,
-                (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-                  smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x / (d : ℝ))))‖ ≤
-          ((2 : ℝ) ^ (2 * A + 1) * C_dir) * y ^ (-1 : ℝ) := by
-      refine (norm_sum_le _ _).trans ?_
-      have hpt : ∀ d ∈ Finset.Icc 1 M,
-          ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w) *
-              ∑' j : ℕ,
-                (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-                  smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x / (d : ℝ))))‖ ≤
-            (2 : ℝ) ^ (2 * A + 1) * C_dir * y ^ (-1 - η / 2) := by
-        intro d hd
-        obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
-        have hdX : d ≤ X := hdM.trans hMX
-        have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
-        have hdr1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd1
-        have hxd_pos : 0 < x / (d : ℝ) := div_pos hx_pos hd_pos
-        have hq1 : 1 ≤ X / d := (Nat.le_div_iff_mul_le hd1).mpr (by simpa using hdX)
-        have hwA : 1 < w.re + (A : ℝ) := by
-          have hA2r : (2 : ℝ) ≤ (A : ℝ) := by exact_mod_cast hA2; linarith
-        have hsum_d := summable_smoothAFE_direct hA_pos hxd_pos hwA
-        have hsh_d : Summable (fun j : ℕ =>
-            ‖(((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-              smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x / (d : ℝ))))‖) :=
-          (summable_nat_add_iff
-            (f := fun n : ℕ =>
-              ‖(((n + 1 : ℕ) : ℂ) ^ (-w) *
-                smoothAFECutoff (((n + 1 : ℕ) : ℝ) / (x / (d : ℝ))))‖) (X / d)).mpr
-            hsum_d.norm
-        have hden1 : 1 ≤ w.re + (A : ℝ) - 1 := by
-          have hA2r : (2 : ℝ) ≤ (A : ℝ) := by exact_mod_cast hA2; linarith
-        have htail0 := (norm_tsum_le_tsum_norm hsh_d).trans
-          ((hC_dir w (x / (d : ℝ)) hxd_pos hwA (X / d) hq1).trans
-            (mul_le_mul_of_nonneg_left
-              (div_le_self (Real.rpow_nonneg (Nat.cast_nonneg _) _) hden1) (by positivity)))
-        have hcd_le : ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w)‖ ≤ (d : ℝ) ^ (-w.re) := by
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
-            show (d : ℂ) = ((d : ℝ) : ℂ) by norm_cast,
-            Complex.norm_cpow_eq_rpow_re_of_pos hd_pos, Complex.neg_re]
-          exact mul_le_of_le_one_left (Real.rpow_nonneg hd_pos.le _) (habs_mob d)
-        have hq_ge : (X : ℝ) / (2 * (d : ℝ)) ≤ ((X / d : ℕ) : ℝ) := by
-          have hlt : X < 2 * d * (X / d) := by
-            have := Nat.div_add_mod X d; have := Nat.mod_lt X hd1
-            have := Nat.le_mul_of_pos_right d hq1; omega
-          exact (div_le_iff₀ (by positivity)).mpr (by exact_mod_cast hlt.le)
-        have hexp_neg : 1 - (w.re + (A : ℝ)) ≤ 0 := by linarith
-        have hq_pow : ((X / d : ℕ) : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤
-            ((X : ℝ) / (2 * (d : ℝ))) ^ (1 - (w.re + (A : ℝ))) :=
-          Real.rpow_le_rpow_of_nonpos (div_pos (by exact_mod_cast (hd1.trans hdX)) (by positivity))
-            hq_ge hexp_neg
-        have hxA_le : x ^ (A : ℝ) ≤ (2 : ℝ) ^ A * (y ^ (1 + η)) ^ (A : ℝ) := by
-          dsimp only [x]
-          rw [Real.mul_rpow (by linarith) (by positivity), ← Real.rpow_natCast (2 : ℝ) A]
-          exact mul_le_mul_of_nonneg_right
-            (Real.rpow_le_rpow (by linarith) hκ2 (Nat.cast_nonneg A)) (by positivity)
-        have halg_d : (d : ℝ) ^ (-w.re) *
-            (C_dir * (x / (d : ℝ)) ^ (A : ℝ) *
-              ((X : ℝ) / (2 * (d : ℝ))) ^ (1 - (w.re + (A : ℝ)))) ≤
-            (2 : ℝ) ^ (2 * A + 1) * C_dir *
-              ((y ^ (1 + η)) ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
-          have hXr_pos : (0 : ℝ) < (X : ℝ) := by exact_mod_cast (hd1.trans hdX)
-          rw [Real.div_rpow hx_pos.le hd_pos.le,
-            Real.div_rpow hXr_pos.le (by positivity : 0 ≤ 2 * (d : ℝ)),
-            Real.mul_rpow zero_le_two hd_pos.le]
-          have hd_comb : (d : ℝ) ^ (-w.re) * ((d : ℝ) ^ (A : ℝ))⁻¹ *
-              ((d : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ = (d : ℝ) ^ (-1 : ℝ) := by
-            rw [← Real.rpow_neg hd_pos.le (A : ℝ),
-              ← Real.rpow_neg hd_pos.le (1 - (w.re + (A : ℝ))),
-              ← Real.rpow_add hd_pos, ← Real.rpow_add hd_pos]
-            congr 1; ring
-          have hd_le1 : (d : ℝ) ^ (-1 : ℝ) ≤ 1 :=
-            Real.rpow_le_one_of_one_le_of_nonpos hdr1 (by norm_num)
-          have h2_pow : ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ ≤ (2 : ℝ) ^ (A + 1) := by
-            rw [← Real.rpow_neg zero_le_two, ← Real.rpow_natCast (2 : ℝ) (A + 1)]
-            exact Real.rpow_le_rpow_of_exponent_le one_lt_two.le (by push_cast; linarith)
-          have hrew : (d : ℝ) ^ (-w.re) *
-              (C_dir * (x ^ (A : ℝ) / (d : ℝ) ^ (A : ℝ)) *
-                ((X : ℝ) ^ (1 - (w.re + (A : ℝ))) /
-                  ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))) * (d : ℝ) ^ (1 - (w.re + (A : ℝ)))))) =
-              ((d : ℝ) ^ (-w.re) * ((d : ℝ) ^ (A : ℝ))⁻¹ * ((d : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹) *
-                ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ * C_dir *
-                (x ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
-            simp only [div_eq_mul_inv, mul_inv]; ring
-          rw [hrew, hd_comb]
-          have h12 : (d : ℝ) ^ (-1 : ℝ) * ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ ≤
-              (2 : ℝ) ^ (A + 1) := by
-            simpa using mul_le_mul hd_le1 h2_pow (by positivity) zero_le_one
-          calc (d : ℝ) ^ (-1 : ℝ) * ((2 : ℝ) ^ (1 - (w.re + (A : ℝ))))⁻¹ * C_dir *
-                  (x ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ))))
-              ≤ (2 : ℝ) ^ (A + 1) * C_dir *
-                  (((2 : ℝ) ^ A * (y ^ (1 + η)) ^ (A : ℝ)) *
-                    (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
-                refine mul_le_mul (mul_le_mul_of_nonneg_right h12 hC_dir0)
-                  (mul_le_mul_of_nonneg_right hxA_le (by positivity))
-                  (by positivity) (by positivity)
-            _ = (2 : ℝ) ^ (2 * A + 1) * C_dir *
-                  ((y ^ (1 + η)) ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := by
-                rw [show 2 * A + 1 = (A + 1) + A by omega, pow_add]; ring
-        have hy_pow : (y ^ (1 + η)) ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤
-            y ^ (-1 - η / 2) := by
-          have h1 : (X : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤
-              (y ^ (1 + 2 * η)) ^ (1 - (w.re + (A : ℝ))) :=
-            Real.rpow_le_rpow_of_nonpos (by positivity) hX_ge hexp_neg
-          calc (y ^ (1 + η)) ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))
-              ≤ (y ^ (1 + η)) ^ (A : ℝ) * (y ^ (1 + 2 * η)) ^ (1 - (w.re + (A : ℝ))) :=
-                mul_le_mul_of_nonneg_left h1 (by positivity)
-            _ = y ^ ((1 + η) * (A : ℝ) + (1 + 2 * η) * (1 - (w.re + (A : ℝ)))) := by
-                rw [← Real.rpow_mul hy_pos.le, ← Real.rpow_mul hy_pos.le,
-                  ← Real.rpow_add hy_pos]
-            _ ≤ y ^ (-1 - η / 2) := by
-                refine Real.rpow_le_rpow_of_exponent_le hy1 ?_
-                have hid : (1 + η) * (A : ℝ) + (1 + 2 * η) * (1 - (w.re + (A : ℝ))) =
-                    -((A : ℝ) * η) + (1 + 2 * η) * (1 - w.re) := by ring
-                have hle_lin : (1 + 2 * η) * (1 - w.re) ≤ 1 + 2 * η :=
-                  mul_le_of_le_one_right (by positivity) (by linarith)
-                linarith
-        rw [norm_mul]
-        calc ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w)‖ * ‖∑' j : ℕ, _‖
-            ≤ (d : ℝ) ^ (-w.re) *
-                (C_dir * (x / (d : ℝ)) ^ (A : ℝ) *
-                  ((X / d : ℕ) : ℝ) ^ (1 - (w.re + (A : ℝ)))) :=
-              mul_le_mul hcd_le htail0 (norm_nonneg _) (by positivity)
-          _ ≤ (d : ℝ) ^ (-w.re) *
-                (C_dir * (x / (d : ℝ)) ^ (A : ℝ) *
-                  ((X : ℝ) / (2 * (d : ℝ))) ^ (1 - (w.re + (A : ℝ)))) :=
-              mul_le_mul_of_nonneg_left
-                (mul_le_mul_of_nonneg_left hq_pow (by positivity)) (by positivity)
-          _ ≤ (2 : ℝ) ^ (2 * A + 1) * C_dir *
-                ((y ^ (1 + η)) ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))) := halg_d
-          _ ≤ (2 : ℝ) ^ (2 * A + 1) * C_dir * y ^ (-1 - η / 2) :=
-              mul_le_mul_of_nonneg_left hy_pow (by positivity)
-      calc (∑ d ∈ Finset.Icc 1 M, ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w) * ∑' j : ℕ, _‖)
-          ≤ ∑ _d ∈ Finset.Icc 1 M, ((2 : ℝ) ^ (2 * A + 1) * C_dir * y ^ (-1 - η / 2)) :=
-            Finset.sum_le_sum hpt
-        _ = (2 : ℝ) ^ (2 * A + 1) * C_dir * ((M : ℝ) * y ^ (-1 - η / 2)) := by
-            rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
-        _ ≤ ((2 : ℝ) ^ (2 * A + 1) * C_dir) * y ^ (-1 : ℝ) := by
-            refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-            calc (M : ℝ) * y ^ (-1 - η / 2) ≤ y ^ (η / 2) * y ^ (-1 - η / 2) :=
-                  mul_le_mul_of_nonneg_right hMy (by positivity)
-              _ = y ^ (-1 : ℝ) := by rw [← Real.rpow_add hy_pos]; congr 1; ring
-    have hb_dual :
-        ‖∑ d ∈ Finset.Icc 1 M,
-            (moebiusReal d : ℂ) * (d : ℂ) ^ (-w) *
-              ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖ ≤
-          ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * y ^ (-1 : ℝ) := by
-      refine (norm_sum_le _ _).trans ?_
-      have hpt : ∀ d ∈ Finset.Icc 1 M,
-          ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w) *
-              ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖ ≤
-            ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * y ^ (-1 - η / 2) := by
-        intro d hd
-        obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
-        have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
-        have hdr1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd1
-        have hxd_pos : 0 < x / (d : ℝ) := div_pos hx_pos hd_pos
-        have hd_le_η2 : (d : ℝ) ≤ y ^ (η / 2) :=
-          (by exact_mod_cast hdM : (d : ℝ) ≤ (M : ℝ)).trans hMy
-        have hxd_ge : y ^ (1 + η / 2) ≤ x / (d : ℝ) := by
-          rw [le_div_iff₀ hd_pos]
-          calc y ^ (1 + η / 2) * (d : ℝ)
-              ≤ y ^ (1 + η / 2) * y ^ (η / 2) :=
-                mul_le_mul_of_nonneg_left hd_le_η2 (by positivity)
-            _ = 1 * y ^ (1 + η) := by rw [one_mul, ← Real.rpow_add hy_pos]; congr 1; ring
-            _ ≤ x := mul_le_mul_of_nonneg_right hκ1 (by positivity)
-        have hcd_le : ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w)‖ ≤ 1 := by
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
-            show (d : ℂ) = ((d : ℝ) : ℂ) by norm_cast,
-            Complex.norm_cpow_eq_rpow_re_of_pos hd_pos, Complex.neg_re]
-          exact mul_le_one₀ (habs_mob d) (by positivity)
-            (Real.rpow_le_one_of_one_le_of_nonpos hdr1 (by linarith))
-        have hcoeff_d := (hK_dual w (x / (d : ℝ)) hlo hhi hxd_pos).1
-        have h1y_le : (1 + |w.im|) ^ (2 * r) ≤ (2 : ℝ) ^ (2 * r) * y ^ (2 * (r : ℝ)) := by
-          have h2y : 1 + |w.im| ≤ 2 * y := by linarith
-          calc (1 + |w.im|) ^ (2 * r) ≤ (2 * y) ^ (2 * r) :=
-                pow_le_pow_left₀ (by positivity) h2y (2 * r)
-            _ = (2 : ℝ) ^ (2 * r) * y ^ (2 * (r : ℝ)) := by
-                rw [mul_pow, ← Real.rpow_natCast y (2 * r)]; push_cast; rfl
-        have hmaj_m : ∀ j : ℕ,
-            ‖smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖ ≤
-              (K_dual * (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r)) *
-                ((j + 1 : ℕ) : ℝ) ^ (-2 : ℝ) := fun j => by
-          simp only [Nat.add_zero]
-          have h0 := hcoeff_d j
-          have hle_p2 : ((j + 1 : ℝ) ^ (-(2 * (r : ℝ) + 1 - w.re))) ≤
-              ((j + 1 : ℕ) : ℝ) ^ (-2 : ℝ) := by
-            push_cast
-            have hr1r : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr1
-            exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast Nat.succ_pos j) (by linarith)
-          exact h0.trans (mul_le_mul_of_nonneg_left hle_p2 (by positivity))
-        have hsum_du : Summable (fun j : ℕ =>
-            ‖smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖) :=
-          Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hmaj_m (hsum_p2.mul_left _)
-        have hts_du : ‖∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖ ≤
-            (K_dual * (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r)) * S_p2 :=
-          (norm_tsum_le_tsum_norm hsum_du).trans
-            ((hsum_du.tsum_le_tsum hmaj_m (hsum_p2.mul_left _)).trans_eq tsum_mul_left)
-        have hscale_low : (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ)) ≤
-            y ^ (-1 - η / 2) := by
-          have hexp_neg : -2 * (r : ℝ) ≤ 0 := by
-            have hr1r : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr1; linarith
-          calc (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ))
-              ≤ (y ^ (1 + η / 2)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ)) :=
-                mul_le_mul_of_nonneg_right
-                  (Real.rpow_le_rpow_of_nonpos (by positivity) hxd_ge hexp_neg) (by positivity)
-            _ = y ^ (-(r : ℝ) * η) := by
-                rw [← Real.rpow_mul hy_pos.le, ← Real.rpow_add hy_pos]; congr 1; ring
-            _ ≤ y ^ (-1 - η / 2) :=
-                Real.rpow_le_rpow_of_exponent_le hy1 (by linarith)
-        rw [norm_mul]
-        calc ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w)‖ * ‖∑' j : ℕ, _‖
-            ≤ 1 * ((K_dual * (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * (1 + |w.im|) ^ (2 * r)) * S_p2) :=
-              mul_le_mul hcd_le hts_du (norm_nonneg _) zero_le_one
-          _ ≤ (K_dual * (x / (d : ℝ)) ^ (-2 * (r : ℝ)) *
-                ((2 : ℝ) ^ (2 * r) * y ^ (2 * (r : ℝ)))) * S_p2 := by
-              rw [one_mul]
-              exact mul_le_mul_of_nonneg_right
-                (mul_le_mul_of_nonneg_left h1y_le (by positivity)) hSp2_nn
-          _ = ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) *
-                ((x / (d : ℝ)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ))) := by ring
-          _ ≤ ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * y ^ (-1 - η / 2) :=
-              mul_le_mul_of_nonneg_left hscale_low (by positivity)
-      calc (∑ d ∈ Finset.Icc 1 M, ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w) * ∑' j : ℕ, _‖)
-          ≤ ∑ _d ∈ Finset.Icc 1 M, (((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * y ^ (-1 - η / 2)) :=
-            Finset.sum_le_sum hpt
-        _ = ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * ((M : ℝ) * y ^ (-1 - η / 2)) := by
-            rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
-        _ ≤ ((2 : ℝ) ^ (2 * r) * K_dual * S_p2) * y ^ (-1 : ℝ) := by
-            refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-            calc (M : ℝ) * y ^ (-1 - η / 2) ≤ y ^ (η / 2) * y ^ (-1 - η / 2) :=
-                  mul_le_mul_of_nonneg_right hMy (by positivity)
-              _ = y ^ (-1 : ℝ) := by rw [← Real.rpow_add hy_pos]; congr 1; ring
-    have htri := norm_sub_le
-      (∑ d ∈ Finset.Icc 1 M,
+    rw [hcz] at hdec
+    rw [err_move_pole_algebra hdec]
+    have hcard : ((Finset.Icc 1 M).card : ℝ) = (M : ℝ) := by rw [Nat.card_Icc, Nat.add_sub_cancel]
+    have hb_dir : ‖∑ d ∈ Finset.Icc 1 M,
         (moebiusReal d : ℂ) * (d : ℂ) ^ (-w) *
           ∑' j : ℕ,
             (((j + (X / d) + 1 : ℕ) : ℂ) ^ (-w) *
-              smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x / (d : ℝ)))))
-      (∑ d ∈ Finset.Icc 1 M,
+              smoothAFECutoff (((j + (X / d) + 1 : ℕ) : ℝ) / (x / (d : ℝ))))‖ ≤
+        C₁ * y ^ (-1 : ℝ) := by
+      have hy_pow : x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ))) ≤ y ^ (-1 - η / 2) := by
+        have hexp_neg : 1 - (w.re + (A : ℝ)) ≤ 0 := by
+          have : (2 : ℝ) ≤ (A : ℝ) := Nat.cast_le.mpr hA2; linarith
+        calc x₀ ^ (A : ℝ) * (X : ℝ) ^ (1 - (w.re + (A : ℝ)))
+            ≤ (y ^ (1 + η)) ^ (A : ℝ) * (y ^ (1 + 2 * η)) ^ (1 - (w.re + (A : ℝ))) := by
+              rw [hx₀_def]
+              exact mul_le_mul_of_nonneg_left
+                (Real.rpow_le_rpow_of_nonpos (by positivity) hX_ge hexp_neg) (by positivity)
+          _ = y ^ ((1 + η) * (A : ℝ) + (1 + 2 * η) * (1 - (w.re + (A : ℝ)))) := by
+              rw [← Real.rpow_mul hy_pos.le, ← Real.rpow_mul hy_pos.le, ← Real.rpow_add hy_pos]
+          _ ≤ y ^ (-1 - η / 2) := by
+              refine Real.rpow_le_rpow_of_exponent_le hy1 ?_
+              have hid : (1 + η) * (A : ℝ) + (1 + 2 * η) * (1 - (w.re + (A : ℝ))) =
+                  -((A : ℝ) * η) + (1 + 2 * η) * (1 - w.re) := by ring
+              have hle_lin : (1 + 2 * η) * (1 - w.re) ≤ 1 + 2 * η :=
+                mul_le_of_le_one_right (by positivity) (by linarith)
+              linarith
+      refine (norm_sum_le _ _).trans ?_
+      calc (∑ d ∈ Finset.Icc 1 M, ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w) * ∑' j : ℕ, _‖)
+          ≤ ∑ _d ∈ Finset.Icc 1 M, (C₁ * y ^ (-1 - η / 2)) :=
+            Finset.sum_le_sum fun d hd => by
+              obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
+              have h0 := hC₁ w x₀ κ X d (moebiusReal d) hw0 hx₀_pos hκ1 hκ2 hd1 (hdM.trans hMX)
+                (abs_moebiusReal_le_one' d)
+              rw [← hx_def] at h0
+              exact h0.trans (mul_le_mul_of_nonneg_left hy_pow hC₁_pos.le)
+        _ = C₁ * ((M : ℝ) * y ^ (-1 - η / 2)) := by rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
+        _ ≤ C₁ * y ^ (-1 : ℝ) := by
+            refine mul_le_mul_of_nonneg_left ?_ hC₁_pos.le
+            calc (M : ℝ) * y ^ (-1 - η / 2) ≤ y ^ (η / 2) * y ^ (-1 - η / 2) :=
+                  mul_le_mul_of_nonneg_right hMy (by positivity)
+              _ = y ^ (-1 : ℝ) := by rw [← Real.rpow_add hy_pos]; congr 1; ring
+    have hb_dual : ‖∑ d ∈ Finset.Icc 1 M,
         (moebiusReal d : ℂ) * (d : ℂ) ^ (-w) *
-          ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0))
-    dsimp only [E₀]
-    linarith
+          ∑' j : ℕ, smoothAFEZetaDualCoefficientGeneral w (x / (d : ℝ)) (j + 0)‖ ≤
+        C₂ * y ^ (-1 : ℝ) := by
+      refine (norm_sum_le _ _).trans ?_
+      calc (∑ d ∈ Finset.Icc 1 M, ‖(moebiusReal d : ℂ) * (d : ℂ) ^ (-w) * ∑' j : ℕ, _‖)
+          ≤ ∑ _d ∈ Finset.Icc 1 M, (C₂ * y ^ (-1 - η / 2)) := by
+            refine Finset.sum_le_sum fun d hd => ?_
+            obtain ⟨hd1, hdM⟩ := Finset.mem_Icc.mp hd
+            have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd1
+            have h0 := hC₂ w y x d (moebiusReal d) hlo hhi (by linarith) hy hx_pos hd1
+              (abs_moebiusReal_le_one' d)
+            refine h0.trans (mul_le_mul_of_nonneg_left ?_ hC₂_pos.le)
+            have hxd_ge : y ^ (1 + η / 2) ≤ x / (d : ℝ) := by
+              rw [le_div_iff₀ hd_pos]
+              calc y ^ (1 + η / 2) * (d : ℝ) ≤ y ^ (1 + η / 2) * y ^ (η / 2) :=
+                    mul_le_mul_of_nonneg_left ((Nat.cast_le.mpr hdM).trans hMy) (by positivity)
+                _ = 1 * x₀ := by rw [one_mul, hx₀_def, ← Real.rpow_add hy_pos]; congr 1; ring
+                _ ≤ x := by rw [hx_def]; exact mul_le_mul_of_nonneg_right hκ1 hx₀_pos.le
+            have hr1r : (1 : ℝ) ≤ (r : ℝ) := Nat.one_le_cast.mpr hr1
+            calc (x / (d : ℝ)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ))
+                ≤ (y ^ (1 + η / 2)) ^ (-2 * (r : ℝ)) * y ^ (2 * (r : ℝ)) :=
+                  mul_le_mul_of_nonneg_right
+                    (Real.rpow_le_rpow_of_nonpos (by positivity) hxd_ge (by linarith)) (by positivity)
+              _ = y ^ (-(r : ℝ) * η) := by
+                  rw [← Real.rpow_mul hy_pos.le, ← Real.rpow_add hy_pos]; congr 1; ring
+              _ ≤ y ^ (-1 - η / 2) := Real.rpow_le_rpow_of_exponent_le hy1 (by linarith)
+        _ = C₂ * ((M : ℝ) * y ^ (-1 - η / 2)) := by rw [Finset.sum_const, nsmul_eq_mul, hcard]; ring
+        _ ≤ C₂ * y ^ (-1 : ℝ) := by
+            refine mul_le_mul_of_nonneg_left ?_ hC₂_pos.le
+            calc (M : ℝ) * y ^ (-1 - η / 2) ≤ y ^ (η / 2) * y ^ (-1 - η / 2) :=
+                  mul_le_mul_of_nonneg_right hMy (by positivity)
+              _ = y ^ (-1 : ℝ) := by rw [← Real.rpow_add hy_pos]; congr 1; ring
+    rw [hE₀_def, add_mul]
+    exact norm_sub_le_of_bounds' hb_dir hb_dual
   have hmain_bd : ∀ (w : ℂ) (y : ℝ) (M : ℕ),
       1 / 2 ≤ w.re → w.re ≤ 20999 / 24000 → 184 < |w.im| → |w.im| ≤ y →
       1 ≤ M → (M : ℝ) ≤ y ^ (η / 2) →
@@ -1127,53 +958,37 @@ theorem rh_iff_poleCleared_pureDirect_moebius_sub_69993_above_184
         E * y ^ (-1 : ℝ) := by
     intro w y M hlo hhi him hy hM1 hMy
     have hy_pos : 0 < y := lt_of_lt_of_le (by linarith) hy
-    set x₀ : ℝ := y ^ (1 + η)
-    have hx₀_pos : 0 < x₀ := Real.rpow_pos_of_pos hy_pos _
+    obtain ⟨x₀, hx₀_def⟩ : ∃ x₀ : ℝ, x₀ = y ^ (1 + η) := ⟨_, rfl⟩
+    have hx₀_pos : 0 < x₀ := by rw [hx₀_def]; exact Real.rpow_pos_of_pos hy_pos _
     have hs1 := hsingle w y 1 M hlo hhi him hy le_rfl (by norm_num) hM1 hMy
     have hs2 := hsingle w y 2 M hlo hhi him hy (by norm_num) le_rfl hM1 hMy
     dsimp only at hs1 hs2
     rw [one_mul] at hs1
+    obtain ⟨X, hX_def⟩ : ∃ X : ℕ, X = max M (Nat.ceil (y ^ (1 + 2 * η))) := ⟨_, rfl⟩
+    rw [← hx₀_def, ← hX_def] at hs1 hs2 ⊢
     have hpole2 : (2 : ℂ) ^ (-(1 - w)) * smoothAFEZetaShiftedPoleResidue w (2 * x₀) =
         smoothAFEZetaShiftedPoleResidue w x₀ := by
       simpa using smoothAFEZetaShiftedPoleResidue_mul_scale (d := 2) (by norm_num) hx₀_pos w
-    set C_M : ℂ := ∑ d ∈ Finset.Icc 1 M, (moebiusReal d : ℂ) * ((d : ℂ)⁻¹)
-    set X : ℕ := max M (Nat.ceil (y ^ (1 + 2 * η)))
-    have halg :
-        (1 - (2 : ℂ) ^ (-(1 - w))) * dirichletSurgPoly M moebiusReal w * riemannZeta w -
-          poleClearedConvolvedGaussianDirectSum M moebiusReal x₀ X w =
-        (dirichletSurgPoly M moebiusReal w * riemannZeta w -
-            convolvedGaussianDirectSum M moebiusReal x₀ X w +
-            C_M * smoothAFEZetaShiftedPoleResidue w x₀) -
-        (2 : ℂ) ^ (-(1 - w)) *
-          (dirichletSurgPoly M moebiusReal w * riemannZeta w -
-              convolvedGaussianDirectSum M moebiusReal (2 * x₀) X w +
-              C_M * smoothAFEZetaShiftedPoleResidue w (2 * x₀)) := by
-      unfold poleClearedConvolvedGaussianDirectSum
-      linear_combination -C_M * hpole2
-    rw [halg]
+    obtain ⟨C_M, hCM_def⟩ : ∃ C_M : ℂ,
+        C_M = ∑ d ∈ Finset.Icc 1 M, (moebiusReal d : ℂ) * ((d : ℂ)⁻¹) := ⟨_, rfl⟩
+    rw [← hCM_def] at hs1 hs2
+    rw [mul_assoc (1 - (2 : ℂ) ^ (-(1 - w))), poleClearedConvolvedGaussianDirectSum,
+      pole_cleared_diff_algebra (c := C_M) hpole2]
     have h2_le1 : ‖(2 : ℂ) ^ (-(1 - w))‖ ≤ 1 := by
       rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num,
         Complex.norm_cpow_eq_rpow_re_of_pos zero_lt_two]
       exact Real.rpow_le_one_of_one_le_of_nonpos one_lt_two.le (by simp; linarith)
-    have htri := norm_sub_le
-      (dirichletSurgPoly M moebiusReal w * riemannZeta w -
-        convolvedGaussianDirectSum M moebiusReal x₀ X w +
-        C_M * smoothAFEZetaShiftedPoleResidue w x₀)
-      ((2 : ℂ) ^ (-(1 - w)) *
+    have hm2 : ‖(2 : ℂ) ^ (-(1 - w)) *
         (dirichletSurgPoly M moebiusReal w * riemannZeta w -
           convolvedGaussianDirectSum M moebiusReal (2 * x₀) X w +
-          C_M * smoothAFEZetaShiftedPoleResidue w (2 * x₀)))
-    rw [norm_mul] at htri
-    have hm2 : ‖(2 : ℂ) ^ (-(1 - w))‖ *
-        ‖dirichletSurgPoly M moebiusReal w * riemannZeta w -
-          convolvedGaussianDirectSum M moebiusReal (2 * x₀) X w +
-          C_M * smoothAFEZetaShiftedPoleResidue w (2 * x₀)‖ ≤
-        1 * (E₀ * y ^ (-1 : ℝ)) :=
-      mul_le_mul h2_le1 hs2 (norm_nonneg _) zero_le_one
+          C_M * smoothAFEZetaShiftedPoleResidue w (2 * x₀))‖ ≤ E₀ * y ^ (-1 : ℝ) := by
+      rw [norm_mul]
+      simpa only [one_mul] using mul_le_mul h2_le1 hs2 (norm_nonneg _) zero_le_one
+    have hsum12 := norm_sub_le_of_bounds' hs1 hm2
     have hy_nn : 0 ≤ y ^ (-1 : ℝ) := Real.rpow_nonneg hy_pos.le _
-    dsimp only [E]
-    linarith
-  refine ⟨E, by dsimp only [E, E₀]; positivity, hmain_bd, ?_⟩
+    refine hsum12.trans ?_
+    rw [hE_def]; linarith only [hy_nn]
+  refine ⟨E, hE_pos, hmain_bd, ?_⟩
   constructor
   · intro hRH w hlo hhi him
     have hw1 : w.re < 1 := by linarith
@@ -1182,38 +997,38 @@ theorem rh_iff_poleCleared_pureDirect_moebius_sub_69993_above_184
         w hlo hw1
     have hpref_ne : (1 : ℂ) - (2 : ℂ) ^ (-(1 - w)) ≠ 0 := by
       intro h0
-      have h2eq : (2 : ℂ) ^ (-(1 - w)) = 1 := (sub_eq_zero.mp h0).symm
-      have hn := congrArg norm h2eq
+      have hn := congrArg norm (sub_eq_zero.mp h0).symm
       rw [norm_one, show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num,
         Complex.norm_cpow_eq_rpow_re_of_pos zero_lt_two] at hn
       have hlt1 : (2 : ℝ) ^ ((-(1 - w)).re) < 1 :=
         Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by simp; linarith)
       linarith
     have hQ1 : dirichletSurgPoly 1 moebiusReal w = 1 := by
-      unfold dirichletSurgPoly moebiusReal
-      simp
-    set v₀ : ℝ := ‖(1 - (2 : ℂ) ^ (-(1 - w))) * dirichletSurgPoly 1 moebiusReal w * riemannZeta w‖
+      unfold dirichletSurgPoly moebiusReal; simp
+    obtain ⟨v₀, hv₀_def⟩ : ∃ v₀ : ℝ,
+        v₀ = ‖(1 - (2 : ℂ) ^ (-(1 - w))) * dirichletSurgPoly 1 moebiusReal w * riemannZeta w‖ :=
+      ⟨_, rfl⟩
     have hv₀_pos : 0 < v₀ := by
-      dsimp only [v₀]; rw [hQ1, mul_one]
-      exact norm_pos_iff.mpr (mul_ne_zero hpref_ne hζw)
-    set y : ℝ := max |w.im| (2 * E / v₀ + 1)
-    have hy_im : |w.im| ≤ y := le_max_left _ _
+      rw [hv₀_def, hQ1, mul_one]; exact norm_pos_iff.mpr (mul_ne_zero hpref_ne hζw)
+    obtain ⟨y, hy_def⟩ : ∃ y : ℝ, y = max |w.im| (2 * E / v₀ + 1) := ⟨_, rfl⟩
+    have hy_im : |w.im| ≤ y := by rw [hy_def]; exact le_max_left _ _
     have hy1 : 1 ≤ y := by linarith
     have hy_pos : 0 < y := lt_of_lt_of_le zero_lt_one hy1
     have h1_yη : (1 : ℝ) ≤ y ^ (η / 2) := Real.one_le_rpow hy1 (by positivity)
     have hbd := hmain_bd w y 1 hlo.le (by linarith) him hy_im le_rfl (by simpa using h1_yη)
     have herr_lt : E * y ^ (-1 : ℝ) < v₀ / 2 := by
       rw [Real.rpow_neg_one, ← div_eq_mul_inv, div_lt_iff₀ hy_pos]
-      have hbig : 2 * E / v₀ < y := lt_of_lt_of_le (by linarith) (le_max_right _ _)
+      have hbig : 2 * E / v₀ < y :=
+        lt_of_lt_of_le (by linarith) (by rw [hy_def]; exact le_max_right _ _)
       have := (div_lt_iff₀ hv₀_pos).mp hbig
       linarith
     have htri := norm_sub_norm_le
       ((1 - (2 : ℂ) ^ (-(1 - w))) * dirichletSurgPoly 1 moebiusReal w * riemannZeta w)
       (poleClearedConvolvedGaussianDirectSum 1 moebiusReal (y ^ (1 + η))
         (max 1 (Nat.ceil (y ^ (1 + 2 * η)))) w)
+    rw [← hv₀_def] at htri
     refine ⟨y, 1, hy_im, le_rfl, by simpa using h1_yη, ?_⟩
-    dsimp only [v₀] at herr_lt
-    linarith
+    linarith only [htri, hbd, herr_lt]
   · intro hwit
     rw [_root_.RHTower.riemannHypothesis_iff_riemannZeta_ne_zero_of_mem_upper_strip]
     intro w hw_lo hw_hi hzw
@@ -1227,7 +1042,7 @@ theorem rh_iff_poleCleared_pureDirect_moebius_sub_69993_above_184
       obtain ⟨y, M, hy_im, hM1, hMy, hstrict⟩ := hwit w hw_lo hreg.1 hreg.2
       have hbd := hmain_bd w y M hw_lo.le (by linarith) hreg.2 hy_im hM1 hMy
       rw [hzw, mul_zero, zero_sub, norm_neg] at hbd
-      linarith
+      linarith only [hbd, hstrict]
 
 #print axioms dirichletSurgWeight_moebius_eq_neg_sum_gt
 #print axioms dirichletSurgWeight_moebius_eq_neg_moebius_of_gt_half

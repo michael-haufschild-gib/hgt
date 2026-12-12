@@ -28,8 +28,9 @@ def cheap (q : ℕ) (C : TwoQubitCircuit (n+2)) :=
 private theorem crosses (i j : Fin (n+2)) (e : Fin (n+1)) :
     gateCrossesCut (leftBlock e) i j=true ↔
       min i.val j.val ≤ e.val ∧ e.val < max i.val j.val := by
-  by_cases hi : i.val ≤ e.val <;> by_cases hj : j.val ≤ e.val <;>
-    simp [gateCrossesCut,leftBlock,Fin.le_def,hi,hj] <;> omega
+  by_cases hi : i∈leftBlock e <;> by_cases hj : j∈leftBlock e <;>
+    simp [gateCrossesCut,hi,hj] <;>
+    simp only [leftBlock,mem_Iic,Fin.le_def,Fin.val_castSucc] at hi hj <;> omega
 
 private theorem count_cuts (i j : Fin (n+2)) :
     (univ.filter fun e : Fin (n+1) => gateCrossesCut (leftBlock e) i j).card = spacing i j := by
@@ -76,7 +77,7 @@ theorem distance_lower (C : TwoQubitCircuit (n+2)) (q : ℕ) :
     rw [show S=(cheap q C)ᶜ from rfl,card_compl,Fintype.card_fin]
   rw [←hs,distance_sum]
   calc
-    _ = ∑ _e ∈ S, q+1 := by rw [sum_const,smul_eq_mul]
+    _ = ∑ _e ∈ S, (q+1) := by rw [sum_const,smul_eq_mul]
     _ ≤ ∑ e ∈ S, crossCutGateCount (leftBlock e) C := by
       apply sum_le_sum
       intro e he
@@ -105,16 +106,16 @@ theorem gaussian_cuts :
   exact hn t ht _ (unit_state r hv) (overlap r hu hv hε hfit) _
     (fun e he => killed (Nat.lt_succ_self _) (mem_filter.mp he).2 z)
 
-/-- At error one tenth the total length per site eventually
+/-- For each fixed ε² < 2 the total length per site eventually
 exceeds every constant. Bounded-range circuits must therefore use
 superlinearly many gates even at one fixed positive date. -/
 theorem gaussian_length :
-    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ A T : ℝ, 0<A → ∀ L : ℕ,
+    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ A T ε : ℝ, 0<A → ε^2<2 → ∀ L : ℕ,
       ∀ᶠ n : ℕ in atTop, ∀ t ∈ Set.Icc A T, ∀ C : TwoQubitCircuit (n+2),
-        Fits ω n t (1/10) C → L*(n+2)<distanceSum C := by
+        Fits ω n t ε C → L*(n+2)<distanceSum C := by
   filter_upwards [gaussian_cuts] with ω hw
-  intro A T ha L
-  filter_upwards [hw (4*L) A T (1/2) (1/10) ha (by norm_num) (by norm_num)] with n hn
+  intro A T ε ha hε L
+  filter_upwards [hw (4*L) A T (1/2) ε ha (by norm_num) hε] with n hn
   intro t ht C he
   have h := hn t ht C he
   have hh : 2*(cheap (4*L) C).card<n+1 := by
@@ -127,14 +128,14 @@ theorem gaussian_length :
        _ < N*(4*L+1) := by rw [Nat.mul_succ]; unfold N; omega
 
 theorem gaussian_finite_range :
-    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ A T : ℝ, 0<A → ∀ L R : ℕ,
+    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ A T ε : ℝ, 0<A → ε^2<2 → ∀ L R : ℕ,
       ∀ᶠ n : ℕ in atTop, ∀ t ∈ Set.Icc A T, ∀ C : TwoQubitCircuit (n+2),
-        Fits ω n t (1/10) C →
+        Fits ω n t ε C →
         (∀ j, spacing (C.architecture.sites j).1 (C.architecture.sites j).2 ≤ R) →
           L*(n+2)<C.gateCount := by
   filter_upwards [gaussian_length] with ω hw
-  intro A T ha L R
-  filter_upwards [hw A T ha (R*L)] with n hn
+  intro A T ε ha hε L R
+  filter_upwards [hw A T ε ha hε (R*L)] with n hn
   intro t ht C hfit hr
   have he : distanceSum C ≤ R*C.gateCount := by
     refine (sum_le_sum (fun j _ => hr j)).trans_eq ?_

@@ -900,18 +900,23 @@ theorem singleNode_polynomial_tail_exponential_lower_bound
       rw [← Real.exp_nat_mul] at hp2
       have : Real.exp ((2 : ℕ) * 1) = Real.exp 2 := by congr 1; norm_num
       linarith
-    push_cast; nlinarith
+    have h4A : 4 * A ≤ A * Real.exp 2 := mul_le_mul_of_nonneg_right he2 (Real.exp_pos _).le |> fun h => by
+      simpa only [mul_comm (4 : ℝ) A] using mul_le_mul_of_nonneg_left he2 (Real.exp_pos _).le
+    push_cast; linarith
+  have h64A_le_B : 64 * A ≤ B := by
+    rw [hB_eq, mul_comm (64 : ℝ) A]
+    exact mul_le_mul_of_nonneg_left he6_ge64 (Real.exp_pos _).le
   have hk_le_hi : k_lo ≤ k_hi := by
     refine Nat.le_floor ?_
     have hc : (k_lo : ℝ) < A / 2 + 1 := Nat.ceil_lt_add_one (by positivity)
-    nlinarith [hB_eq, hA_gt1, he6_ge64]
+    linarith
   have h2khi_hi : ((2 * k_hi + 2 : ℕ) : ℝ) ≤ B := by
-    have hf : (k_hi : ℝ) ≤ (B - 2) / 2 := Nat.floor_le (by nlinarith [hB_eq, hA_gt1, he6_ge64])
+    have hf : (k_hi : ℝ) ≤ (B - 2) / 2 := Nat.floor_le (by linarith)
     push_cast; linarith
   have h2khi_lo : Real.exp ((d : ℝ) / α + (d : ℝ) - 3) ≤ ((2 * k_hi + 2 : ℕ) : ℝ) := by
     have hf : (B - 2) / 2 - 1 < (k_hi : ℝ) := Nat.sub_one_lt_floor _
     have hB_half : B / 2 ≤ ((2 * k_hi + 2 : ℕ) : ℝ) := by
-      push_cast; nlinarith [hB_eq, hA_gt1, he6_ge64]
+      push_cast; linarith
     have he_m2 : Real.exp ((d : ℝ) / α + (d : ℝ) - 3) ≤ B / 2 := by
       dsimp only [B]
       have hrew : (d : ℝ) / α + (d : ℝ) - 1 = ((d : ℝ) / α + (d : ℝ) - 3) + 2 := by ring
@@ -921,7 +926,8 @@ theorem singleNode_polynomial_tail_exponential_lower_bound
         rw [← Real.exp_nat_mul] at hp2
         have : Real.exp ((2 : ℕ) * 1) = Real.exp 2 := by congr 1; norm_num
         linarith
-      nlinarith [Real.exp_pos ((d : ℝ) / α + (d : ℝ) - 3)]
+      have hm4 := mul_le_mul_of_nonneg_left he2 (Real.exp_pos ((d : ℝ) / α + (d : ℝ) - 3)).le
+      linarith
     exact he_m2.trans hB_half
   have hsum_P : Summable (fun k : ℕ =>
       ‖oddPolyShiftTerm (coalescedFilter m d (α / d)) (σ₀ : ℂ) (k + 1)‖) := by
@@ -979,8 +985,8 @@ theorem singleNode_polynomial_tail_exponential_lower_bound
     have hw1_nn : 0 ≤ (α / (d : ℝ)) * u₁ - 1 := by
       have hm := mul_le_mul_of_nonneg_left hu1_ge (div_nonneg hα.le hdr_pos.le)
       linarith [show (α / (d : ℝ)) * ((d : ℝ) / α) = 1 by field_simp [hdr_pos.ne', hα.ne']]
-    have hw12 : (α / (d : ℝ)) * u₁ - 1 ≤ (α / (d : ℝ)) * u₂ - 1 := by
-      nlinarith [div_nonneg hα.le hdr_pos.le]
+    have hw12 : (α / (d : ℝ)) * u₁ - 1 ≤ (α / (d : ℝ)) * u₂ - 1 :=
+      sub_le_sub_right (mul_le_mul_of_nonneg_left hu12 (div_nonneg hα.le hdr_pos.le)) 1
     have habs_diff : |u₂ ^ m * (1 - (α / (d : ℝ)) * u₂) ^ d -
         u₁ ^ m * (1 - (α / (d : ℝ)) * u₁) ^ d| ≥
         ((d : ℝ) / α) ^ m * (g ((2 * k + 2 : ℕ) : ℝ) - g ((2 * k + 1 : ℕ) : ℝ)) := by
@@ -1083,7 +1089,10 @@ theorem singleNode_polynomial_tail_exponential_lower_bound
         rw [show (1 / 2 : ℝ) * (α * (1 - 3 / (d : ℝ))) = (α * ((d : ℝ) - 3)) / (2 * (d : ℝ)) by
           field_simp [hdr_pos.ne']]
         rw [div_le_div_iff₀ hdr_pos (by positivity)]
-        nlinarith
+        have h7mul : α * 7 ≤ α * (d : ℝ) := mul_le_mul_of_nonneg_left hd7r hα.le
+        have hdmul : 0 ≤ (d : ℝ) * (α * ((d : ℝ) - 7)) :=
+          mul_nonneg hdr_pos.le (mul_nonneg hα.le (by linarith))
+        linarith
       linarith
     have hg_lo_half : g ((2 * k_lo : ℕ) : ℝ) ≤ (1 / 2 : ℝ) * g ((2 * k_hi + 2 : ℕ) : ℝ) := by
       dsimp only [g]
@@ -1169,7 +1178,7 @@ theorem tendsto_singleNode_polynomial_tail_ratio_atTop
     have hlg2_le1 : Real.log 2 ≤ 1 := by
       have : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
       exact (Real.log_le_iff_le_exp zero_lt_two).mpr this
-    nlinarith
+    exact (mul_le_of_le_one_right hα.le hlg2_le1).trans_lt hd_gt_α
   have hdr_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (by omega : 0 < d)
   have hlead_pos_le :
       0 < ‖oddPolyShiftTerm (coalescedFilter m d (α / d)) (σ₀ : ℂ) 0‖ ∧

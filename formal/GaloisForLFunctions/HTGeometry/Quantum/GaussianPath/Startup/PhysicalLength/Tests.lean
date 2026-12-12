@@ -27,7 +27,7 @@ def joint (S : Finset (Fin n)) (x y : Pair n) : Pair n :=
   (pick S x.1 y.1,pick S x.2 y.2)
 
 theorem joint_self (S : Finset (Fin n)) (x : Pair n) : joint S x x=x := by
-  simp [joint,pick]
+  apply Prod.ext <;> funext i <;> simp [joint,pick]
 
 def blend (S : Finset (Fin n)) (x y : Sample n r) : Sample n r :=
   fun i => joint S (x i) (y i)
@@ -54,7 +54,7 @@ theorem rearrange_mul (S : Finset (Fin n)) (σ τ : Symm r) (x : Sample n r) :
     simp only [rearrange,joint,pick,h,if_true,if_false,Equiv.Perm.mul_apply]
 
 theorem rearrange_one (S : Finset (Fin n)) (x : Sample n r) :
-    rearrange S 1 x=x := funext fun i => joint_self _ _
+    rearrange S 1 x=x := funext fun _ => joint_self _ _
 
 def shuffle (S : Finset (Fin n)) (σ : Symm r) : Equiv.Perm (Sample n r) where
   toFun := rearrange S σ
@@ -69,7 +69,7 @@ theorem move_unit (S : Finset (Fin n)) (σ : Symm r) (v : Vec n r) :
     ‖move S σ v‖=‖v‖ := by
   have h : ‖move S σ v‖^2=‖v‖^2 := by
     rw [EuclideanSpace.norm_sq_eq,EuclideanSpace.norm_sq_eq]
-    exact (shuffle S σ).sum_comp (fun i => ‖v i‖^2)
+    exact Equiv.sum_comp (shuffle S σ) (fun i => ‖v i‖^2)
   exact le_antisymm (le_of_sq_le_sq h.le (norm_nonneg _))
     (le_of_sq_le_sq h.ge (norm_nonneg _))
 
@@ -77,7 +77,7 @@ theorem move_adj (S : Finset (Fin n)) (σ : Symm r) (v w : Vec n r) :
     inner ℂ (move S σ v) w = inner ℂ v (move S σ⁻¹ w) := by
   rw [EuclideanSpace.inner_eq_star_dotProduct,EuclideanSpace.inner_eq_star_dotProduct]
   unfold dotProduct
-  rw [←(shuffle S σ).sum_comp (fun i => (move S σ⁻¹ w) i * (star v.ofLp) i)]
+  rw [←Equiv.sum_comp (shuffle S σ) (fun i => (move S σ⁻¹ w) i * (star v.ofLp) i)]
   apply sum_congr rfl
   intro i _
   change w i * star (v (rearrange S σ i)) =
@@ -107,7 +107,7 @@ theorem alt_apply (S : Finset (Fin n)) (v : Vec n r) (x : Sample n r) :
 
 theorem alt_adj (S : Finset (Fin n)) (v w : Vec n r) :
     inner ℂ (alt S v) w = inner ℂ v (alt S w) := by
-  rw [alt,alt,sum_inner,inner_sum,← (Equiv.inv (Symm r)).sum_comp
+  rw [alt,alt,sum_inner,inner_sum,← Equiv.sum_comp (Equiv.inv (Symm r))
     (fun σ => inner ℂ v (parity σ • move S σ w))]
   apply sum_congr rfl
   intro σ _
@@ -138,7 +138,7 @@ theorem signed (S : Finset (Fin n)) (σ : Symm r) (v : Vec n r) :
   apply PiLp.ext
   intro x
   change parity σ * alt S v (rearrange S σ x) = alt S v x
-  rw [alt_apply,alt_apply,mul_sum,← (Equiv.mulLeft σ).sum_comp
+  rw [alt_apply,alt_apply,mul_sum,← Equiv.sum_comp (Equiv.mulLeft σ)
     (fun τ => parity τ*v (rearrange S τ x))]
   apply sum_congr rfl
   intro τ _
@@ -155,7 +155,9 @@ def signal (S : Finset (Fin n)) (v : Vec n r) := inner ℂ v (alt S v)
 
 theorem signal_norm (S : Finset (Fin n)) (v : Vec n r) :
     (price r:ℂ)*signal S v = ((‖alt S v‖:ℝ):ℂ)^2 := by
-  rw [signal,←inner_self_eq_norm_sq_to_K,alt_adj S v (alt S v),alt_twice,inner_smul_right]
+  have h := inner_self_eq_norm_sq_to_K (𝕜:=ℂ) (alt S v)
+  rw [alt_adj S v (alt S v),alt_twice,inner_smul_right] at h
+  exact h
 
 theorem signal_real (S : Finset (Fin n)) (v : Vec n r) :
     ↑(signal S v).re = signal S v := by
@@ -230,6 +232,7 @@ private theorem pairing (v w u p : Vec n r) :
     ∑ z : Sample n r × Sample n r, w z.1 * star (v z.1) * (p z.2 * star (u z.2)) := by
   simp only [EuclideanSpace.inner_eq_star_dotProduct,dotProduct,Pi.star_apply,
     Fintype.sum_prod_type,sum_mul,mul_sum]
+  rw [sum_comm]
 
 theorem ProductAcross.independent_move (h : ProductAcross J v) (hv : ‖v‖=1)
     (hs : S ⊆ J) (ht : J ⊆ T) (σ τ : Symm r) :
@@ -372,7 +375,8 @@ private theorem variance [DecidableEq I] (s : Finset I) (A : I → Finset (Fin n
     rw [←add_sum_erase _ _ hi]
     apply (norm_add_le ..).trans
     apply add_le_add
-    · rw [f,own]
+    · unfold f
+      rw [own]
       exact pow_le_pow_left₀ (norm_nonneg _) (fluctuation_le hx _) _
     apply (norm_sum_le ..).trans
     apply (sum_le_sum (fun j hj => h i hi j (mem_erase.mp hj).2
@@ -396,8 +400,9 @@ private theorem response (s : Finset I) (A : I → Finset (Fin n))
     rw [inner_sum,Complex.ofReal_sum,←sum_neg_distrib,sum_mul]
     apply sum_congr rfl
     intro i hi
+    unfold p
     rw [fluctuation,inner_sub_right,←alt_adj,ha i hi,inner_zero_left,inner_smul_right,
-      p,signal_real,zero_sub,neg_mul]
+      signal_real,zero_sub,neg_mul]
   have hh := norm_inner_le_norm (𝕜:=ℂ) y (∑ i ∈ s, fluctuation (A i) x)
   rw [he,norm_mul,norm_neg,Complex.norm_real,Real.norm_eq_abs,
     abs_of_nonneg ((mul_nonneg (Nat.cast_nonneg _) hc.le).trans hsum),hy,one_mul] at hh
@@ -481,7 +486,7 @@ theorem part_insert (e : Fin k ≃ M) (x : Pair n) (y : Pair k) :
 theorem part_rearrange (h : J ⊆ M) (x y : Pair n) :
     part Mᶜ (joint J x y)=part Mᶜ y := by
   apply Prod.ext <;> funext i <;> by_cases hi : i ∈ J
-  all_goals first | (have := h hi; simp [part,joint,pick,hi,this]) | simp [part,joint,pick,hi]
+  all_goals first | (have := h hi; simp [part,joint,pick,this]) | simp [part,joint,pick,hi]
 
 private theorem take_rearrange (e : Fin k ≃ M) (ht : ∀ i, (e i).val ∈ J ↔ i ∈ T)
     (σ : Symm r) (x : Sample n r) :
@@ -494,6 +499,7 @@ private theorem compare (v : Vec n r) (w : Vec k r) (u : Vec n r) (p : Vec k r) 
       ∑ z : Sample n r × Sample k r, (u z.1 * p z.2) * star (v z.1 * w z.2) := by
   simp only [EuclideanSpace.inner_eq_star_dotProduct,dotProduct,Pi.star_apply,
     Fintype.sum_prod_type,sum_mul,mul_sum,star_mul']
+  rw [sum_comm]
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
   exact mul_mul_mul_comm ..
 
@@ -545,7 +551,7 @@ theorem discard {v : Vec n r} (h : M ⊆ S)
     intro x
     change v (rearrange S σ x) = v (rearrange (S \ M) σ x)
     simp only [hf,rearrange,prod_mul_distrib,hl,hr,ho]
-    rw [σ.prod_comp (fun i => a (part M (x i)))]
+    rw [Equiv.prod_comp σ (fun i => a (part M (x i)))]
   simp only [signal,alt,he]
 
 end

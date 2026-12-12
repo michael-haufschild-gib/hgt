@@ -2,6 +2,7 @@ import GaloisForLFunctions.FamilyContinuationTheory.UniformSubpolynomialBoundsFo
 import GaloisForLFunctions.RHTower.CoprimeMobiusSumsZeroFree
 import GaloisForLFunctions.RHTower.MobiusMertensAbscissaLittlewood
 import GaloisForLFunctions.RHTower.TwistedMobiusPerronShift
+import Mathlib.NumberTheory.EulerProduct.Basic
 
 /-!
 # Analytic engine for conductor-uniform Möbius twists, coprime progressions, and Bombieri–Vinogradov
@@ -40,7 +41,8 @@ open scoped BigOperators Topology ArithmeticFunction.Moebius LSeries.notation
 noncomputable section
 set_option autoImplicit false
 
-local instance (E : Set ℕ) : DecidablePred (RHTower.CoprimeMobius.IsSmooth E) :=
+local instance instDecidableIsSmoothMoebiusEngine (E : Set ℕ) :
+    DecidablePred (RHTower.CoprimeMobius.IsSmooth E) :=
   fun _ => Classical.propDecidable _
 
 /-! ## Conductor-uniform Littlewood law for primitive nonprincipal twisted Möbius sums -/
@@ -192,9 +194,9 @@ theorem exists_uniform_norm_sum_primitive_twisted_moebius_le_of_zeroFree {Θ : �
   let P : ℝ := C₀ ^ (1 - q) * C₁ ^ q
   let E₀ : ℝ := 2 * (K₀ * 3 ^ a) * (1 / c + P * (1 / (q - a))) * 2 ^ (c + q)
   let Cout : ℝ := E₀ / (2 * Real.pi) + 2
-  have hP : 0 ≤ P := by dsimp [P]; positivity
+  have _hP : 0 ≤ P := by dsimp [P]; positivity
   have hqa : 0 < q - a := sub_pos.mpr haq
-  have hE₀ : 0 ≤ E₀ := by dsimp [E₀]; positivity
+  have _hE₀ : 0 ≤ E₀ := by dsimp [E₀]; positivity
   have hpi : 0 < 2 * Real.pi := by positivity
   have hCout : 0 < Cout := by dsimp [Cout]; positivity
   refine ⟨Cout, hCout, fun r _ ψ hψ hprim M => ?_⟩
@@ -375,7 +377,7 @@ theorem sum_mobiusAF_mul_eq_sum_smooth (E : Set ℕ) {f : ℕ → ℂ}
     refine sum_bij (fun x _ => ⟨x.2.1, x.2.2⟩) ?_ ?_ ?_ (fun _ _ => rfl)
     · intro x hx
       obtain ⟨hn, hp⟩ := mem_sigma.mp hx
-      obtain ⟨hn1, hnM⟩ := mem_Icc.mp hn
+      obtain ⟨_, hnM⟩ := mem_Icc.mp hn
       obtain ⟨hprod, _⟩ := Nat.mem_divisorsAntidiagonal.mp hp
       have hdpos : 0 < x.2.1 := Nat.pos_of_ne_zero fun h0 => by rw [h0, zero_mul] at hprod; omega
       have hmpos : 0 < x.2.2 := Nat.pos_of_ne_zero fun h0 => by rw [h0, mul_zero] at hprod; omega
@@ -383,14 +385,12 @@ theorem sum_mobiusAF_mul_eq_sum_smooth (E : Set ℕ) {f : ℕ → ℂ}
       have hmM : x.2.2 ≤ M / x.2.1 :=
         (Nat.le_div_iff_mul_le hdpos).mpr ((mul_comm x.2.2 x.2.1).trans_le (hprod.le.trans hnM))
       exact mem_sigma.mpr ⟨mem_Icc.mpr ⟨hdpos, hdM⟩, mem_Icc.mpr ⟨hmpos, hmM⟩⟩
-    · intro x₁ _ x₂ _ heq
+    · intro x₁ hx₁ x₂ hx₂ heq
       have h1 : x₁.2.1 = x₂.2.1 := congrArg Sigma.fst heq
-      have h2 : x₁.2.2 = x₂.2.2 := by
-        have := Sigma.mk.inj_iff.mp heq
-        exact eq_of_heq this.2
+      have h2 : x₁.2.2 = x₂.2.2 := eq_of_heq (Sigma.mk.inj_iff.mp heq).2
       have hp : x₁.2 = x₂.2 := Prod.ext h1 h2
-      have hn1 := (Nat.mem_divisorsAntidiagonal.mp (mem_sigma.mp ‹_›).2).1
-      have hn2 := (Nat.mem_divisorsAntidiagonal.mp (mem_sigma.mp ‹_›).2).1
+      have hn1 := (Nat.mem_divisorsAntidiagonal.mp (mem_sigma.mp hx₁).2).1
+      have hn2 := (Nat.mem_divisorsAntidiagonal.mp (mem_sigma.mp hx₂).2).1
       refine Sigma.ext ?_ (heq_of_eq hp)
       rw [← hn1, ← hn2, h1, h2]
     · intro y hy
@@ -505,6 +505,7 @@ theorem exists_sum_smooth_inv_sqrt_le {η : ℝ} (hη : 0 < η) :
     exact hsm.2 p (Nat.mem_primeFactors_iff_mem_primeFactorsList.mpr hp)
   have hsum_le : ∑ d ∈ (Icc 1 M).filter (RHTower.CoprimeMobius.IsSmooth (Q.primeFactors : Set ℕ)),
       g d ≤ ∏ p ∈ Q.primeFactors with p.Prime, ∑' k : ℕ, g (p ^ k) := by
+    classical
     rw [← sum_subtype_of_mem g hsub]
     exact sum_le_hasSum _ (fun i _ => by dsimp [g]; positivity) hhas
   have hfilt_eq : Q.primeFactors.filter Nat.Prime = Q.primeFactors :=
@@ -579,60 +580,37 @@ private lemma primitiveCharacter_ne_one_of_ne_one {q : ℕ} {χ : DirichletChara
   apply hχ
   rw [← χ.changeLevel_primitiveCharacter, h, map_one]
 
-private lemma div_add_one_rpow_le {M d : ℕ} (hd : 1 ≤ d) {α : ℝ} (hα : (1 / 2 : ℝ) ≤ α)
-    (hα1 : α ≤ 2) :
+private lemma div_add_one_rpow_le {M d : ℕ} (hd : 1 ≤ d) (hdM : d ≤ M) {α : ℝ}
+    (hα : (1 / 2 : ℝ) ≤ α) (hα1 : α ≤ 2) :
     (((M / d : ℕ) : ℝ) + 1) ^ α ≤ 4 * ((M : ℝ) + 1) ^ α * ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ := by
   have hd_pos : (0 : ℝ) < d := by exact_mod_cast hd
   have hd_ge1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hdM' : (d : ℝ) ≤ M := by exact_mod_cast hdM
   have hdiv_le : ((M / d : ℕ) : ℝ) ≤ (M : ℝ) / d := by
     rw [le_div_iff₀ hd_pos]
     exact_mod_cast Nat.div_mul_le_self M d
-  by_cases hdM : d ≤ M
-  · have hdM' : (d : ℝ) ≤ M := by exact_mod_cast hdM
-    have hstep : ((M / d : ℕ) : ℝ) + 1 ≤ 2 * ((M : ℝ) + 1) / d := by
-      have : (M : ℝ) / d + 1 ≤ 2 * ((M : ℝ) + 1) / d := by
-        rw [div_add_one hd_pos.ne', div_le_div_iff_of_pos_right hd_pos]
-        linarith only [hdM']
-      linarith only [hdiv_le, this]
-    calc
-      (((M / d : ℕ) : ℝ) + 1) ^ α
-        ≤ (2 * ((M : ℝ) + 1) / d) ^ α := Real.rpow_le_rpow (by positivity) hstep (by linarith)
-      _ = (2 : ℝ) ^ α * ((M : ℝ) + 1) ^ α * ((d : ℝ) ^ α)⁻¹ := by
-          rw [div_eq_mul_inv, Real.mul_rpow (by positivity) (by positivity),
-            Real.mul_rpow (by norm_num) (by positivity), Real.inv_rpow hd_pos.le]
-      _ ≤ 4 * ((M : ℝ) + 1) ^ α * ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ := by
-          have h24 : (2 : ℝ) ^ α ≤ 4 := by
-            calc (2 : ℝ) ^ α ≤ (2 : ℝ) ^ (2 : ℝ) :=
-                  Real.rpow_le_rpow_of_exponent_le (by norm_num) hα1
-              _ = 4 := by norm_num
-          have hd_inv : ((d : ℝ) ^ α)⁻¹ ≤ ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ :=
-            (inv_le_inv₀ (Real.rpow_pos_of_pos hd_pos _) (Real.rpow_pos_of_pos hd_pos _)).mpr
-              (Real.rpow_le_rpow_of_exponent_le hd_ge1 hα)
-          exact mul_le_mul
-            (mul_le_mul_of_nonneg_right h24 (by positivity))
-            hd_inv (by positivity) (by positivity)
-  · have hdiv0 : M / d = 0 := Nat.div_eq_of_lt (not_le.mp hdM)
-    have hM_lt_d : (M : ℝ) < d := by exact_mod_cast not_le.mp hdM
-    have hd_le : (d : ℝ) ^ (1 / 2 : ℝ) ≤ (d : ℝ) ^ α :=
-      Real.rpow_le_rpow_of_exponent_le hd_ge1 hα
-    have h1_le : (1 : ℝ) ≤ 4 * ((M : ℝ) + 1) ^ α * ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ := by
-      have hd_le2 : (d : ℝ) ≤ 2 * ((M : ℝ) + 1) := by
-        have hMd1 : d ≤ M + 1 := by omega
-        have : (d : ℝ) ≤ (M : ℝ) + 1 := by exact_mod_cast hMd1
-        linarith only [this]
-      have hpow : (d : ℝ) ^ (1 / 2 : ℝ) ≤ 4 * ((M : ℝ) + 1) ^ α := by
-        calc
-          (d : ℝ) ^ (1 / 2 : ℝ) ≤ (d : ℝ) ^ α := hd_le
-          _ ≤ (2 * ((M : ℝ) + 1)) ^ α :=
-              Real.rpow_le_rpow hd_pos.le hd_le2 (by linarith only [hα])
-          _ = (2 : ℝ) ^ α * ((M : ℝ) + 1) ^ α :=
-              Real.mul_rpow (by norm_num) (by positivity)
-          _ ≤ 4 * ((M : ℝ) + 1) ^ α :=
-              mul_le_mul_of_nonneg_right
-                ((Real.rpow_le_rpow_of_exponent_le (by norm_num) hα1).trans_eq (by norm_num))
-                (by positivity)
-      rwa [← div_eq_mul_inv, one_le_div (Real.rpow_pos_of_pos hd_pos _)]
-    simpa [hdiv0] using h1_le
+  have hstep : ((M / d : ℕ) : ℝ) + 1 ≤ 2 * ((M : ℝ) + 1) / d := by
+    have : (M : ℝ) / d + 1 ≤ 2 * ((M : ℝ) + 1) / d := by
+      rw [div_add_one hd_pos.ne', div_le_div_iff_of_pos_right hd_pos]
+      linarith only [hdM']
+    linarith only [hdiv_le, this]
+  calc
+    (((M / d : ℕ) : ℝ) + 1) ^ α
+      ≤ (2 * ((M : ℝ) + 1) / d) ^ α := Real.rpow_le_rpow (by positivity) hstep (by linarith)
+    _ = (2 : ℝ) ^ α * ((M : ℝ) + 1) ^ α * ((d : ℝ) ^ α)⁻¹ := by
+        rw [div_eq_mul_inv, Real.mul_rpow (by positivity) (by positivity),
+          Real.mul_rpow (by norm_num) (by positivity), Real.inv_rpow hd_pos.le]
+    _ ≤ 4 * ((M : ℝ) + 1) ^ α * ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ := by
+        have h24 : (2 : ℝ) ^ α ≤ 4 := by
+          calc (2 : ℝ) ^ α ≤ (2 : ℝ) ^ (2 : ℝ) :=
+                Real.rpow_le_rpow_of_exponent_le (by norm_num) hα1
+            _ = 4 := by norm_num
+        have hd_inv : ((d : ℝ) ^ α)⁻¹ ≤ ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ :=
+          (inv_le_inv₀ (Real.rpow_pos_of_pos hd_pos _) (Real.rpow_pos_of_pos hd_pos _)).mpr
+            (Real.rpow_le_rpow_of_exponent_le hd_ge1 hα)
+        exact mul_le_mul
+          (mul_le_mul_of_nonneg_right h24 (by positivity))
+          hd_inv (by positivity) (by positivity)
 
 /-- **Universal coprime Möbius character twist bound** across all moduli `q ≥ 1`, all characters
 `χ mod q` (principal, nonprincipal, primitive, or imprimitive), and all coprimality moduli `R ≥ 1`. -/
@@ -686,7 +664,7 @@ theorem exists_uniform_norm_sum_coprime_twisted_moebius_le_of_zeroFree {Θ : ℝ
         ≤ ∑ d ∈ (Icc 1 M).filter (RHTower.CoprimeMobius.IsSmooth ((q * R).primeFactors : Set ℕ)),
             (4 * (Cζ + Cχ + 1) * ((M : ℝ) + 1) ^ (Θ + ε₀)) * ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ := by
           refine sum_le_sum fun d hd => ?_
-          have hd1 : 1 ≤ d := (mem_Icc.mp (mem_filter.mp hd).1).1
+          obtain ⟨hd1, hdM⟩ := mem_Icc.mp (mem_filter.mp hd).1
           simp only [one_mul, mul_one, sum_Icc_moebius_eq_mobiusMertensPartialSum]
           calc
             ‖RHTower.mobiusMertensPartialSum (M / d)‖
@@ -694,7 +672,7 @@ theorem exists_uniform_norm_sum_coprime_twisted_moebius_le_of_zeroFree {Θ : ℝ
             _ ≤ (Cζ + Cχ + 1) * (((M / d : ℕ) : ℝ) + 1) ^ (Θ + ε₀) :=
                 mul_le_mul_of_nonneg_right (by linarith only [hCχ]) (by positivity)
             _ ≤ (Cζ + Cχ + 1) * (4 * ((M : ℝ) + 1) ^ (Θ + ε₀) * ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹) :=
-                mul_le_mul_of_nonneg_left (div_add_one_rpow_le hd1 hα_lo hα_hi) (by positivity)
+                mul_le_mul_of_nonneg_left (div_add_one_rpow_le hd1 hdM hα_lo hα_hi) (by positivity)
             _ = (4 * (Cζ + Cχ + 1) * ((M : ℝ) + 1) ^ (Θ + ε₀)) * ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ := by
                 ring
       _ = (4 * (Cζ + Cχ + 1) * ((M : ℝ) + 1) ^ (Θ + ε₀)) *
@@ -745,7 +723,7 @@ theorem exists_uniform_norm_sum_coprime_twisted_moebius_le_of_zeroFree {Θ : ℝ
             (4 * (Cζ + Cχ + 1) * (χ.conductor : ℝ) ^ ε₀ * ((M : ℝ) + 1) ^ (Θ + ε₀)) *
               ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ := by
           refine sum_le_sum fun d hd => ?_
-          have hd1 : 1 ≤ d := (mem_Icc.mp (mem_filter.mp hd).1).1
+          obtain ⟨hd1, hdM⟩ := mem_Icc.mp (mem_filter.mp hd).1
           rw [norm_mul]
           have hψd : ‖ψ d‖ ≤ 1 := ψ.norm_le_one d
           calc
@@ -761,7 +739,7 @@ theorem exists_uniform_norm_sum_coprime_twisted_moebius_le_of_zeroFree {Θ : ℝ
                   (by positivity)
             _ ≤ ((Cζ + Cχ + 1) * (χ.conductor : ℝ) ^ ε₀) *
                   (4 * ((M : ℝ) + 1) ^ (Θ + ε₀) * ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹) :=
-                mul_le_mul_of_nonneg_left (div_add_one_rpow_le hd1 hα_lo hα_hi) (by positivity)
+                mul_le_mul_of_nonneg_left (div_add_one_rpow_le hd1 hdM hα_lo hα_hi) (by positivity)
             _ = (4 * (Cζ + Cχ + 1) * (χ.conductor : ℝ) ^ ε₀ * ((M : ℝ) + 1) ^ (Θ + ε₀)) *
                   ((d : ℝ) ^ (1 / 2 : ℝ))⁻¹ := by ring
       _ = (4 * (Cζ + Cχ + 1) * (χ.conductor : ℝ) ^ ε₀ * ((M : ℝ) + 1) ^ (Θ + ε₀)) *
@@ -911,11 +889,14 @@ theorem abs_sum_coprime_moebius_le_maxDiscrepancy {R H m c v : ℕ} (hm : 1 ≤ 
     · have hm1 : m = 1 := by
         have hdvd : m ∣ c := Nat.dvd_of_mod_eq_zero h0
         have := Nat.dvd_gcd hdvd (dvd_refl m)
-        rwa [hc, Nat.dvd_one] at this
+        rwa [hc.gcd_eq_one, Nat.dvd_one] at this
       subst hm1
       exact mem_filter.mpr ⟨mem_Icc.mpr ⟨le_rfl, le_rfl⟩, Nat.coprime_one_left 1⟩
     · have hlt : c % m < m := Nat.mod_lt c hm
-      have hcop' : Nat.Coprime (c % m) m := (Nat.coprime_mod_left_iff hm).mpr hc
+      have hcop' : Nat.Coprime (c % m) m := by
+        unfold Nat.Coprime
+        rw [← Nat.gcd_rec m c, Nat.gcd_comm]
+        exact hc
       exact mem_filter.mpr ⟨mem_Icc.mpr ⟨Nat.pos_of_ne_zero h0, hlt.le⟩, hcop'⟩
   have hmod_eq : ∀ n : ℕ, (n ≡ c [MOD m]) ↔ (n ≡ c' [MOD m]) := by
     intro n

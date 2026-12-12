@@ -51,12 +51,13 @@ private theorem squared (H : Reg n) (h : H.IsHermitian) :
   calc
     H*H = V*B*(star V*V)*B*star V := by rw [he]; simp only [mul_assoc]
     _ = V*(B*B)*star V := by rw [hv,mul_one,mul_assoc V B B]
-    _ = _ := by simp only [B,V,diagonal_mul_diagonal,Complex.ofReal_pow,sq]
+    _ = _ := by simp only [B,V,diagonal_mul_diagonal,sq,Complex.ofReal_mul]
 
 private theorem spectral_zero {H : Reg n} (h : H.IsHermitian)
-    (hg : MaximallyProjectiveEnergy h.eigenvalues) {S : Finset (Fin n)}
-    (ha : ∀ t : ℝ, reading r S (unitaryEvolution H t)=0) (t : ℝ) :
-    reading r S (unitaryEvolution (H*H) t)=0 := by
+    (hg : MaximallyProjectiveEnergy h.eigenvalues) (test : Reg n → ℝ)
+    (hc : Continuous test) (hp : ∀ U : Reg n, ∀ z : ℂ, ‖z‖=1 → test (z • U)=test U)
+    (ha : ∀ t : ℝ, test (unitaryEvolution H t)=0) (t : ℝ) :
+    test (unitaryEvolution (H*H) t)=0 := by
   let d := 2^n-1
   let e : Bits n ≃ Fin (d+1) := (Fintype.equivFin _).trans
     (finCongr (by simp only [Bits,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin,d]
@@ -65,17 +66,20 @@ private theorem spectral_zero {H : Reg n} (h : H.IsHermitian)
   let E := fun i => h.eigenvalues (e.symm i)
   let V := hermitianEigenbasisUnitary h
   have hd := RHTower.denseRange_projectivePhysicalPhaseFlowHom E (hg.comp_equiv e.symm)
-  have hall (θ : Fin d → UnitAddCircle) : reading r S (projectiveSpectralMatrix e V θ)=0 := by
-    refine hd.induction_on (p:=fun u => reading r S (projectiveSpectralMatrix e V u)=0)
-      θ (isClosed_eq ((continuous_reading r S).comp (continuous_projectiveSpectralMatrix e V))
+  have hall (θ : Fin d → UnitAddCircle) : test (projectiveSpectralMatrix e V θ)=0 := by
+    refine hd.induction_on (p:=fun u => test (projectiveSpectralMatrix e V u)=0)
+      θ (isClosed_eq (hc.comp (continuous_projectiveSpectralMatrix e V))
         continuous_const) ?_
     intro s
     have hs := ha s
     rw [unitaryEvolution_eq_anchorPhase_smul_projectiveSpectralMatrix e h,
-      reading_phase _ _ _ (by simp [Complex.norm_exp])] at hs
+      hp _ _ (by simp [Complex.norm_exp])] at hs
     exact hs
   let z (i : Fin (d+1)) := Complex.exp (-(Complex.I*(t*(E i^2:ℝ))))
-  have hz (i) : ‖z i‖=1 := by simp [z,Complex.norm_exp]
+  have hz (i) : ‖z i‖=1 := by
+    have hnorm (u : ℝ) : ‖Complex.exp (-(Complex.I*((t:ℂ)*(u:ℂ))))‖=1 := by
+      simp [Complex.norm_exp]
+    exact hnorm _
   have hm : unitaryEvolution (H*H) t = (spectralPhaseUnitary e V z hz).val := by
     rw [squared H h,unitaryEvolution_conj_diagonal _ h.eigenvectorUnitary.2]
     have he : z ∘ e = fun i => Complex.exp (-(Complex.I*(t*(h.eigenvalues i^2:ℝ)))) := by
@@ -84,7 +88,7 @@ private theorem spectral_zero {H : Reg n} (h : H.IsHermitian)
     rw [he]
     rfl
   rw [hm,spectralPhaseUnitary_eq_phase_zero_smul_projectiveSpectralMatrix,
-    reading_phase _ _ _ (hz 0)]
+    hp _ _ (hz 0)]
   exact hall _
 
 private theorem same_energy {H X : Reg n} (hH : H.IsHermitian) (hX : X.IsHermitian) (h : H=X) :
@@ -92,12 +96,15 @@ private theorem same_energy {H X : Reg n} (hH : H.IsHermitian) (hX : X.IsHermiti
 
 /-- A witness on any path of at least three sites can be approached by
 ordinary path evolutions even when the witness has spectral collisions. -/
-theorem witness_of_square (hn : 0 < n) {S : Finset (Fin (n+2))} (u : PathShell n) (t : ℝ)
-    (hu : 0 < reading r S (unitaryEvolution (pathHamiltonian u * pathHamiltonian u) t)) :
-    ∃ v : PathShell n, ∃ s : ℝ, 0 < reading r S (unitaryEvolution (pathHamiltonian v) s) := by
+theorem detected_of_square (hn : 0 < n) (test : Reg (n+2) → ℝ)
+    (hc : Continuous test) (hp : ∀ U : Reg (n+2), ∀ z : ℂ, ‖z‖=1 → test (z • U)=test U)
+    (u : PathShell n) (t : ℝ)
+    (hu : 0 ≠ test (unitaryEvolution (pathHamiltonian u * pathHamiltonian u) t)) :
+    ∃ v : PathShell n, ∃ s : ℝ, 0 ≠ test (unitaryEvolution (pathHamiltonian v) s) := by
   by_contra! h
   obtain ⟨w,hw⟩ : ∃ w : PathShell n, MaximallyProjectiveEnergy
       (isSelfAdjoint_pathHamiltonian w).isHermitian.eigenvalues := by
+    letI : IsProbabilityMeasure pathPauliDisorderLaw := by unfold pathPauliDisorderLaw; infer_instance
     obtain ⟨ω,hω⟩ := gaussian_path_all_prefixes_maximally_projective.exists
     cases n with
     | zero => omega
@@ -111,32 +118,42 @@ theorem witness_of_square (hn : 0 < n) {S : Finset (Fin (n+2))} (u : PathShell n
     rw [eval_realAffineMatrixPolynomial,map_add,map_smul]
     ext a b
     simp [realAffineMatrix,Matrix.smul_apply,Complex.real_smul]
-  have hf (x) : (M.map (MvPolynomial.eval₂Hom (RingHom.id ℂ)
+  have hf (x : Fin 1 → ℝ) : (M.map (MvPolynomial.eval₂Hom (RingHom.id ℂ)
       (fun i => (x i:ℂ)))).IsHermitian := by
     rw [he]; exact (isSelfAdjoint_pathHamiltonian _).isHermitian
   have he' (x) := same_energy (hf x) (isSelfAdjoint_pathHamiltonian (f x)).isHermitian (he x)
   have hd := (polynomialHermitianMatrixMaximalSet_dense_residual_fullMeasure M hf
-    (fun _ => 1) (by simpa [he',f] using hw)).1
+    (fun _ => 1) (by
+      rw [he',show f (fun _ => 1)=w by dsimp only [f];rw [one_smul];abel]
+      exact hw)).1
   letI : CStarAlgebra (Reg (n+2)) := {}
   letI : NormedAlgebra ℚ (Reg (n+2)) := .restrictScalars ℚ ℂ _
   have hg : Continuous g := L.continuous_of_finiteDimensional.comp
     (continuous_const.add ((continuous_apply 0).smul continuous_const))
-  have hc : Continuous (fun x => reading r S (unitaryEvolution (g x*g x) t)) :=
-    (continuous_reading r S).comp (NormedSpace.exp_continuous.comp
+  have hc' : Continuous (fun x => test (unitaryEvolution (g x*g x) t)) :=
+    (hc).comp (NormedSpace.exp_continuous.comp
       (((hg.mul hg).const_smul (-Complex.I)).const_smul t))
   have hz : polynomialHermitianMatrixMaximalSet M hf ⊆
-      {x | reading r S (unitaryEvolution (g x*g x) t) = 0} := by
+      {x | test (unitaryEvolution (g x*g x) t) = 0} := by
     intro x hx
     have hj : MaximallyProjectiveEnergy (hf x).eigenvalues := hx
     rw [he'] at hj
-    exact spectral_zero (isSelfAdjoint_pathHamiltonian (f x)).isHermitian hj
-      (fun s => le_antisymm (h (f x) s) (signal_nonneg _ _)) t
-  have h₀ := closure_minimal hz (isClosed_eq hc continuous_const) (hd 0)
+    exact spectral_zero (isSelfAdjoint_pathHamiltonian (f x)).isHermitian hj test hc hp
+      (fun s => (h (f x) s).symm) t
+  have h₀ := closure_minimal hz (isClosed_eq hc' continuous_const) (hd 0)
   have hf₀ : g 0=pathHamiltonian u := by simp only [g,f,Pi.zero_apply,zero_smul,add_zero]; rfl
-  change reading r S (unitaryEvolution (g 0*g 0) t)=0 at h₀
+  change test (unitaryEvolution (g 0*g 0) t)=0 at h₀
   rw [hf₀] at h₀
-  exact hu.ne' h₀
+  exact hu h₀.symm
 
+theorem witness_of_square (hn : 0 < n) {S : Finset (Fin (n+2))} (u : PathShell n) (t : ℝ)
+    (hu : 0 < reading r S (unitaryEvolution (pathHamiltonian u * pathHamiltonian u) t)) :
+    ∃ v : PathShell n, ∃ s : ℝ, 0 < reading r S (unitaryEvolution (pathHamiltonian v) s) := by
+  obtain ⟨v,s,h⟩ := detected_of_square hn (reading r S) (continuous_reading r S)
+    (fun U _ hz => reading_phase _ _ U hz) u t hu.ne
+  exact ⟨v,s,lt_of_le_of_ne (signal_nonneg _ _) h⟩
+
+#print axioms detected_of_square
 #print axioms witness_of_square
 
 end
@@ -208,10 +225,10 @@ private theorem nonzero (A : ℝ) {c : ℂ} (hc : c ≠ 0) :
   have hb : B.det ≠ 0 := by
     rw [show B = Matrix.of (fun i j => Y j * vandermonde roots i j) from rfl,
       Matrix.det_mul_row]
-    exact mul_ne_zero (prod_ne_zero_iff.mpr fun _ _ => tag_ne ..)
+    exact mul_ne_zero (prod_ne_zero_iff.mpr fun _ _ => tag_ne _ _)
       (Matrix.det_vandermonde_ne_zero_iff.mpr unique_roots)
   simp only [he,Matrix.det_mul_column]
-  exact mul_ne_zero (prod_ne_zero_iff.mpr fun _ _ => div_ne_zero (tag_ne ..) hc) hb
+  exact mul_ne_zero (prod_ne_zero_iff.mpr fun _ _ => div_ne_zero (tag_ne _ _) hc) hb
 
 def middle (r : ℕ) : Fin (2*r+1) := ⟨r,by omega⟩
 
@@ -242,8 +259,8 @@ private theorem lattice_energy (i j : Fin r) :
     simp only [high,middle,Fin.le_def,Fin.val_castSucc] at hh
     omega
   have hs (s : Fin (2*r+2)) : s.val * siteSign x s =
-      (s.val:ℝ) - (if s=low i then 2*(low i).val else 0) -
-        (if s=high j then 2*(high j).val else 0) := by
+      (s.val:ℝ) - (if s=low i then 2*((low i).val:ℝ) else 0) -
+        (if s=high j then 2*((high j).val:ℝ) else 0) := by
     by_cases h : s ∈ S
     · have he (p : Fin r) : s ≠ high p := fun he => hen p (he ▸ h)
       by_cases hl : s=low i
@@ -273,7 +290,7 @@ private theorem sample_det (r : ℕ) :
   have ha : pathHamiltonian (lattice r)*pathHamiltonian (lattice r)=
       diagonal (fun i => ((E i^2:ℝ):ℂ)) := by
     rw [pathHamiltonian_eq_diagonal _ h,diagonal_mul_diagonal]
-    simp only [E,Complex.ofReal_pow,sq]
+    simp only [E,sq,Complex.ofReal_mul]
   rw [alternating_sample,ha,unitaryEvolution_diagonal]
   simp only [samples,joint,matrixNormalizedChoi,diagonal_apply_eq,E,lattice_energy]
   exact nonzero (baseline r) (by exact_mod_cast

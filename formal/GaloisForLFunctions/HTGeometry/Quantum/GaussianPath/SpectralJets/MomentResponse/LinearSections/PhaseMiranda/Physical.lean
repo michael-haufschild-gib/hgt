@@ -83,7 +83,7 @@ private theorem eval_pencilAt (j : Fin d ↪ Fin (n+2)) (x : Coeff n) (u : Input
   ext p q
   simp only [pencilAt,Matrix.map_apply,map_sum,map_mul,map_add,hec,
     apply_ite e,map_zero,hex,
-    generator,pathHamiltonian_eq_sum,Matrix.sum_apply,Matrix.smul_apply,WithLp.ofLp_toLp,
+    generator,pathHamiltonian_eq_sum,Matrix.sum_apply,Matrix.smul_apply,
     displaced,Complex.ofReal_add,Complex.ofReal_sum,smul_eq_mul,apply_ite Complex.ofReal,
     Complex.ofReal_zero]
 
@@ -137,6 +137,7 @@ theorem polynomial_room (p : ℕ) :
       pow_le_pow_left₀ (by positivity) (by linarith only [hk']) _
     nlinarith only [ht,mul_le_mul_of_nonneg_left (show 12 ≤ (K:ℝ)^2 by
       nlinarith only [hk]) (sq_nonneg (K:ℝ))]
+  refine ⟨hs,?_⟩
   apply le_trans (b:=localCrossingWidth K)
   · rw [localCrossingWidth,le_div_iff₀ (by positivity)]
     apply le_trans _ h₃
@@ -320,7 +321,7 @@ theorem gaussian_first_visit_jumps :
     exact he''.not_ge (by rw [mul_comm]; exact (div_le_iff₀ hτ).mp hτ')
   have hC : 0 < C := by unfold C; positivity
   refine essential (hu i (by dsimp [i]; omega)) he (hp k) hF hr ha hC (by omega)
-    (by dsimp [i]; omega) hb' ?_ ht.1 ht.2
+    (by omega) hb' ?_ ht.1 ht.2
   rw [show C-1 = 12+b by unfold C; ring]
   exact path_pauli_coefficient_mass_le (pathPauliDisorderShell ω (k+1)) b hmass.2
 

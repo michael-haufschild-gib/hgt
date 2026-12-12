@@ -71,7 +71,10 @@ private theorem probes (S : Finset (Fin n)) (U : Reg n) (x : Sample n r) :
   have hcard : (Fintype.card (Bits n):ℝ) = (2:ℝ)^n := by simp [Bits]
   rw [matrixNormalizedChoi]
   simp only [normalizedChoiSubmatrix,probe,apply_ite star,star_one,star_zero,
-    ite_mul,one_mul,zero_mul,Fintype.sum_ite_eq',normalizedBipartiteChoi]
+    ite_mul,one_mul,zero_mul,normalizedBipartiteChoi]
+  rw [Finset.sum_eq_single_of_mem (restrict S (x i)) (mem_univ _) (fun a _ h => by
+    simp only [if_neg h,sum_const_zero])]
+  simp only [if_true,Fintype.sum_ite_eq']
   change _ = _ / (Real.sqrt (Fintype.card (Bits n):ℝ):ℂ)
   rw [hcard,div_eq_mul_inv,mul_comm]
 
@@ -205,7 +208,8 @@ private theorem entire_detector (r : ℕ) (S : Finset (Fin n)) {m : ℕ}
   intro i x
   let R := H+∑ j∈Finset.univ.erase i, (x j:ℂ) • P j
   have hR : IsSelfAdjoint R := by
-    change star (H+∑ j∈Finset.univ.erase i, (x j:ℂ) • P j)=_
+    change star R=R
+    unfold R
     simp only [star_add,star_sum,star_smul,hH.star_eq,fun j => (hP j).star_eq,
       Complex.star_def,Complex.conj_ofReal]
   let U := prop R (P i)
@@ -217,7 +221,7 @@ private theorem entire_detector (r : ℕ) (S : Finset (Fin n)) {m : ℕ}
     change inner ℂ (state r (star (prop R (P i) (-t) ↑s))) _=_
     rw [prop_star _ _ hR (hP i),neg_neg]
     rfl
-  · refine (norm_inner_le_norm _ _).trans (mul_le_mul _ _
+  · refine (norm_inner_le_norm _ _).trans (mul_le_mul ?_ ?_
       (norm_nonneg _) (by positivity))
     · refine (state_le _ _).trans (pow_le_pow_left₀ (norm_nonneg _) ?_ _)
       rw [norm_star]

@@ -147,7 +147,7 @@ theorem masked (r : ℕ) {R : ℕ} (ω : PathPauliDisorder) (e : Fin (n+1)) (t �
     let L := 2*R+2
     let ω' := extendWindow j (readWindow j L ω)
     |observed r (pathPauliDisorderShell ω' n) e t-observed r (pathPauliDisorderShell ω n) e t| ≤
-      72*price r*r*|t|*γ := by
+      72*price r*r*|t| *γ := by
   intro j L ω'
   classical
   have hmiss : e∉missedBonds n R γ ω := fun h => hs (Finset.mem_filter.mp h).2
@@ -161,8 +161,8 @@ theorem masked (r : ℕ) {R : ℕ} (ω : PathPauliDisorder) (e : Fin (n+1)) (t �
   have hab : a.val ≤ b.val := (ha.trans hb).le
   rw [edge_congr ω' ω a (hrows _ le_rfl hab),edge_congr ω' ω b (hrows _ hab le_rfl),he] at h'
   have hf := triplet_error r ha hb v t
-  have hd := (abs_sub_le _ _ _).trans (add_le_add h' (by rw [abs_sub_comm]; exact hf :
-    |reading r (leftBlock e) (unitaryEvolution (triplet v a b) t)-observed r v e t| ≤ _))
+  rw [abs_sub_comm] at hf
+  have hd := (abs_sub_le _ _ _).trans (add_le_add h' hf)
   have := price_pos r
   refine hd.trans ?_
   have hsm := mul_le_mul_of_nonneg_left
@@ -206,15 +206,15 @@ private theorem affine_split {m : ℕ} (F : Fin m ↪ PathLabel n)
   let f (u : PathShell n) (l : PathLabel n) := (u l:ℂ) • finitePauliMatrix (pathWord l)
   have hz (l : Subtype p) : f v l.val=0 := by
     obtain ⟨i,hi⟩ := l.property
-    rw [f,←hi,hv,Complex.ofReal_zero,zero_smul]
+    unfold f;rw [←hi,hv,Complex.ofReal_zero,zero_smul]
   have h (l : {l // ¬p l}) : f w l.val=f v l.val := by
     unfold f; rw [hw _ l.property]
   rw [affineHamiltonian,pathHamiltonian_eq_sum,pathHamiltonian_eq_sum]
   change ∑ l, f w l=(∑ l, f v l)+∑ i, f w (F i)
   rw [←Fintype.sum_subtype_add_sum_subtype p (f w),←Fintype.sum_subtype_add_sum_subtype p (f v)]
   simp only [hz,h,Finset.sum_const_zero,zero_add]
-  rw [add_comm]
-  exact congrArg (_ + ·) ((Equiv.ofInjective F F.injective).sum_comp
+  rw [add_comm (∑ i : Subtype p, f w i.val)]
+  exact congrArg ((∑ i : {l // ¬p l}, f v i.val) + ·) ((Equiv.ofInjective F F.injective).sum_comp
     (fun i : Subtype p => f w i.val)).symm
 
 private theorem continuous_observed (r : ℕ) (e : Fin (n+1)) (t : ℝ) :
@@ -264,7 +264,7 @@ theorem sections {m : ℕ} (F : Fin m ↪ PathLabel n) (read : Reg (n+2) → ℝ
       let v : PathShell n := WithLp.toLp 2 (E (0,y))
       have hv (i) : v (F i)=0 := by
         change (if h : p _ then (0:Subtype p→ℝ) ⟨F i,h⟩ else _)=0
-        rw [dif_pos (f i).property]; rfl
+        rw [dif_pos (show p (F i) from ⟨i,rfl⟩)]; rfl
       refine (measure_mono ?_).trans (hs v hv)
       intro x hx
       let w : PathShell n := WithLp.toLp 2 (E (G x,y))
@@ -273,7 +273,8 @@ theorem sections {m : ℕ} (F : Fin m ↪ PathLabel n) (read : Reg (n+2) → ℝ
         rw [dif_neg hl,dif_neg hl]
       have hx' (i : Fin m) : w (F i)=x i := by
         change (if h : p _ then G x ⟨F i,h⟩ else _)=x i
-        rw [dif_pos (f i).property]
+        rw [dif_pos (show p (F i) from ⟨i,rfl⟩)]
+        change G x (f i) = x i
         exact MeasurableEquiv.piCongrLeft_apply_apply ..
       change |read (pathHamiltonian w)|≤c at hx
       simpa only [Set.mem_setOf_eq,affine_split F v w hv hw,hx'] using hx
@@ -291,7 +292,7 @@ def amplitude (u : PathShell k) (s a : ℝ) := |s|/a * (∑ l, |u l|)
 private theorem affordable (u : PathShell k) (s : ℝ) {t A : ℝ} (ha : 0<A) (ht : A≤|t|)
     (i : Fields k) : |assignment ((s/t) • u) i| ≤ amplitude u s A := by
   rcases i with i|i
-  · have h : |u i| ≤ ∑ l, |u l| := single_le_sum (fun j _ => abs_nonneg _) (mem_univ i)
+  · have h : |u i| ≤ ∑ l, |u l| := single_le_sum (f:=fun l => |u l|) (fun j _ => abs_nonneg _) (mem_univ i)
     change |(s/t) * u i| ≤ _
     rw [amplitude,abs_mul,abs_div]
     exact mul_le_mul (div_le_div_of_nonneg_left (abs_nonneg _) ha ht) h (abs_nonneg _) (by positivity)
@@ -313,8 +314,8 @@ theorem gaussian_observed {A T η : ℝ} (ha : 0<A) (hη : 0<η) (hr : 0<r) :
   let a : Fin (n+1) := ⟨e.val-(r+1),by omega⟩
   let b : Fin (n+1) := ⟨e.val+(r+1),by omega⟩
   have he : a.val+(2*r+2)=b.val := by dsimp only [a,b]; omega
-  have h₁ : a<e := by dsimp only [a,Fin.lt_def]; omega
-  have h₂ : e<b := by dsimp only [b,Fin.lt_def]; omega
+  have h₁ : a<e := by change e.val-(r+1)<e.val; omega
+  have h₂ : e<b := by change e.val<e.val+(r+1); omega
   apply sections (slots he) (fun H => reading r (leftBlock e) (unitaryEvolution H t))
     (continuous_observed r e t)
   intro v hv
@@ -323,10 +324,11 @@ theorem gaussian_observed {A T η : ℝ} (ha : 0<A) (hη : 0<η) (hr : 0<r) :
     t (by rw [abs_of_pos ht']; exact ht.2) (fun i => assignment ((s/t) • u) (labelMap _ i))
     (fun i => affordable u s ha (by rw [abs_of_pos ht']; exact ht.1) _)
   have hf (i) : (sites he i).val ∈ (leftBlock e \ leftBlock a) ↔ i ∈ leftBlock (middle r) := by
-    simp only [sites,leftBlock,mem_sdiff,mem_Iic,Fin.le_def,Fin.val_castSucc,middle,a]
+    simp only [leftBlock,mem_sdiff,mem_Iic]
+    change e.val-(r+1)+1+i.val≤e.val ∧ ¬e.val-(r+1)+1+i.val≤e.val-(r+1) ↔ i.val≤r
     omega
-  unfold affineHamiltonian controls
-  rw [insert_block he,outside_zero he v hv,add_comm,
+  unfold detector affineHamiltonian
+  rw [insert_block he,outside_zero he v hv,add_comm (packet v (leftBlock a)+packet v (rightBlock b)),
     isolated r h₁ h₂ v (sites he) (isSelfAdjoint_pathHamiltonian _) hf,retime _ _ ht']
   exact le_abs_self _
 

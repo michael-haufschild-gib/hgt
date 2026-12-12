@@ -1080,7 +1080,7 @@ theorem exists_universal_jetAnnihilated_shell2_recovery_and_rh_criterion (m : �
   rw [adjacentTrace_zero_iff, split_isometric_iff, ← hmass_iff s.val]
   refine imp_congr_right fun _ => ?_
   have hlim := (hconv s.val s.property.1).2
-  exact ⟨fun heq => by rwa [← heq], fun h1 => tendsto_nhds_unique hlim h1⟩
+  exact ⟨fun heq => by rwa [heq] at hlim, fun h1 => tendsto_nhds_unique hlim h1⟩
 
 #print axioms polyAntideriv_coeff_eq_zero
 #print axioms polyAntideriv_sub_eq_integral

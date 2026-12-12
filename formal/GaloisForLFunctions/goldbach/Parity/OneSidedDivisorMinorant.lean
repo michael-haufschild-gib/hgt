@@ -214,10 +214,12 @@ def IsNarrowShellSemiprime (N z n : ℕ) : Prop :=
   ∃ q₁ q₂ : ℕ, q₁.Prime ∧ q₂.Prime ∧ z ≤ q₁ ∧ q₁ < q₂ ∧
     q₂ ≤ Nat.sqrt (2 * N) ∧ n = q₁ * q₂
 
-local instance (N z : ℕ) : DecidablePred (IsNarrowShellSemiprime N z) :=
+local instance instDecidableNarrowShellSemiprime (N z : ℕ) :
+    DecidablePred (IsNarrowShellSemiprime N z) :=
   fun _ => Classical.propDecidable _
 
-local instance (M N z : ℕ) : DecidablePred (fun p => IsNarrowShellSemiprime N z (M - p)) :=
+local instance instDecidableNarrowShellSemiprimeSub (M N z : ℕ) :
+    DecidablePred (fun p => IsNarrowShellSemiprime N z (M - p)) :=
   fun _ => Classical.propDecidable _
 
 /-- Every witness `(q₁, q₂)` of `IsNarrowShellSemiprime N z n` with `n > N` automatically lies in

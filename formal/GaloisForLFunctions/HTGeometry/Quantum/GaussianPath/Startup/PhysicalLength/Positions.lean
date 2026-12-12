@@ -1,4 +1,4 @@
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Startup.PhysicalLength.Tests
+import GaloisForLFunctions.HTGeometry.Quantum.CircuitSynthesis.Subregister.Lift
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Startup.PhysicalLength.Choi
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.WeakBonds.SingleCut.CutPackets
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Startup.SpanningDensity.FixedHorizon.WeakStrips
@@ -41,7 +41,7 @@ theorem split_amplitude {A B : Reg n} (ha : IsSiteSupported M A) (hb : IsSiteSup
   have h₁ (a : Bits n) : mergeSplitConfig M (fun _ => false) (fun i => a i.val)=
       pick Mᶜ a (fun _ => false) := (merge M (fun _ => false) a).trans (rev_pick ..)
   have h₂ (a : Bits n) : mergeSplitConfig M (fun i => a i.val) (fun i => a i.val) = a := by
-    rw [merge]; simp [pick]
+    rw [merge]; funext i; simp [pick]
   simp only [viewPair,h₀,h₁,h₂] at he
   exact he
 
@@ -72,7 +72,7 @@ theorem across (r : ℕ) {A B : Reg n}
     ring
   intro σ x
   rw [state_apply,state_apply]
-  exact σ.prod_comp (fun i => matrixNormalizedChoi (A*B) (x i))
+  exact Equiv.prod_comp σ (fun i => matrixNormalizedChoi (A*B) (x i))
 
 theorem discard_left (r : ℕ) {A B : Reg n}
     (ha : IsSiteSupported M A) (hb : IsSiteSupported Mᶜ B) (h : M ⊆ S) :
@@ -168,9 +168,7 @@ noncomputable section
 variable {n r : ℕ}
 variable {k : ℕ} {a b : Fin (n+1)}
 open WeakBonds Subregister AccuracyScales.TenthPlateau
-variable (h : a.val+(k+2)=b.val)
-
-def sites (h : a.val+(k+2)=b.val) : Fin (k+2) ≃ ↥(middleBlock a b) where
+def sites (_h : a.val+(k+2)=b.val) : Fin (k+2) ≃ ↥(middleBlock a b) where
   toFun i := ⟨⟨a.val+1+i.val,by omega⟩,by
     simp only [middleBlock,Finset.mem_Ioc,Fin.lt_def,Fin.le_def,Fin.val_castSucc]
     omega⟩
@@ -184,7 +182,9 @@ def sites (h : a.val+(k+2)=b.val) : Fin (k+2) ≃ ↥(middleBlock a b) where
     simp only [middleBlock,Finset.mem_Ioc,Fin.lt_def,Fin.le_def,Fin.val_castSucc] at hi
     dsimp; omega))
 
-def link (h : a.val+(k+2)=b.val) (i : Fin (k+1)) : Fin (n+1) := ⟨a.val+1+i.val,by omega⟩
+def link (_h : a.val+(k+2)=b.val) (i : Fin (k+1)) : Fin (n+1) := ⟨a.val+1+i.val,by omega⟩
+
+variable (h : a.val+(k+2)=b.val)
 
 theorem link_range (i : Fin (k+1)) : a < link h i ∧ link h i < b := by
   simp only [link,Fin.lt_def]; omega
@@ -214,7 +214,7 @@ theorem slot_injective : Function.Injective (slot h) := by
   rintro ((⟨i,q⟩|⟨e,q⟩)|(q|q)) ((⟨j,z⟩|⟨f,z⟩)|(z|z))
   all_goals simp only [slot,placeLabel,Sum.inl.injEq,Sum.inr.injEq,Prod.mk.injEq,
     he.eq_iff,hl,hr,hb,Ne.symm hb,fun i => (hl i).symm,fun i => (hr i).symm,
-    false_and,imp_self,not_false_eq_true,reduceCtorEq]
+    false_and,imp_self,reduceCtorEq,true_and]
   intro h'
   exact ⟨hs h'.1,h'.2⟩
 
@@ -285,7 +285,8 @@ private theorem place_letters (l : PathLabel k) :
   · obtain ⟨i,hi⟩ := (sites h).surjective ⟨s,hmem⟩
     have hv : (sites h i).val = s := congrArg Subtype.val hi
     rw [←hv,extendPacketPauliLabel_mem _ _ (sites h i).property]
-    simp only [Function.comp_apply,Equiv.symm_apply_apply]
+    rw [Function.comp_apply,show (sites h).symm ⟨(sites h i).val,(sites h i).property⟩=i
+      from (sites h).symm_apply_apply i]
     have eq (j) : (sites h i).val=(sites h j).val ↔ i=j :=
       ⟨fun h' => (sites h).injective (Subtype.ext h'),by rintro rfl; rfl⟩
     rcases l with ⟨j,q⟩|⟨e,q⟩ <;>
