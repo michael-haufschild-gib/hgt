@@ -1,12 +1,3 @@
-Warning: truncated output (original token count: 15051)
-Total output lines: 555
-
-Warning: truncated output (original token count: 15053)
-Total output lines: 553
-
-Warning: truncated output (original token count: 15084)
-Total output lines: 552
-
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Startup.ConnectedGates.ReturnAnnulus
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.SpanningOccupation.PhysicalBand
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.SpanningOccupation.Threshold
@@ -137,6 +128,14 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMono
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Contacts.Forecast
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PrunedSpectrum.Original
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PrunedSpectrum.FixedResolution.Physical
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ControlCost.Path
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ControlCost.Crossing
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ControlCost.Records
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.MomentResponse.Local
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.MomentResponse.FiniteDates.Windows
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.MomentResponse.Exponential.Occupation
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.MomentResponse.LinearSections.Orbit.Windows
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.CircuitTargets.ProductFrames.Occupation
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SpinExtension.DirectedBond.Gaussian.FirstPassage.PhysicalClocks
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SpinExtension.DirectedBond.Gaussian.FirstPassage.RegularRegion
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.Doublets.Degree.PrefixTail
@@ -212,6 +211,8 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.LocalSimulation.RampW
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.LocalSimulation.RampWindows.CenteredFields.FixedBudget
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.LocalSimulation.RampWindows.SparseReadings.PhysicalSchedule
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Dephasing.PairedFields.FrozenChain
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Dephasing.PairedFields.Repulsion.Dephasing
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Dephasing.PairedFields.UniformResponse.Transport
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Dephasing.PairedFields.SpectralEdge.FrozenReadings
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Dephasing.PairedFields.SpectralEdge.IndependentFields.LongitudinalRank.FrozenChain
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Dephasing.PairedFields.SpectralEdge.IndependentFields.LongitudinalRank.QuadraticTest.PhysicalResponse
@@ -294,7 +295,13 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.Ballis
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.BallisticWindows.Horizon
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeTail.FrontierSeries
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeTail.WindowTail
-import GaloisForL…51 tokens truncated…
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeTail.TailFloor
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeTail.FixedDates
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.CommutatorBound
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.ThreeLayers
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.ChainBound
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.DecoupledSpread
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.BlockFit
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ShallowTargets.LightConeCeiling.FixedDateCeiling
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.RampCeiling.BlockCircuits
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.RampCeiling.GaussianRamp
@@ -354,6 +361,7 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.Iter
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.Iterated.SharpLongWait
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.Iterated.ScalarOccupation.PhysicalMean
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PhaseFluctuations.PhysicalOccupation
+import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PhaseFluctuations.RareMaximum.Orbit
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.FluxOccupation.ScalarShare
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.HarmonicRuns.RecordRebound
 import GaloisForLFunctions.HTGeometry.Quantum.SpectralSignReturnClock
@@ -525,6 +533,7 @@ import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.ReturnExcursions.Orig
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PlateauConcentration.RepairProfile
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PlateauConcentration.FixedError.LongWindows
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PlateauConcentration.FixedError.FiniteWindows
+import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PlateauConcentration.MixedDistance.Physical
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PlateauConcentration.FixedError.ExponentSharpness
 import GaloisForLFunctions.HTGeometry.Quantum.CircuitWindows.PlateauConcentration.FixedError.CentralStrips.GateTiers
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.Startup.ObservableSupport.PhysicalWindow

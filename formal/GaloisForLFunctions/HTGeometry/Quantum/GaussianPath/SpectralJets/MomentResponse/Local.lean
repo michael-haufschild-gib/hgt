@@ -39,7 +39,8 @@ theorem labels (p : PathShell n)
     change reindex e e Vᴴ * reindex e e _ * reindex e e V = _
     rw [reindex_qubitConfigFin_mul,reindex_qubitConfigFin_mul,conjTranspose_mul_mul_eigenvectorUnitary H]
     ext i j
-    simp only [reindex_apply,submatrix_apply,diagonal_apply,e.symm.injective.eq_iff,E,Function.comp_apply]
+    simp only [reindex_apply,submatrix_apply,diagonal_apply,
+      (qubitConfigFin (n+2)).symm.injective.eq_iff,E,e,Function.comp_apply]
   let G := isHermitian_spectralEnsembleMatrix hP x
   have hr := range_eigenvalues_reindex e H
   rw [isHermitian_eigenvalues_congr _ G (reindex_pathHamiltonian p)] at hr

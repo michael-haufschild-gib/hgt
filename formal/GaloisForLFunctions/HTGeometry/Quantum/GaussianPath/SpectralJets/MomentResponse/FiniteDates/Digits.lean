@@ -45,7 +45,7 @@ theorem short_lower {v : ℂ} (hu : ‖v‖ = 1) (hr : 9/10 ≤ v.re) : 12 ≤ �
   have hf : shortSum v = (1+v)*(1+v^2) := by
     simp only [shortSum,Fin.sum_univ_four]
     norm_num
-    <;> ring
+    ring
   have ha : 19/5 ≤ ‖1+v‖^2 := by
     rw [abs_sq,Complex.add_re,Complex.add_im,Complex.one_re,Complex.one_im]
     nlinarith only [he,hr]
