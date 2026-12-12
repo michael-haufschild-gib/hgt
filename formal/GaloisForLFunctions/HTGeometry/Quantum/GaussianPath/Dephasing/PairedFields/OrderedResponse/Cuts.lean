@@ -45,7 +45,7 @@ private theorem cut (hn : ∀ j i, 0 ≤ p j i) (hr : ∀ j, ∑ i, p j i = 1)
 variable [LinearOrder I]
 
 /-- Signed sum of gaps in the prescribed order. -/
-def ordered (f : I → ℝ) := ∑ i, ∑ j, if i<j then f j-f i else 0
+def ordered (f : I → ℝ) := ∑ i, ∑ j, if i < j then f j-f i else 0
 
 theorem double_ordered {v : I → ℝ} (hv : Monotone v) : 2*ordered v = spread v := by
   rw [two_mul,ordered]
@@ -63,13 +63,13 @@ theorem double_ordered {v : I → ℝ} (hv : Monotone v) : 2*ordered v = spread 
 private theorem one (hn : ∀ j i, 0 ≤ p j i) (hr : ∀ j, ∑ i, p j i = 1)
     (hc : ∀ i, ∑ j, p j i = 1) {v : I → ℝ} (hv : Monotone v)
     (f : I → ℝ) (hf : f = rowMean p v) (i : I) :
-    |f i-v i| ≤ (∑ j, if j<i then f j-v j else 0) + (∑ j, if i<j then v j-f j else 0) := by
-  have hL : 0 ≤ ∑ j, if j<i then f j-v j else 0 := by
+    |f i-v i| ≤ (∑ j, if j < i then f j-v j else 0) + (∑ j, if i < j then v j-f j else 0) := by
+  have hL : 0 ≤ ∑ j, if j < i then f j-v j else 0 := by
     rw [hf]
-    exact cut hn hr hc _ (fun j => j<i) (v i) (fun _ hj => hv (le_of_lt hj))
+    exact cut hn hr hc _ (fun j => j < i) (v i) (fun _ hj => hv (le_of_lt hj))
       (fun _ hj => hv (le_of_not_gt hj))
-  have hR : 0 ≤ ∑ j, if i<j then v j-f j else 0 := by
-    have hh := cut hn hr hc (fun j => -v j) (fun j => i<j) (-v i)
+  have hR : 0 ≤ ∑ j, if i < j then v j-f j else 0 := by
+    have hh := cut hn hr hc (fun j => -v j) (fun j => i < j) (-v i)
       (fun _ hj => neg_le_neg (hv (le_of_lt hj))) (fun _ hj => neg_le_neg (hv (le_of_not_gt hj)))
     rw [hf]
     simpa only [rowMean,mul_neg,sum_neg_distrib,neg_sub_neg] using hh
@@ -78,7 +78,7 @@ private theorem one (hn : ∀ j i, 0 ≤ p j i) (hr : ∀ j, ∑ i, p j i = 1)
     simp only [rowMean,sum_sub_distrib]
     rw [sum_comm]
     simp only [←sum_mul,hc,one_mul,sub_self]
-  have he : (∑ j, if j<i then f j-v j else 0) - (∑ j, if i<j then v j-f j else 0) =
+  have he : (∑ j, if j < i then f j-v j else 0) - (∑ j, if i < j then v j-f j else 0) =
       0-(f i-v i) := by
     have hz : (∑ j, if j=i then f i-v i else 0)=f i-v i := by simp
     conv_rhs => lhs; rw [←ht]
@@ -101,7 +101,7 @@ theorem loss (hn : ∀ j i, 0 ≤ p j i) (hr : ∀ j, ∑ i, p j i = 1)
   refine sum_congr rfl fun i _ => ?_
   rw [←sum_add_distrib,←sum_add_distrib]
   refine sum_congr rfl fun j _ => ?_
-  by_cases h : i<j
+  by_cases h : i < j
   · simp only [if_pos h]
     ring
   · simp [h]

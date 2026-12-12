@@ -18,7 +18,7 @@ variable {n : ℕ}
 
 abbrev Reading (n : ℕ) := Rank n → ℝ
 def clock (c : Reading n) (x : Coeff n) := ∑ i, c i*level x i
-def drift (c : Reading n) (x y : Coeff n) := ∑ i, c i*shift x y i
+def drift (c : Reading n) (x y : Coeff n) := ∑ i, c i*OrderedResponse.shift x y i
 
 theorem drift_bound (c : Reading n) (x y : Coeff n) :
     |drift c x y| ≤ mass c*mass y := by
@@ -51,7 +51,7 @@ theorem drift_error (x y : Coeff n) (c : Reading n) (hk : 4096 ≤ n+2)
     apply (Finset.abs_sum_le_sum_abs ..).trans
     rw [mass,Finset.sum_mul]
     refine Finset.sum_le_sum fun i _ => ?_
-    rw [show c i*level (x+ρ • y) i-c i*level x i-ρ*(c i*shift x y i) = -(c i*e i) by
+    rw [show c i*level (x+ρ • y) i-c i*level x i-ρ*(c i*OrderedResponse.shift x y i) = -(c i*e i) by
       unfold e OrderedResponse.error; rw [shift_smul]; ring,abs_neg,abs_mul]
     exact mul_le_mul_of_nonneg_left
       (Finset.single_le_sum (fun j _ => abs_nonneg (e j)) (Finset.mem_univ i)) (abs_nonneg _)
@@ -90,8 +90,9 @@ private theorem sorted_numbered (x : Coeff n) :
 private theorem level_smul (x : Coeff n) {a : ℝ} (ha : 0 < a) :
     level (a • x) = fun i => a*level x i := by
   have he : numbered (a • x) = (a:ℂ) • numbered x := by
-    ext i j
-    simp only [numbered,Matrix.reindex_apply,generator_scale,Matrix.smul_apply]
+    unfold numbered
+    rw [generator_scale]
+    rfl
   have hs {A : Matrix (Rank n) (Rank n) ℂ} (hA : A.IsHermitian)
       (h : A = (a:ℂ) • numbered x) :
       sortedTuple hA.eigenvalues = fun i => a * level x i := by

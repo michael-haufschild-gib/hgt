@@ -52,7 +52,7 @@ theorem angular_price (x y : Coeff n) (hk : 4096 ≤ n+2)
   have hR : 0 < R := (radius_bounds hd hj hl).2.1
   obtain ⟨hw,hw'⟩ := width_bounds K hk
   have hc' : mass c*((K:ℝ)^2) ≤ D^3 := by
-    rw [show 3=2+1 by rfl,pow_succ,mul_comm]
+    rw [show D^3=D*D^2 by ring]
     exact mul_le_mul hc (pow_le_pow_left₀ (Nat.cast_nonneg _)
       (by unfold D; exact_mod_cast Nat.lt_two_pow_self.le) 2) (by positivity) (by positivity)
   have hc₀ : 0 ≤ mass c := Finset.sum_nonneg fun _ _ => abs_nonneg _
@@ -83,9 +83,9 @@ theorem angular_price (x y : Coeff n) (hk : 4096 ≤ n+2)
       rw [show b= -(w/2) from rfl,abs_neg,abs_of_nonneg (by unfold w; positivity)]
     have hwD : w ≤ D^3 := hw'.trans (pow_le_pow_right₀ hd₁ (by omega))
     have hh : 4*D^3 ≤ D^5 := by
-      rw [show 5=2+3 by rfl,pow_add]
+      rw [show D^5=D^2*D^3 by ring]
       exact mul_le_mul_of_nonneg_right (hd.trans (by rw [sq]; exact le_mul_of_one_le_left (by positivity) hd₁)) (by positivity)
-    linarith only [ha,hbw,hwD,hh]
+    linarith only [ha,hbw,hwD,hh,abs_nonneg a]
   let P := visits x y t (t*R) (fun _ => a) (fun _ => b)
   have hp : volume.real P ≤ 1/(2:ℝ)^(K/16)*(t*R) :=
     hgood _ hB _ (one_le_pow₀ hd₁) _ hcap _ _ (fun _ => hab)
@@ -110,6 +110,7 @@ theorem angular_price (x y : Coeff n) (hk : 4096 ≤ n+2)
     ENNReal.toReal_ofReal (abs_nonneg _),abs_of_pos (inv_pos.mpr ht)]
   apply (mul_le_mul_of_nonneg_left hp (inv_pos.mpr ht).le).trans_eq
   change t⁻¹*(1/(2:ℝ)^(K/16)*(t*R)) = 1/(2:ℝ)^(K/16)*R
+  change 0 < t at ht
   field_simp
 
 #print axioms angular_price

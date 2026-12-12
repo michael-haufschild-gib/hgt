@@ -7,11 +7,11 @@ The prediction uses longitudinal and transverse fields and all bond
 terms in a single frame. Even the label of a chosen adjacent gap
 may depend on the perturbation. -/
 
-open Finset
+open Matrix Finset MeasureTheory Filter
+open scoped Matrix.Norms.L2Operator
 namespace GaloisForLFunctions.HTGeometry.Dephasing.PairedFields.OrderedResponse
 noncomputable section
-open Matrix MeasureTheory Filter Repulsion UniformResponse
-open scoped Matrix.Norms.L2Operator
+open Repulsion UniformResponse
 variable {n : ℕ}
 
 abbrev Rank (n : ℕ) := Place (Index n)
@@ -56,7 +56,7 @@ theorem ordered_cost (x y : Coeff n) :
   have hcost : 2*((∑ i, |f y i-level (x+y) i|)+(∑ i, |f (-y) i-level (x+ -y) i|)) ≤
       variation (x+y)+variation (x+ -y)-2*variation x := h hsum
   simp only [he] at hcost
-  rw [rise,sub_eq_add_neg]
+  rw [rise,sub_eq_add_neg x y]
   exact hcost
 
 theorem total_cost (x : Coeff n) (h : ∀ z, rise variation x z ≤ rate n*mass z^2)

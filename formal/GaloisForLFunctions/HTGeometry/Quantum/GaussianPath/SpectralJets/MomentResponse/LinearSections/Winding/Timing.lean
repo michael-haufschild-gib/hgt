@@ -44,7 +44,7 @@ theorem clock_bounds (hd : 4 ≤ D) (hj : 1 ≤ J) (hl : D^40*J^2 ≤ L)
   have ht : t ≤ D*L := (div_le_self h₀.le hw.1).trans hu.2
   refine ⟨hp,?_,?_⟩
   · apply le_trans _ (mul_le_mul_of_nonneg_right
-      (div_le_div₀ hu.1 hL.le hw.2 h₁) hR.le)
+      (div_le_div₀ h₀.le hu.1 h₁ hw.2) hR.le)
     exact le_of_eq (by unfold radius; field_simp)
   · have hh := (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ht
       (by positivity : 0 ≤ D^25)) (sq_nonneg _)).trans hcap
@@ -60,7 +60,7 @@ private theorem small_shift (hd : 4 ≤ D) (hj : 1 ≤ J) (hl : D^40*J^2 ≤ L)
   have h₁ : 1 ≤ D := by linarith only [hd]
   have hs : D^9 * ρ ≤ 1 := (mul_le_mul_of_nonneg_left hr.2 (by positivity)).trans h
   have hb : 1 + D^3 ≤ D^4 := by
-    rw [show 4=3+1 by rfl,pow_succ]
+    rw [show D^4=D^3*D from pow_succ D 3]
     linarith only [mul_le_mul_of_nonneg_left hd (by positivity : 0 ≤ D^3),
       one_le_pow₀ (n:=3) h₁]
   refine ⟨?_,(mul_le_mul_of_nonneg_right (pow_le_pow_right₀ h₁ (by omega)) hρ).trans hs⟩

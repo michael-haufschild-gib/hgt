@@ -109,7 +109,8 @@ theorem transfer {F : Set (Coeff n)} (hf : MeasurableSet F) {R p : ℝ} (hr : 0 
   change (∫ z, volume.real (angularSection F R z) ∂μ) ≤ R*(p+μ.real B)
   apply (integral_mono_of_nonneg (ae_of_all _ (fun _ => measureReal_nonneg))
     ((integrable_const (p*R)).add hi) (ae_of_all _ hh)).trans_eq
-  rw [integral_add (integrable_const _) hi,integral_const,integral_indicator_const _ hB,
+  simp only [Pi.add_apply]
+  rw [integral_add (integrable_const (p*R)) hi,integral_const,integral_indicator_const _ hB,
     probReal_univ,one_smul,smul_eq_mul]
   ring
 
