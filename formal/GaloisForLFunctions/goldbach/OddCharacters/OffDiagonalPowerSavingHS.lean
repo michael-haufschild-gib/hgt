@@ -106,17 +106,13 @@ private lemma mangoldtRealTerm_nonneg (σ : ℝ) (k : ℕ) :
 private lemma summable_mangoldtRealTerm {σ : ℝ} (hσ : 1 < σ) :
     Summable (mangoldtRealTerm σ) := by
   have hs1 : 1 < ((σ : ℝ) : ℂ).re := by simpa using hσ
-  have hL := ((1 : DirichletCharacter ℂ 1).LSeriesSummable_twist_vonMangoldt hs1).norm
+  have hL := (ArithmeticFunction.LSeriesSummable_vonMangoldt hs1).norm
   refine hL.congr fun k => ?_
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp [mangoldtRealTerm]
-  · have hunit : IsUnit (k : ZMod 1) := by
-      rw [Subsingleton.elim (k : ZMod 1) 1]
-      exact isUnit_one
-    have hchi : (1 : DirichletCharacter ℂ 1) (k : ZMod 1) = 1 := by
-      rw [Subsingleton.elim (k : ZMod 1) 1, map_one]
-    rw [LSeries.term_of_ne_zero hk.ne', DirichletCharacter.twist_apply, hchi, one_mul,
-      norm_div, Complex.norm_real, Real.norm_of_nonneg vonMangoldt_nonneg,
+  · rw [LSeries.term_of_ne_zero hk.ne']
+    change ‖((Λ k : ℝ) : ℂ) / (k : ℂ) ^ ((σ : ℝ) : ℂ)‖ = mangoldtRealTerm σ k
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg vonMangoldt_nonneg,
       Complex.norm_natCast_cpow_of_pos hk, Complex.ofReal_re, mangoldtRealTerm, if_neg hk.ne']
 
 private lemma norm_twistedMangoldt_term_le {N : ℕ} (χ : DirichletCharacter ℂ N)
@@ -146,15 +142,17 @@ private lemma norm_offDiagonalTerm_le_two_mul (N : ℕ) (s z : ℂ) (k m : ℕ) 
   have hcoeff : |offDiagonalCoeff N k m| ≤ 2 * (Λ k) * (Λ m) := by
     unfold offDiagonalCoeff
     rw [if_neg (by omega)]
-    split_ifs with hcop
-    · rw [abs_mul, abs_of_nonneg (mul_nonneg vonMangoldt_nonneg vonMangoldt_nonneg)]
+    have hΛ_nn : 0 ≤ (Λ k) * (Λ m) :=
+      mul_nonneg (vonMangoldt_nonneg (n := k)) (vonMangoldt_nonneg (n := m))
+    by_cases hcop : k.Coprime N ∧ m.Coprime N
+    · rw [if_pos hcop, abs_mul, abs_of_nonneg hΛ_nn]
       have hind :
           |(if k ≠ m ∧ (k : ZMod N) = (m : ZMod N) then (1 : ℝ) else 0) -
             (if -((k : ZMod N)) = (m : ZMod N) then (1 : ℝ) else 0)| ≤ 2 := by
         split_ifs <;> norm_num
-      nlinarith only [hind, mul_nonneg vonMangoldt_nonneg vonMangoldt_nonneg]
-    · rw [abs_zero]
-      exact mul_nonneg (mul_nonneg zero_le_two vonMangoldt_nonneg) vonMangoldt_nonneg
+      nlinarith only [hind, hΛ_nn]
+    · rw [if_neg hcop, abs_zero]
+      linarith only [hΛ_nn]
   rw [offDiagonalTerm, norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs,
     Complex.norm_natCast_cpow_of_pos hk, Complex.norm_natCast_cpow_of_pos hm,
     mangoldtRealTerm, if_neg hk.ne', mangoldtRealTerm, if_neg hm.ne']
@@ -211,12 +209,12 @@ private lemma odd_char_term_avg_eq (n : ℕ) (s z : ℂ) (k m : ℕ) :
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp [offDiagonalTerm, offDiagonalCoeff]
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · have hmk : (0 : ℕ) ≠ k := hk.ne'
+  · have hmk : (0 : ℕ) ≠ k := hk.ne
     simp [hmk, offDiagonalTerm, offDiagonalCoeff]
   have htot_ne : ((n + 1).totient : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (Nat.succ_pos n)).ne'
   have hconj_half : conj ((1 / 2 : ℂ) + z) = (1 / 2 : ℂ) + conj z := by
-    simp
+    apply Complex.ext <;> simp
   have hpull :
       ((2 : ℂ) / ((n + 1).totient : ℂ)) *
         (∑ χ ∈ univ.filter (fun χ : DirichletCharacter ℂ (n + 1) => χ.Odd),
@@ -230,40 +228,51 @@ private lemma odd_char_term_avg_eq (n : ℕ) (s z : ℂ) (k m : ℕ) :
     simp only [LSeries.term_of_ne_zero hk.ne', LSeries.term_of_ne_zero hm.ne',
       twistedMangoldt, map_div₀, map_mul, Complex.conj_ofReal, conj_natCast_cpow_eq,
       hconj_half, RCLike.star_def]
-    rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum, Finset.mul_sum]
+    simp only [Finset.mul_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun χ _ => by ring
   rw [hpull, twice_sum_odd_char_nat n k m]
   by_cases hcop : k.Coprime (n + 1) ∧ m.Coprime (n + 1)
   · rw [if_pos hcop]
     by_cases hmk : m = k
-    · subst hmk
+    · subst m
       have hk_neC : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk.ne'
       have hpow : (k : ℂ) ^ ((1 / 2 : ℂ) + s) * (k : ℂ) ^ ((1 / 2 : ℂ) + conj z) =
           (k : ℂ) ^ (1 + (s + conj z)) := by
         rw [← Complex.cpow_add _ _ hk_neC]
         congr 1
         ring
-      simp only [↓reduceIte, LSeries.term_of_ne_zero hk.ne', diagonalCoefficient, hcop.1,
-        offDiagonalTerm, offDiagonalCoeff, hk.ne', or_self, ne_eq, not_true_eq_false, false_and,
-        zero_sub, Complex.ofReal_neg, Complex.ofReal_mul]
-      rw [← hpow]
-      push_cast
-      field_simp [htot_ne]
-      split_ifs <;> ring
+      have hnot0 : ¬ (k = 0 ∨ k = 0) := by omega
+      have hnotne : ¬ (k ≠ k ∧ (k : ZMod (n + 1)) = (k : ZMod (n + 1))) := fun h => h.1 rfl
+      have heq_kk : (k : ZMod (n + 1)) = (k : ZMod (n + 1)) := rfl
+      have heq_nat : k = k := rfl
+      rw [if_pos heq_kk, if_pos heq_nat, LSeries.term_of_ne_zero hk.ne', diagonalCoefficient,
+        if_pos hcop.1, offDiagonalTerm, offDiagonalCoeff, if_neg hnot0, if_pos hcop,
+        if_neg hnotne, ← hpow]
+      by_cases hneg : -((k : ZMod (n + 1))) = (k : ZMod (n + 1))
+      · rw [if_pos hneg, if_pos hneg]; push_cast; field_simp [htot_ne]; ring
+      · rw [if_neg hneg, if_neg hneg]; push_cast; field_simp [htot_ne]; ring
     · have hkm : k ≠ m := fun h => hmk h.symm
-      simp only [hmk, ↓reduceIte, zero_add, offDiagonalTerm, offDiagonalCoeff,
-        hk.ne', hm.ne', or_self, hcop, hkm, true_and]
-      push_cast
-      field_simp [htot_ne]
-      split_ifs <;> ring
+      have hnot0 : ¬ (k = 0 ∨ m = 0) := by omega
+      rw [if_neg hmk, zero_add, offDiagonalTerm, offDiagonalCoeff, if_neg hnot0, if_pos hcop]
+      by_cases heq : (k : ZMod (n + 1)) = (m : ZMod (n + 1))
+      · have hkm_eq : k ≠ m ∧ (k : ZMod (n + 1)) = (m : ZMod (n + 1)) := ⟨hkm, heq⟩
+        rw [if_pos heq]
+        by_cases hneg : -((k : ZMod (n + 1))) = (m : ZMod (n + 1))
+        · rw [if_pos hneg, if_pos hkm_eq, if_pos hneg]; push_cast; field_simp [htot_ne]
+        · rw [if_neg hneg, if_pos hkm_eq, if_neg hneg]; push_cast; field_simp [htot_ne]; ring
+      · have hnkm_eq : ¬ (k ≠ m ∧ (k : ZMod (n + 1)) = (m : ZMod (n + 1))) := fun h => heq h.2
+        rw [if_neg heq]
+        by_cases hneg : -((k : ZMod (n + 1))) = (m : ZMod (n + 1))
+        · rw [if_pos hneg, if_neg hnkm_eq, if_pos hneg]; push_cast; field_simp [htot_ne]; ring
+        · rw [if_neg hneg, if_neg hnkm_eq, if_neg hneg]; push_cast; field_simp [htot_ne]; ring
   · rw [if_neg hcop]
     have hdiag0 :
         (if m = k then LSeries.term (diagonalCoefficient (n + 1)) (1 + (s + conj z)) k else 0) =
           0 := by
       by_cases hmk : m = k
-      · subst hmk
+      · subst m
         have hnk : ¬ k.Coprime (n + 1) := fun hk' => hcop ⟨hk', hk'⟩
-        simp [LSeries.term_of_ne_zero hk.ne', diagonalCoefficient, hnk]
+        rw [if_pos rfl, LSeries.term_of_ne_zero hk.ne', diagonalCoefficient, if_neg hnk, zero_div]
       · simp [hmk]
     have hoff0 : offDiagonalTerm (n + 1) s z k m = 0 := by
       simp [offDiagonalTerm, offDiagonalCoeff, hcop]
@@ -349,6 +358,7 @@ theorem characterKernel_sub_diagonalSeries_eq_offDiagonal (n : ℕ) {s z : ℂ}
         LSeries.term (diagonalCoefficient (n + 1)) (1 + (s + conj z)) k +
           ∑' m : ℕ, offDiagonalTerm (n + 1) s z k m := by
     intro k
+    dsimp only [S_odd, A, B]
     simp_rw [odd_char_term_avg_eq n s z k]
     have hite_sum : Summable (fun m : ℕ =>
         if m = k then LSeries.term (diagonalCoefficient (n + 1)) (1 + (s + conj z)) k else 0) :=
@@ -488,7 +498,7 @@ private lemma tsum_congruenceUpperDiff_row_le {N : ℕ} (hN : 1 ≤ N) {η : ℝ
         _ = c_η * (N : ℝ) ^ (-(1 + η / 2)) * (f r : ℝ) ^ (-(1 + η / 2)) := by
             rw [h3]; dsimp only [c_η]; ring
     unfold congruenceUpperDiff
-    rw [if_pos r.2]
+    rw [if_pos ⟨ha1, hab, hdvd⟩]
     dsimp only [G]
     calc
       mangoldtRealTerm (1 + η) a * mangoldtRealTerm (1 + η) r.1
@@ -584,7 +594,7 @@ private lemma tsum_congruenceUpperSum_row_le {N : ℕ} (hN : 1 ≤ N) {η : ℝ}
         _ = c_η * (N : ℝ) ^ (-(1 + η / 2)) * (f r : ℝ) ^ (-(1 + η / 2)) := by
             rw [h3]; dsimp only [c_η]; ring
     unfold congruenceUpperSum
-    rw [if_pos r.2]
+    rw [if_pos ⟨ha1, hab, hdvd⟩]
     dsimp only [G]
     calc
       mangoldtRealTerm (1 + η) a * mangoldtRealTerm (1 + η) r.1
@@ -687,8 +697,10 @@ theorem norm_characterKernel_sub_diagonalSeries_le_rpow {η : ℝ} (hη : 0 < η
       ring
     unfold offDiagonalCoeff
     rw [if_neg (by omega)]
-    split_ifs with hcop
-    · rw [abs_mul, abs_of_nonneg (mul_nonneg vonMangoldt_nonneg vonMangoldt_nonneg)]
+    have hΛ_nn : 0 ≤ (Λ k) * (Λ m) :=
+      mul_nonneg (vonMangoldt_nonneg (n := k)) (vonMangoldt_nonneg (n := m))
+    by_cases hcop : k.Coprime N ∧ m.Coprime N
+    · rw [if_pos hcop, abs_mul, abs_of_nonneg hΛ_nn]
       have htri_ind :
           |(if k ≠ m ∧ (k : ZMod N) = (m : ZMod N) then (1 : ℝ) else 0) -
             (if -((k : ZMod N)) = (m : ZMod N) then (1 : ℝ) else 0)| ≤
@@ -749,7 +761,7 @@ theorem norm_characterKernel_sub_diagonalSeries_le_rpow {η : ℝ} (hη : 0 < η
         · rw [if_neg h2, mul_zero]
           linarith only [hnn_s1, hnn_s2]
       linarith only [hd_part, hs_part]
-    · rw [abs_zero, zero_div]
+    · rw [if_neg hcop, abs_zero, zero_div]
       linarith only [hnn_d1, hnn_d2, hnn_s1, hnn_s2]
   -- Product majorant `u a * u b` gives unconditional summability and Fubini swap for both kernels.
   have hprod_u : Summable (fun p : ℕ × ℕ =>
@@ -779,26 +791,42 @@ theorem norm_characterKernel_sub_diagonalSeries_le_rpow {η : ℝ} (hη : 0 < η
     (hu.mul_left _).of_nonneg_of_le (fun b => (hS_le_u a b).1) (fun b => (hS_le_u a b).2)
   have hS_col : ∀ b, Summable (fun a => congruenceUpperSum N η a b) := fun b =>
     (hu.mul_right _).of_nonneg_of_le (fun a => (hS_le_u a b).1) (fun a => (hS_le_u a b).2)
+  have hD_row_outer : Summable (fun a : ℕ => ∑' b : ℕ, congruenceUpperDiff N η a b) :=
+    (hu.mul_right U_η).of_nonneg_of_le
+      (fun a => tsum_nonneg fun b => (hD_le_u a b).1)
+      (fun a => (Summable.tsum_le_tsum (fun b => (hD_le_u a b).2) (hD_row a) (hu.mul_left _)).trans_eq
+        (tsum_mul_left))
+  have hD_col_outer : Summable (fun b : ℕ => ∑' a : ℕ, congruenceUpperDiff N η a b) :=
+    (hu.mul_left U_η).of_nonneg_of_le
+      (fun b => tsum_nonneg fun a => (hD_le_u a b).1)
+      (fun b => (Summable.tsum_le_tsum (fun a => (hD_le_u a b).2) (hD_col b) (hu.mul_right _)).trans_eq
+        (tsum_mul_right))
+  have hS_row_outer : Summable (fun a : ℕ => ∑' b : ℕ, congruenceUpperSum N η a b) :=
+    (hu.mul_right U_η).of_nonneg_of_le
+      (fun a => tsum_nonneg fun b => (hS_le_u a b).1)
+      (fun a => (Summable.tsum_le_tsum (fun b => (hS_le_u a b).2) (hS_row a) (hu.mul_left _)).trans_eq
+        (tsum_mul_left))
+  have hS_col_outer : Summable (fun b : ℕ => ∑' a : ℕ, congruenceUpperSum N η a b) :=
+    (hu.mul_left U_η).of_nonneg_of_le
+      (fun b => tsum_nonneg fun a => (hS_le_u a b).1)
+      (fun b => (Summable.tsum_le_tsum (fun a => (hS_le_u a b).2) (hS_col b) (hu.mul_right _)).trans_eq
+        (tsum_mul_right))
   have hD_tot : (∑' a : ℕ, ∑' b : ℕ, congruenceUpperDiff N η a b) ≤
       K_η * U_η * (N : ℝ) ^ (-(1 + η / 2)) := by
-    have hsum_rows : Summable (fun a : ℕ => ∑' b : ℕ, congruenceUpperDiff N η a b) :=
-      hD_unc.prod_factor
     calc
       (∑' a : ℕ, ∑' b : ℕ, congruenceUpperDiff N η a b)
         ≤ ∑' a : ℕ, K_η * (N : ℝ) ^ (-(1 + η / 2)) * mangoldtRealTerm (1 + η) a :=
           Summable.tsum_le_tsum (tsum_congruenceUpperDiff_row_le hN1 hη)
-            hsum_rows (hu.mul_left _)
+            hD_row_outer (hu.mul_left _)
       _ = K_η * U_η * (N : ℝ) ^ (-(1 + η / 2)) := by
           rw [tsum_mul_left]; dsimp only [U_η]; ring
   have hS_tot : (∑' a : ℕ, ∑' b : ℕ, congruenceUpperSum N η a b) ≤
       K_η * U_η * (N : ℝ) ^ (-(1 + η / 2)) := by
-    have hsum_rows : Summable (fun a : ℕ => ∑' b : ℕ, congruenceUpperSum N η a b) :=
-      hS_unc.prod_factor
     calc
       (∑' a : ℕ, ∑' b : ℕ, congruenceUpperSum N η a b)
         ≤ ∑' a : ℕ, K_η * (N : ℝ) ^ (-(1 + η / 2)) * mangoldtRealTerm (1 + η) a :=
           Summable.tsum_le_tsum (tsum_congruenceUpperSum_row_le hN1 hη)
-            hsum_rows (hu.mul_left _)
+            hS_row_outer (hu.mul_left _)
       _ = K_η * U_η * (N : ℝ) ^ (-(1 + η / 2)) := by
           rw [tsum_mul_left]; dsimp only [U_η]; ring
   have hD_rev : (∑' k : ℕ, ∑' m : ℕ, congruenceUpperDiff N η m k) =
@@ -822,11 +850,7 @@ theorem norm_characterKernel_sub_diagonalSeries_le_rpow {η : ℝ} (hη : 0 < η
         Summable.tsum_add ((hD_row k).add (hD_col k)) (hS_row k),
         Summable.tsum_add (hD_row k) (hD_col k)]
     rw [heq]
-    have hD_col_outer : Summable (fun k => ∑' m, congruenceUpperDiff N η m k) :=
-      hD_unc.swap.prod_factor
-    have hS_col_outer : Summable (fun k => ∑' m, congruenceUpperSum N η m k) :=
-      hS_unc.swap.prod_factor
-    exact (((hD_unc.prod_factor.add hD_col_outer).add hS_unc.prod_factor).add hS_col_outer)
+    exact (((hD_row_outer.add hD_col_outer).add hS_row_outer).add hS_col_outer)
   have hoff_norm_row : ∀ k, Summable (fun m => ‖offDiagonalTerm N s z k m‖) := fun k =>
     (hM_row k).of_nonneg_of_le (fun _ => norm_nonneg _) (hpt k)
   have hoff_norm_outer : Summable (fun k => ‖∑' m, offDiagonalTerm N s z k m‖) :=
@@ -855,12 +879,9 @@ theorem norm_characterKernel_sub_diagonalSeries_le_rpow {η : ℝ} (hη : 0 < η
             Summable.tsum_add ((hD_row k).add (hD_col k)) (hS_row k),
             Summable.tsum_add (hD_row k) (hD_col k)]
         simp_rw [hrow_eq]
-        have h1 : Summable (fun k => ∑' m, congruenceUpperDiff N η k m) := hD_unc.prod_factor
-        have h2 : Summable (fun k => ∑' m, congruenceUpperDiff N η m k) := hD_unc.swap.prod_factor
-        have h3 : Summable (fun k => ∑' m, congruenceUpperSum N η k m) := hS_unc.prod_factor
-        have h4 : Summable (fun k => ∑' m, congruenceUpperSum N η m k) := hS_unc.swap.prod_factor
-        rw [Summable.tsum_add ((h1.add h2).add h3) h4,
-          Summable.tsum_add (h1.add h2) h3, Summable.tsum_add h1 h2]
+        rw [Summable.tsum_add ((hD_row_outer.add hD_col_outer).add hS_row_outer) hS_col_outer,
+          Summable.tsum_add (hD_row_outer.add hD_col_outer) hS_row_outer,
+          Summable.tsum_add hD_row_outer hD_col_outer]
     _ ≤ (4 * K_η * U_η) * (N : ℝ) ^ (-(1 + η / 2)) := by
         rw [hD_rev, hS_rev]
         linarith only [hD_tot, hS_tot]
@@ -901,24 +922,28 @@ private lemma differentiableAt_mildlyDampedCharDiff_diag (n : ℕ) (c₁ c₂ ζ
   have hchar_diff : DifferentiableAt ℂ
       (fun u => characterKernel (n + 1) (u + c₁) (conj (u + c₂))) ζ := by
     unfold characterKernel
-    refine DifferentiableAt.const_mul ?_ _
-    refine DifferentiableAt.sum fun χ hχ => ?_
+    apply (differentiableAt_const _).mul
+    apply DifferentiableAt.fun_sum
+    intro χ hχ
     have hn : χ ≠ 1 := odd_ne_principal (mem_filter.mp hχ).2
+    have hd1_base : DifferentiableAt ℂ (characterFeature χ) (ζ + c₁) :=
+      (stage2_characterFeature_analyticAt stage2DirichletZeroFree_unconditional hn h₁).differentiableAt
     have hd1 : DifferentiableAt ℂ (fun u => characterFeature χ (u + c₁)) ζ :=
-      ((stage2_characterFeature_analyticAt stage2DirichletZeroFree_unconditional hn h₁).differentiableAt).comp
-        ζ (differentiableAt_id.add (differentiableAt_const c₁))
+      hd1_base.comp (f := fun u : ℂ => u + c₁) ζ
+        (differentiableAt_id.fun_add (differentiableAt_const c₁))
     have hd2_base : DifferentiableAt ℂ (fun v => conj (characterFeature χ (conj v))) (ζ + c₂) := by
       have ha := (stage2_characterFeature_analyticAt stage2DirichletZeroFree_unconditional hn
         (s := conj (ζ + c₂)) (by simpa using h₂)).differentiableAt
       simpa only [Function.comp_def, Complex.conj_conj] using ha.conj_conj
     have hd2 : DifferentiableAt ℂ (fun u => star (characterFeature χ (conj (u + c₂)))) ζ := by
-      simpa only [RCLike.star_def] using
-        hd2_base.comp ζ (differentiableAt_id.add (differentiableAt_const c₂))
+      simp only [RCLike.star_def]
+      exact hd2_base.comp (f := fun u : ℂ => u + c₂) ζ
+        (differentiableAt_id.fun_add (differentiableAt_const c₂))
     exact hd1.mul hd2
   have hdiag_diff : DifferentiableAt ℂ
       (fun u => diagonalSeries (n + 1) ((u + c₁) + (u + c₂))) ζ :=
     (diagonalSeries_differentiableAt (n + 1)
-      (by simp [Complex.add_re]; linarith only [hs_pos, hw_pos])).comp ζ
+      (by rw [Complex.add_re]; exact add_pos hs_pos hw_pos)).comp ζ
       ((differentiableAt_id.add (differentiableAt_const c₁)).add
         (differentiableAt_id.add (differentiableAt_const c₂)))
   have hden_diff : DifferentiableAt ℂ
@@ -1001,9 +1026,11 @@ theorem norm_dampedCharacterDiff_le_three_lines {σ₀ a b η : ℝ}
       have h0 := hchar_bd hN (ζ + c₁) (conj (ζ + c₂)) hs_mem hw_mem
       simp only [Complex.conj_im, abs_neg] at h0
       have hq1 : (1 + |(ζ + c₁).im|) ^ (1 / 4 : ℝ) ≤ 1 + |(ζ + c₁).im| :=
-        (Real.rpow_le_rpow_of_exponent_le (by positivity) (by norm_num)).trans_eq (Real.rpow_one _)
+        (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg (ζ + c₁).im])
+          (by norm_num)).trans_eq (Real.rpow_one _)
       have hq2 : (1 + |(ζ + c₂).im|) ^ (1 / 4 : ℝ) ≤ 1 + |(ζ + c₂).im| :=
-        (Real.rpow_le_rpow_of_exponent_le (by positivity) (by norm_num)).trans_eq (Real.rpow_one _)
+        (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg (ζ + c₂).im])
+          (by norm_num)).trans_eq (Real.rpow_one _)
       refine h0.trans ?_
       have hmul := mul_le_mul hq1 hq2 (by positivity) (by positivity)
       calc
@@ -1021,8 +1048,8 @@ theorem norm_dampedCharacterDiff_le_three_lines {σ₀ a b η : ℝ}
         have hw_re : (ζ + c₂).re = (conj (ζ + c₂)).re := (Complex.conj_re _).symm
         linarith only [hs_mem.1, hw_mem.1, hw_re])
       have h1 : (1 : ℝ) ≤ L_N ^ 2 * (1 + |(ζ + c₁).im|) * (1 + |(ζ + c₂).im|) := by
-        have hi1 : (1 : ℝ) ≤ 1 + |(ζ + c₁).im| := by positivity
-        have hi2 : (1 : ℝ) ≤ 1 + |(ζ + c₂).im| := by positivity
+        have hi1 : (1 : ℝ) ≤ 1 + |(ζ + c₁).im| := by linarith [abs_nonneg (ζ + c₁).im]
+        have hi2 : (1 : ℝ) ≤ 1 + |(ζ + c₂).im| := by linarith [abs_nonneg (ζ + c₂).im]
         have h12 : (1 : ℝ) ≤ L_N ^ 2 * (1 + |(ζ + c₁).im|) := by
           simpa using mul_le_mul hLN_sq_ge1 hi1 zero_le_one (by positivity)
         simpa using mul_le_mul h12 hi2 zero_le_one (by positivity)
@@ -1118,7 +1145,7 @@ theorem norm_dampedCharacterDiff_le_three_lines {σ₀ a b η : ℝ}
     exact hstrip_bd ζ hζ
   have ha_mem : (a : ℂ) ∈ Complex.HadamardThreeLines.verticalClosedStrip σ₀ u_edge := by
     show ((a : ℂ)).re ∈ Icc σ₀ u_edge
-    simp only [Complex.ofReal_re, mem_Icc]
+    simp only [Complex.ofReal_re, Set.mem_Icc]
     exact ⟨ha.le, by dsimp only [u_edge]; linarith only [hab, hb, hη]⟩
   have hleft_edge : ∀ ζ ∈ Complex.re ⁻¹' {σ₀}, ‖F ζ‖ ≤ A_L * L_N ^ 2 := fun ζ hζ =>
     hstrip_bd ζ ⟨le_of_eq hζ.symm, (le_of_eq hζ).trans hlu.le⟩
@@ -1131,9 +1158,11 @@ theorem norm_dampedCharacterDiff_le_three_lines {σ₀ a b η : ℝ}
     (B_R * ((n + 1 : ℕ) : ℝ) ^ (-(1 + η / 2))) ^ θ at hthree
   -- Identify `F a` with `mildlyDampedCharDiff (n + 1) (mellinLine σ₁ t₁) (conj (mellinLine σ₂ t₂))`.
   have hac₁ : (a : ℂ) + c₁ = mellinLine σ₁ t₁ := by
-    apply Complex.ext <;> simp [c₁, δ₁, mellinLine]
+    dsimp only [c₁, δ₁, mellinLine]; push_cast; ring
   have hac₂ : (a : ℂ) + c₂ = conj (mellinLine σ₂ t₂) := by
-    apply Complex.ext <;> simp [c₂, δ₂, mellinLine]
+    dsimp only [c₂, δ₂, mellinLine]
+    simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
+    push_cast; ring
   have hFa_eq : F (a : ℂ) =
       (characterKernel (n + 1) (mellinLine σ₁ t₁) (mellinLine σ₂ t₂) -
         diagonalSeries (n + 1) (mellinLine σ₁ t₁ + conj (mellinLine σ₂ t₂))) /
@@ -1242,12 +1271,8 @@ private lemma opNorm_le_sqrt_hsNormSq' {H : Type*} [NormedAddCommGroup H]
       dsimp only [u]
       rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hnx.le,
         inv_mul_cancel₀ hnx.ne']
-    have hu_sq : ‖S u‖ ^ 2 ≤ ContinuousLinearMap.hsNormSq S := by
-      have him := hHS.norm_sq_apply_le_hsNormSq hu_norm
-      exact him
-    have hu_le : ‖S u‖ ≤ Real.sqrt (ContinuousLinearMap.hsNormSq S) := by
-      rw [← Real.sqrt_sq (norm_nonneg (S u))]
-      exact Real.sqrt_le_sqrt hu_sq
+    have hu_le : ‖S u‖ ≤ Real.sqrt (ContinuousLinearMap.hsNormSq S) :=
+      Real.le_sqrt_of_sq_le (RHTower.norm_sq_apply_le_hsNormSq hHS hu_norm)
     have hx_eq : x = (‖x‖ : ℂ) • u := by
       dsimp only [u]
       rw [smul_smul, mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr hnx.ne'), one_smul]
@@ -1358,7 +1383,7 @@ theorem hsNormSq_unconditionalHardyOperator_le_rpow_neg {a b : ℝ}
     have ha0_nn : 0 ≤ a := by linarith only [ha_q]
     have hd1 := hh_den s (by simp [s, mellinLine]; linarith only [ha0_nn, hσ₁.1])
     have hd2 := hh_den (conj z) (by simp [z, mellinLine]; linarith only [ha0_nn, hσ₂.1])
-    simp only [s, z, Complex.conj_im, mellinLine_im] at hd1 hd2
+    simp only [s, z, Complex.conj_im, mellinLine_im, abs_neg] at hd1 hd2
     have hqd_neg : quadEdgeDecay (-t₂) = quadEdgeDecay t₂ := by simp [quadEdgeDecay]
     rw [hqd_neg] at hd2
     have hpart2 :
@@ -1448,7 +1473,7 @@ theorem hsNormSq_unconditionalHardyOperator_le_rpow_neg {a b : ℝ}
   have hPN_sq : P_N ^ 2 = ((n + 1 : ℕ) : ℝ) ^ (-(2 * δ)) := by
     dsimp only [P_N]
     rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul hN_pos.le]
-    congr 1; norm_num
+    congr 1; ring
   rw [hPN_sq] at h1 h2 h3 h4
   linarith only [h1, h2, h3, h4]
 
@@ -1467,7 +1492,7 @@ theorem norm_unconditionalHardyOperator_le_rpow_neg {a b : ℝ}
   have h2 := Real.sqrt_le_sqrt (hbound n hN)
   have hsq : ((n + 1 : ℕ) : ℝ) ^ (-(2 * δ)) = (((n + 1 : ℕ) : ℝ) ^ (-δ)) ^ 2 := by
     rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul hN_pos.le]
-    congr 1; norm_num
+    congr 1; ring
   rw [hsq, Real.sqrt_mul hCHS, Real.sqrt_sq (Real.rpow_nonneg hN_pos.le _)] at h2
   exact h1.trans h2
 
@@ -1553,8 +1578,16 @@ theorem singularSeries_le_rpow_eps {ε : ℝ} (hε : 0 < ε) :
         ≤ ∏ p ∈ S_large, (p : ℝ) ^ ε :=
           Finset.prod_le_prod (fun p hp => hterm_nn p (mem_filter.mp hp).1) hpt_large
       _ = (∏ p ∈ S_large, (p : ℝ)) ^ ε := by
-          symm
-          exact Finset.prod_rpow S_large (fun p hp => Nat.cast_nonneg p)
+          have hfin_rpow : ∀ T : Finset ℕ,
+              (∏ p ∈ T, (p : ℝ) ^ ε) = (∏ p ∈ T, (p : ℝ)) ^ ε := by
+            intro T
+            induction T using Finset.cons_induction with
+            | empty => simp
+            | cons p T hp ih =>
+                rw [Finset.prod_cons, Finset.prod_cons, ih,
+                  ← Real.mul_rpow (Nat.cast_nonneg p)
+                    (Finset.prod_nonneg fun q _ => Nat.cast_nonneg q)]
+          exact hfin_rpow S_large
       _ ≤ (N : ℝ) ^ ε :=
           Real.rpow_le_rpow (Finset.prod_nonneg fun p _ => Nat.cast_nonneg p) hprod_p hε.le
   unfold singularSeries
@@ -1620,7 +1653,7 @@ theorem unconditional_goldbach_error_le_rpow_eps (φ : TestWeight) {ε : ℝ} (h
   -- Combine `norm_dampedCharacterDiff_le_three_lines` with refined `singularSeries N * N^{-2a}` Beta bound.
   obtain ⟨C_err, hCerr, herr⟩ := unconditional_goldbach_error_le_hardyOperator φ ha_edge hab hb
   obtain ⟨C₃, hC₃, hthree⟩ := norm_dampedCharacterDiff_le_three_lines hσ₀ ha_σ₀ hab.le hb hη_pos hη_top
-  have ha0 : 0 < a := lt_trans (by norm_num) (lt_trans (by norm_num : (0 : ℝ) < 3 / 8) ha_σ₀)
+  have ha0 : 0 < a := lt_trans (by norm_num : (0 : ℝ) < 3 / 8) ha_σ₀
   obtain ⟨E, hE, he⟩ := densityEuler_norm_bound (a := 2 * a) (by positivity)
   obtain ⟨G, hG, hg⟩ := signedBetaGammaFactor_strip_bound_lt_half hb
   obtain ⟨Z, hZ, hzeta⟩ := modelZeta_strip_bound_lt_half ha0 hab.le hb
@@ -1711,14 +1744,14 @@ theorem unconditional_goldbach_error_le_rpow_eps (φ : TestWeight) {ε : ℝ} (h
         rw [abs_neg] at htri_im
         linarith only [htri_im, mul_nonneg (abs_nonneg t₁) (abs_nonneg t₂)]
       have hh : (1 + |(s + conj z).im|) ^ (2 * b) ≤ ((1 + |t₁|) * (1 + |t₂|)) ^ (2 * b) :=
-        Real.rpow_le_rpow (by positivity) hab_im (by positivity)
+        Real.rpow_le_rpow (by positivity) hab_im (by linarith only [ha0, hab])
       rw [Real.mul_rpow (by positivity) (by positivity)] at hh
       have ht1 : (1 + |t₁|) ^ (2 * b) ≤ 1 + |t₁| :=
-        (Real.rpow_le_rpow_of_exponent_le (by positivity) (by linarith only [hb])).trans_eq
-          (Real.rpow_one _)
+        (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg t₁])
+          (by linarith only [hb])).trans_eq (Real.rpow_one _)
       have ht2 : (1 + |t₂|) ^ (2 * b) ≤ 1 + |t₂| :=
-        (Real.rpow_le_rpow_of_exponent_le (by positivity) (by linarith only [hb])).trans_eq
-          (Real.rpow_one _)
+        (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg t₂])
+          (by linarith only [hb])).trans_eq (Real.rpow_one _)
       exact (hzeta (s + conj z) hlo hhi).trans
         ((mul_le_mul_of_nonneg_left hh hZ).trans
           (mul_le_mul_of_nonneg_left (mul_le_mul ht1 ht2 (by positivity) (by positivity)) hZ))
@@ -1759,7 +1792,7 @@ theorem unconditional_goldbach_error_le_rpow_eps (φ : TestWeight) {ε : ℝ} (h
       linarith only [hsq]
     have hd1 := hh_den s (by simp [s, mellinLine]; linarith only [ha0, hσ₁.1])
     have hd2 := hh_den (conj z) (by simp [z, mellinLine]; linarith only [ha0, hσ₂.1])
-    simp only [s, z, Complex.conj_im, mellinLine_im] at hd1 hd2
+    simp only [s, z, Complex.conj_im, mellinLine_im, abs_neg] at hd1 hd2
     have hqd_neg : quadEdgeDecay (-t₂) = quadEdgeDecay t₂ := by simp [quadEdgeDecay]
     rw [hqd_neg] at hd2
     have hK₁_nn : 0 ≤ K₁ * (N : ℝ) ^ (ε - 2 * a) := by dsimp only [K₁]; positivity
@@ -1863,7 +1896,7 @@ theorem unconditional_goldbach_error_le_rpow_eps (φ : TestWeight) {ε : ℝ} (h
       ≤ C_err * ((k + 2 : ℕ) : ℝ) ^ (2 * a) *
           ‖unconditionalHardyOperator hN4 ha_edge hab.le hb‖ := herr k hN
     _ ≤ C_err * (N : ℝ) ^ (2 * a) * (2 * B_ε * I₀ * P_N) :=
-        mul_le_mul_of_nonneg_left hop_le (by dsimp only [N]; positivity)
+        mul_le_mul_of_nonneg_left hop_le (by positivity)
     _ = C_err * (2 * B_ε * I₀) * ((N : ℝ) ^ (2 * a) * P_N) := by ring
     _ = C_err * (2 * B_ε * I₀) * ((k + 2 : ℕ) : ℝ) ^ ε := by
         rw [hprod_N]

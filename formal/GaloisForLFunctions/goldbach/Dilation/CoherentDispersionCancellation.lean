@@ -32,7 +32,7 @@ method:
 namespace GaloisForLFunctions.Goldbach.Dilation
 
 open Finset
-open scoped BigOperators
+open scoped BigOperators Classical
 open GaloisForLFunctions.Goldbach
 
 noncomputable section

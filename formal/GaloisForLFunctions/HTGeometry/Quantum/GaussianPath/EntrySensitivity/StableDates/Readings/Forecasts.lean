@@ -3,7 +3,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Law.Submersion
-import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Law.Gaussian
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Charges.Dimers.Physical
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.EntrySensitivity.StableDates.Physical
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Contacts.Forecast
@@ -200,18 +200,17 @@ def Valid (g : Coords n → ℝ) (x : Coords n) := g x ≠ 0 ∧ AnalyticAt ℝ 
 /-- For fixed readings, dates and a test, any failure of a density
 conclusion must be at a zero or a nonanalytic point of the date. -/
 theorem test_date {k : ℕ} {c : Fin r → Fin (2^(k+3)) → ℝ}
-    (hr : r ≤ 2*(k+3)-1) (hc : independentModConstants c)
+    (hr : r ≤ Dimers.width (k+3)) (hc : independentModConstants c)
     {g : (SpectralJets.Coordinates (k+3) → ℝ) → ℝ} (hg : Covariant g)
     {N : Set (ℝ × Coords r)} (hN : volume N = 0) :
     ∀ᵐ ω ∂pathPauliDisorderLaw,
       Valid g (sample k ω) → Free N (g (sample k ω)) (observables k c ω) := by
-  have hcard : Fintype.card (Fin r) ≤ Fintype.card (Longitudinal (k+1)) := by
-    rw [Fintype.card_fin,Fintype.card_sum,Fintype.card_fin,Fintype.card_fin]
-    omega
+  have hcard : Fintype.card (Fin r) ≤ Fintype.card (Dimers.Sensor (k+1)) := by
+    rwa [Fintype.card_fin,Dimers.room]
   obtain ⟨a⟩ := Function.Embedding.nonempty_of_card_le hcard
-  obtain ⟨x,hx,hf⟩ := field_rank_witness a a.injective
-  have h := gaussian_pairing k (fieldWords (k+1) a) c hc x hx hf
-  let B := directions (field (k+1) ∘ a)
+  obtain ⟨x,hx,hf⟩ := Dimers.paired_witness a a.injective
+  have h := gaussian_pairing k (Dimers.words a) c hc x hx hf
+  let B := directions (Dimers.axis (k+1) ∘ a)
   have hh := (prefix_density k).ae
     (ae_free g (readings (chainPauliFin_isHermitian (k+3)) c) B hN)
   filter_upwards [simple_prefix,h,hh] with ω hs hω ht hv
@@ -253,7 +252,7 @@ def Across {k : ℕ} (R : ℝ → Prop) (x : X (k+1)) :=
     R (absolute (k+1) s x) ∧ R (elapsed (k+1) s x)
 
 private theorem tests {k : ℕ} {c : Fin r → Fin (2^(k+3)) → ℝ}
-    (hr : r ≤ 2*(k+3)-1) (hc : independentModConstants c)
+    (hr : r ≤ Dimers.width (k+3)) (hc : independentModConstants c)
     {N : Set (ℝ × Coords r)} (hN : volume N = 0) :
     ∀ᵐ ω ∂pathPauliDisorderLaw,
       let x := sample k ω
@@ -269,7 +268,7 @@ private theorem tests {k : ℕ} {c : Fin r → Fin (2^(k+3)) → ℝ}
 /-- Any prescribed null test on the date and all its lifted readings
 is missed after translating at most one coordinate by almost any amount.
 The coordinate may depend on the selected first contact. -/
-theorem gaussian_readings {m : ℕ → ℕ} (hr : ∀ k, m k ≤ 2*(k+3)-1)
+theorem gaussian_readings {m : ℕ → ℕ} (hr : ∀ k, m k ≤ Dimers.width (k+3))
     {c : ∀ k, Fin (m k) → Fin (2^(k+3)) → ℝ} (hc : ∀ k, independentModConstants (c k))
     {N : ∀ k, Set (ℝ × Coords (m k))} (hN : ∀ k, volume (N k) = 0) :
     ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ k : ℕ in atTop,
@@ -366,7 +365,7 @@ theorem Essential.no_disjoint {F : ℕ → Coords r → ℝ} {v : ℝ} {z : Coor
 all exact predictors from a prescribed countable family share one
 indispensable energy reading. The predictor and its support can be selected
 after the entire record is known. -/
-theorem gaussian_essential {m : ℕ → ℕ} (hr : ∀ k, 0 < m k ∧ m k ≤ 2*(k+3)-1)
+theorem gaussian_essential {m : ℕ → ℕ} (hr : ∀ k, 0 < m k ∧ m k ≤ Dimers.width (k+3))
     {c : ∀ k, Fin (m k) → Fin (2^(k+3)) → ℝ} (hc : ∀ k, independentModConstants (c k))
     {F : ∀ k, ℕ → Coords (m k) → ℝ} (hF : ∀ k b, Measurable (F k b)) :
     ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ k : ℕ in atTop,

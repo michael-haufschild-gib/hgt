@@ -228,7 +228,7 @@ theorem narrowShellSemiprime_lower_bound {N q₁ q₂ : ℕ}
     (hhi : q₂ ≤ Nat.sqrt (2 * N)) (hNq : N < q₁ * q₂) :
     N < 2 * q₁ ^ 2 := by
   have hD_sq : Nat.sqrt (2 * N) * Nat.sqrt (2 * N) ≤ 2 * N := Nat.sqrt_le (2 * N)
-  have hprod_sq : N * N < (q₁ * q₂) * (q₁ * q₂) := Nat.mul_lt_mul'' hNq hNq
+  have hprod_sq : N * N < (q₁ * q₂) * (q₁ * q₂) := by nlinarith only [hNq]
   have hq2_sq : q₂ * q₂ ≤ 2 * N := (Nat.mul_le_mul hhi hhi).trans hD_sq
   nlinarith
 
@@ -284,7 +284,7 @@ private theorem not_narrowShellSemiprime_of_prime_mul {N z q₁ q₂ : ℕ}
 Whenever `1 ≤ N`, `z ≤ Nat.sqrt (2 * N) + 1`, and `2 * N < z ^ 3`, every `n ∈ (N, 2N]` satisfies
 `cubicRoughBuchstabWeight N z n = 1_{n prime} - 1_{IsNarrowShellSemiprime N z n}`. -/
 theorem cubicRoughBuchstabWeight_eq {N z n : ℕ} (hN : 1 ≤ N)
-    (hz_hi : z ≤ Nat.sqrt (2 * N) + 1) (hz_cube : 2 * N < z ^ 3)
+    (_hz_hi : z ≤ Nat.sqrt (2 * N) + 1) (hz_cube : 2 * N < z ^ 3)
     (hNn : N < n) (hn2N : n ≤ 2 * N) :
     cubicRoughBuchstabWeight N z n =
       (if n.Prime then (1 : ℝ) else 0) -

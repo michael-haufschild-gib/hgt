@@ -22,7 +22,8 @@ variable {D k r : ℕ}
 private theorem inner_basis (V : Box D) (hv : V ∈ unitary _) (A B : Box D) :
     V*A*star V*(V*B*star V) = V*(A*B)*star V := by
   rw [mul_assoc (V*A) (star V),←mul_assoc (star V),←mul_assoc (star V),
-    (Unitary.mem_iff.mp hv).1,one_mul,mul_assoc V A,mul_assoc A,mul_assoc]
+    (Unitary.mem_iff.mp hv).1,one_mul]
+  simp only [mul_assoc]
 
 theorem rotated_response {P : Fin n → Box D} (hP : ∀ a, (P a).IsHermitian)
     (x : Fin n → ℝ) (d : Fin D → ℝ) (hd : Function.Injective d)
@@ -34,11 +35,14 @@ theorem rotated_response {P : Fin n → Box D} (hP : ∀ a, (P a).IsHermitian)
   let H := isHermitian_spectralEnsembleMatrix hP x
   let E (i) := V*point i*star V
   have ht (i) : trace (E i)=1 := by
-    rw [E,trace_mul_comm,←mul_assoc,(Unitary.mem_iff.mp hv).1,one_mul,point_trace]
+    dsimp only [E]
+    rw [trace_mul_comm,←mul_assoc,(Unitary.mem_iff.mp hv).1,one_mul,point_trace]
   have hl (i) : spectralEnsembleMatrix P x * E i = d i • E i := by
-    rw [he,E,inner_basis _ hv,left_point,mul_smul_comm,smul_mul_assoc]
+    dsimp only [E]
+    rw [he,inner_basis _ hv,left_point,mul_smul_comm,smul_mul_assoc]
   have hr (i) : E i * spectralEnsembleMatrix P x = d i • E i := by
-    rw [he,E,inner_basis _ hv,right_point,mul_smul_comm,smul_mul_assoc]
+    dsimp only [E]
+    rw [he,inner_basis _ hv,right_point,mul_smul_comm,smul_mul_assoc]
   have hex (i) : ∃ j, H.eigenvalues j=d i :=
     sector_energy H (show trace (E i) ≠ 0 by rw [ht];exact one_ne_zero) (hl i)
   choose s hs using hex
@@ -58,7 +62,9 @@ theorem rotated_response {P : Fin n → Box D} (hP : ∀ a, (P a).IsHermitian)
   have h := coordinate_slope hP x hx (σ i) a (E i) (by rw [hσ]; exact hl i)
     (by rw [hσ];exact hr i)
   rw [ht,mul_one] at h
-  rw [←h,E,mul_assoc (V*point i),mul_assoc V,trace_mul_comm V,
+  rw [←h]
+  dsimp only [E]
+  rw [mul_assoc (V*point i),mul_assoc V,trace_mul_comm V,
     mul_assoc (point i),point_product]
 
 private def diagEnergy (K : ℕ) := Majorana.level (dyadic K)
@@ -71,7 +77,7 @@ private theorem centered (n : ℕ) :
   · subst y
     simp only [diagonal_apply_eq,diagEnergy,Majorana.level,Complex.ofReal_sum,Complex.ofReal_mul,
       Matrix.sum_apply,Matrix.smul_apply,Complex.real_smul,obs,onsiteWord_two,
-      finitePauliMatrix_pauliZSetLabel,if_pos rfl,zSetSign,prod_singleton,spin]
+      finitePauliMatrix_pauliZSetLabel,if_true,zSetSign,prod_singleton,spin]
   simp only [diagonal_apply_ne _ h,Matrix.sum_apply,Matrix.smul_apply,obs,onsiteWord_two,
     finitePauliMatrix_pauliZSetLabel,if_neg h,smul_zero,sum_const_zero]
 
@@ -139,7 +145,7 @@ theorem paired_witness {I : Type} [Fintype I] (a : I → Sensor n)
     rw [pauli_eq,←adjoint,←map_mul,←map_mul]
     change (Matrix.reindex (qubitConfigFin (n+2)) (qubitConfigFin (n+2))
       (star U*finitePauliMatrix (pathWord (sensor (a i)))*U)) j j=_
-    rw [Matrix.reindex_apply,Matrix.submatrix_apply,j,Equiv.symm_apply_apply]
+    simp only [Matrix.reindex_apply,Matrix.submatrix_apply,j,Equiv.symm_apply_apply]
     exact value hu (a i) z
   have h' : (combine F u (σ j):ℂ)=(combine F u (σ 0):ℂ) :=
     congrArg Complex.ofReal (h (σ j) (σ 0))

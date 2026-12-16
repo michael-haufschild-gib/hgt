@@ -934,7 +934,7 @@ private lemma exists_isotropic_subspace_disjoint_ker {k : ℕ} (hN : 4 ≤ k + 2
     rw [eq_bot_iff]
     rintro u ⟨huU, huKer⟩
     rw [Submodule.mem_bot]
-    obtain ⟨α, rfl⟩ := Submodule.mem_span_range_iff_exists_fun.mp huU
+    obtain ⟨α, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).mp huU
     have hα0 := integerFreePacket_sum_apply_eq_zero_imp hN K ha hab hb (α := α) huKer
     simp [hα0]
   exact ⟨U, hU_le, inferInstance, hU_dim, hdisj⟩

@@ -25,7 +25,7 @@ theorem field_derivative_trace {N : ℕ} (H P : selfAdjoint (M N)) (x t : ℝ) (
       ‖D‖≤t*‖P.val‖ ∧ ∀ R : M N, Commute R B →
         regTrace (R*(star U*D))=(t:ℂ)*(-Complex.I)*regTrace (R*P.val) := by
   intro B U
-  have hB : IsSelfAdjoint B := H.2.add (P.2.smul (IsSelfAdjoint.all x))
+  have hB : IsSelfAdjoint B := H.2.add ((IsSelfAdjoint.all x).smul P.2)
   let X := (-Complex.I) • B
   let Z := (-Complex.I) • P.val
   let S := duhamelConjugationPrimitive X Z t
@@ -39,7 +39,7 @@ theorem field_derivative_trace {N : ℕ} (H P : selfAdjoint (M N)) (x t : ℝ) (
       dsimp only [B]
       rw [add_assoc,←add_smul,show x+(y-x)=y by ring]
     dsimp only [autonomousPerturbedEndpoint,X,Z,unitaryEvolution]
-    rw [hy,smul_add,smul_comm (-Complex.I) (y-x)]
+    rw [hy,smul_add (-Complex.I) B ((y-x) • P.val),smul_comm (-Complex.I) (y-x) P.val]
   refine ⟨U*S,?_,?_,?_⟩
   · simpa only [he] using hd'
   · rw [CStarRing.norm_mem_unitary_mul _ (unitaryEvolution_mem_unitary hB t)]

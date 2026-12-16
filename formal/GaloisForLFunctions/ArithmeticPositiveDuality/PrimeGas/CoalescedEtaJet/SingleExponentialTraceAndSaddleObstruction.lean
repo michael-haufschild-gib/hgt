@@ -410,7 +410,7 @@ theorem exists_highDamping_expCoalesced_concentration_every_multiplicity
               ∫ t in u₁..u₂,
                 3 * (3 : ℝ) ^ (-α) * α * (((m : ℝ) * t ^ (m - 1) + t ^ m) * Real.exp (-t)) := by
             refine (intervalIntegral.abs_integral_le_integral_abs hu12).trans ?_
-            refine intervalIntegral.integral_mono_on hu12
+            refine intervalIntegral.integral_mono_on (μ := volume) hu12
               (hf_cont'.abs.intervalIntegrable _ _)
               ((((((continuous_pow (m - 1)).const_mul _).add (continuous_pow m)).mul
                 (Real.continuous_exp.comp continuous_neg)).const_mul _).intervalIntegrable _ _)
@@ -454,7 +454,7 @@ theorem exists_highDamping_expCoalesced_concentration_every_multiplicity
                   rw [mul_comm, ← intervalIntegral.integral_const_mul]
               _ ≤ ∫ t in u₁..u₂, (3 * (3 : ℝ) ^ (-α) * (2 : ℝ) ^ σ₀ * α) *
                     (((m : ℝ) * t ^ (m - 1) + t ^ m) * Real.exp (-((1 + σ₀) * t))) := by
-                  refine intervalIntegral.integral_mono_on hu12
+                  refine intervalIntegral.integral_mono_on (μ := volume) hu12
                     (((((((continuous_pow (m - 1)).const_mul _).add (continuous_pow m)).mul
                       (Real.continuous_exp.comp continuous_neg)).const_mul _).const_mul _).intervalIntegrable _ _)
                     ((hcont_dom.const_mul _).intervalIntegrable _ _) fun t ht => ?_
@@ -490,7 +490,7 @@ theorem exists_highDamping_expCoalesced_concentration_every_multiplicity
                       ((m : ℝ) * t ^ (m - 1) + t ^ m) * Real.exp (-((1 + σ₀) * t)) :=
                   intervalIntegral.integral_const_mul _ _
           refine hstep1.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-          rw [← sub_nonneg, ← intervalIntegral.integral_add_adjacent_intervals
+          rw [← sub_nonneg, ← intervalIntegral.integral_add_adjacent_intervals (μ := volume)
             (hcont_dom.intervalIntegrable u₁ u₂) (hcont_dom.intervalIntegrable u₂ u₃),
             add_sub_cancel_left]
           exact intervalIntegral.integral_nonneg hu23 fun t ht => by
@@ -841,7 +841,7 @@ private lemma transNode_odd_increment_ge_half_double
     have hlen : x₁ - x₀ = 1 := by dsimp only [x₀, x₁]; push_cast; ring
     calc (∫ t in x₀..x₁, g' t)
         ≤ ∫ _t in x₀..x₁, g' x₁ :=
-          intervalIntegral.integral_mono_on hx01
+          intervalIntegral.integral_mono_on (μ := volume) hx01
             ((hg'_cont_on.mono hsub1).intervalIntegrable) intervalIntegrable_const
             fun t ht => hg'_mono ⟨hk_lo.trans ht.1, (ht.2.trans hx12).trans hk_hi⟩
               ⟨hk_lo.trans hx01, hx12.trans hk_hi⟩ ht.2
@@ -851,7 +851,7 @@ private lemma transNode_odd_increment_ge_half_double
     calc g' x₁ = ∫ _t in x₁..x₂, g' x₁ := by
           rw [intervalIntegral.integral_const, smul_eq_mul, hlen, one_mul]
       _ ≤ ∫ t in x₁..x₂, g' t :=
-          intervalIntegral.integral_mono_on hx12
+          intervalIntegral.integral_mono_on (μ := volume) hx12
             intervalIntegrable_const ((hg'_cont_on.mono hsub2).intervalIntegrable)
             fun t ht => hg'_mono ⟨hk_lo.trans hx01, hx12.trans hk_hi⟩
               ⟨(hk_lo.trans hx01).trans ht.1, ht.2.trans hk_hi⟩ ht.1

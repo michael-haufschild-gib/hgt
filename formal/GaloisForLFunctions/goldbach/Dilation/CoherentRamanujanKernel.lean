@@ -223,12 +223,11 @@ private lemma local_prime_power_correlation_eq {T p q : ℕ}
     exact (Fintype.card_congr (_root_.RHTower.Sieve.ramanujanMultiplesFinEquiv hP0 hp_mem)).symm.trans
       (Fintype.card_fin (P / p))
   have hPR_ne : (P : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hP0.ne'
-  have hpR_ne : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.pos.ne'
   have hP_div_p : ((P / p : ℕ) : ℝ) / (P : ℝ) = 1 / (p : ℝ) := by
     have hmul : (P : ℝ) = (p : ℝ) * ((P / p : ℕ) : ℝ) := by
       exact_mod_cast (Nat.mul_div_cancel' hpP).symm
-    rw [hmul]
-    field_simp [hpR_ne]
+    have hq_ne : ((P / p : ℕ) : ℝ) ≠ 0 := fun h => hPR_ne (by rw [hmul, h, mul_zero])
+    rw [hmul, mul_comm (p : ℝ), div_mul_eq_div_div, div_self hq_ne]
   have hpull :
       (1 / (P : ℝ)) *
         (∑ x : ZMod P,
@@ -1224,9 +1223,8 @@ theorem summable_norm_coherentRamanujanKernel_div_mul {T p q : ℕ}
   simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, eqv1, coprimePQEquiv]
   dsimp only
   push_cast
-  field_simp [(Nat.cast_pos.mpr k.2.1).ne', (Nat.cast_pos.mpr hp.pos).ne',
-    (Nat.cast_pos.mpr hq.pos).ne']
-  ring
+  simp only [div_mul_div_comm, sq]
+  congr 1 <;> ring
 
 /-- **Double Dirichlet-Series Singular-Series Identity** (`tsum_coherentRamanujanKernel_div_mul`):
 for `T ≥ 1` and distinct primes `p ≠ q` coprime to `T` with `D = T (q - p)`,
@@ -1291,10 +1289,8 @@ theorem tsum_coherentRamanujanKernel_div_mul {T p q : ℕ}
     simp only [eqv1, coprimePQEquiv]
     dsimp only
     push_cast
-    field_simp [(Nat.cast_ne_zero.mpr k.2.1.ne' : (k.1 : ℂ) ≠ 0),
-      (Nat.cast_ne_zero.mpr hp.ne_zero : (p : ℂ) ≠ 0),
-      (Nat.cast_ne_zero.mpr hq.ne_zero : (q : ℂ) ≠ 0)]
-    ring
+    simp only [div_mul_div_comm, sq]
+    congr 1 <;> ring
   simp_rw [hreal_diag, ← Complex.ofReal_tsum]
   have hsum_k_abs : Summable (fun k : KType => |ramanujanLagCoefficient k.1 D| / (k.1 : ℝ) ^ 2) :=
     (summable_abs_ramanujanLagCoefficient_div_sq hD0).comp_injective
@@ -1555,8 +1551,8 @@ theorem tsum_tail_coherentRamanujanKernel_le {T p q : ℕ}
       simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, eqv1, coprimePQEquiv]
       dsimp only
       push_cast
-      field_simp [(Nat.cast_pos.mpr k.2.1).ne', hp_pos.ne', hq_pos.ne']
-      ring
+      simp only [div_mul_div_comm, sq]
+      congr 1 <;> ring
     change (if Q < (((eqv1 (k, (α, β)) : ℕ+) : ℕ) : ℝ) ∧
         Q < (((eqv1 (k, (γ, δ)) : ℕ+) : ℕ) : ℝ) then
         ‖coherentRamanujanKernel T p q (eqv1 (k, (α, β))) (eqv1 (k, (γ, δ)))‖ / _ else 0) ≤ _

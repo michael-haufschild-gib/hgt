@@ -478,7 +478,11 @@ theorem exists_unconditional_squarefree_error_rpow {α : ℝ}
   have hΘ_le : _root_.RHTower.zetaZeroAbscissa ≤ 69993 / 80000 :=
     (GaloisForLFunctions.SquareRootThreshold.zeroReSup_le_iff_zetaZeroAbscissa_le
       (by norm_num : (1 / 2 : ℝ) ≤ 69993 / 80000)).mp
-      CriticalBorn.zeroReSup_le_69993_div_80000
+      (by
+        refine _root_.RHTower.zeroReSup_le_of_forall_re_le fun z => ?_
+        by_contra hgt
+        exact GaloisForLFunctions.MetaplecticMobiusDescent.CubicEisenstein.riemannZeta_ne_zero_of_69993_div_80000_lt_re
+          (not_le.mp hgt) (_root_.RHTower.riemannZeta_eq_zero_of_xiZeroCopy z))
   set ε : ℝ := b - _root_.RHTower.zetaZeroAbscissa
   have hε_pos : 0 < ε := by dsimp only [ε]; linarith
   obtain ⟨C₀, hC₀_nn, hC₀⟩ := _root_.RHTower.mobiusMertens_subpower_zetaZeroAbscissa ε hε_pos
@@ -1074,7 +1078,7 @@ theorem exists_closedHalfPlane_squarefree_quotient_and_dyadic_error :
       mul_le_mul h2s_norm hb2 (norm_nonneg _) zero_le_two
     have h54 : C_sqf * 18 * X ^ (-(1 / 34 : ℝ)) + 2 * (C_sqf * 18 * X ^ (-(1 / 34 : ℝ))) ≤
         87 * C_sqf * X ^ (-(1 / 34 : ℝ)) := by
-      have : 0 ≤ C_sqf * X ^ (-(1 / 34 : ℝ)) := mul_nonneg hC_pos.le hXr_nn
+      have : 0 ≤ C_sqf * X ^ (-(1 / 34 : ℝ)) := mul_nonneg hC_pos.le (Real.rpow_nonneg hx_pos.le _)
       linarith
     linarith
 

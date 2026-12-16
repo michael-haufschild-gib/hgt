@@ -30,8 +30,8 @@ theorem norm_avg (A : Mat N) : ‖avg A‖ ≤ ‖A‖ := by
   exact norm_regTrace_le A
 
 theorem avg_one : avg (1 : Mat N)=1 := by
-  rw [avg_eq,regTrace,trace_one,Fintype.card_fun,Fintype.card_fin,Fintype.card_bool,
-    Nat.cast_pow,Nat.cast_ofNat,div_self (by positivity)]
+  rw [avg_eq,regTrace,Matrix.trace_one,Fintype.card_fun,Fintype.card_fin,Fintype.card_bool,
+    Nat.cast_pow,Nat.cast_ofNat,div_self (pow_ne_zero _ (by norm_num : (2:ℂ)≠0))]
 
 theorem derivative {Y : ℝ → Mat N} {Z : Mat N} {x : ℝ} (h : HasDerivAt Y Z x) :
     HasDerivAt (fun s => avg (Y s)) (avg Z) x :=
@@ -229,7 +229,7 @@ variable (H P : selfAdjoint (Mat N)) (t : ℝ) {x : ℝ}
 
 theorem relative_unitary (x : ℝ) : relative H P t x ∈ unitary _ :=
   (unitary _).mul_mem (Unitary.star_mem (unitaryEvolution_mem_unitary H.2 t))
-    (unitaryEvolution_mem_unitary (H.2.add (P.2.smul (IsSelfAdjoint.all x))) t)
+    (unitaryEvolution_mem_unitary (H.2.add ((IsSelfAdjoint.all x).smul P.2)) t)
 
 private theorem shift_commute (hP : ‖P.val‖ ≤ 1) (hx : 0 ≤ x) :
     ‖relative H P t x * H.val-H.val*relative H P t x‖ ≤ 2*x := by
@@ -238,7 +238,7 @@ private theorem shift_commute (hP : ‖P.val‖ ≤ 1) (hx : 0 ≤ x) :
   let B := unitaryEvolution (H.val+X) t
   have hA := unitaryEvolution_mem_unitary H.2 t
   have hB : B ∈ unitary _ :=
-    unitaryEvolution_mem_unitary (H.2.add (P.2.smul (IsSelfAdjoint.all x))) t
+    unitaryEvolution_mem_unitary (H.2.add ((IsSelfAdjoint.all x).smul P.2)) t
   have hc : H.val * star A = star A * H.val := by
     have ha := congrArg star (unitaryEvolution_commutes_generator H.val t)
     rw [star_mul,star_mul,H.2.star_eq] at ha
@@ -284,7 +284,7 @@ theorem response (hH : avg H.val=0) (hP : ‖P.val‖ ≤ 1)
   let U := unitaryEvolution J t
   let A := unitaryEvolution H.val t
   have hu : U ∈ unitary _ :=
-    unitaryEvolution_mem_unitary (H.2.add (P.2.smul (IsSelfAdjoint.all x))) t
+    unitaryEvolution_mem_unitary (H.2.add ((IsSelfAdjoint.all x).smul P.2)) t
   have ha : A ∈ unitary _ := unitaryEvolution_mem_unitary H.2 t
   obtain ⟨D,hd,hn,hv⟩ := field_derivative_trace H P x t ht
   have hD : ‖D‖ ≤ t := hn.trans (mul_le_of_le_one_right ht hP)
@@ -558,8 +558,8 @@ variable {n : ℕ}
 
 def pulse (j : PathLabel n) (a : ℝ) : selfAdjoint (Mat (n+2)) :=
   ⟨a • finitePauliMatrix (pathWord j),
-    (show IsSelfAdjoint (finitePauliMatrix (pathWord j)) from
-      finitePauliMatrix_isHermitian _).smul (IsSelfAdjoint.all a)⟩
+    (IsSelfAdjoint.all a).smul (show IsSelfAdjoint (finitePauliMatrix (pathWord j)) from
+      finitePauliMatrix_isHermitian _)⟩
 
 private theorem overlap (u : PathShell n) (j : PathLabel n) :
     avg (pathHamiltonian u * finitePauliMatrix (pathWord j)) = ((u j:ℝ):ℂ) := by
@@ -567,7 +567,7 @@ private theorem overlap (u : PathShell n) (j : PathLabel n) :
   rw [avg_eq,regTrace,pathHamiltonian_eq_sum,Matrix.sum_mul,Matrix.trace_sum,
     Finset.sum_eq_single j]
   · rw [Matrix.smul_mul,Matrix.trace_smul,trace_pauli_mul,if_pos rfl,Fintype.card_fin,
-      smul_eq_mul,mul_div_cancel_right₀ _ (by positivity)]
+      smul_eq_mul,mul_div_cancel_right₀ _ (pow_ne_zero _ (by norm_num : (2:ℂ)≠0))]
   · intro i _ h
     rw [Matrix.smul_mul,Matrix.trace_smul,trace_pauli_mul,if_neg (pathWord_injective.ne h),
       smul_zero]

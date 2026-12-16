@@ -228,7 +228,7 @@ theorem norm_eulerEtaBoundaryTaper_le (D M : ℕ) {X : ℕ} (hX : 1 ≤ X)
           refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun r hr => ?_)
           have hr1 : 1 ≤ r := (Finset.mem_Icc.mp hr).1
           have hqr_pos : (0 : ℝ) < ((X / d + r : ℕ) : ℝ) :=
-            Nat.cast_pos.mpr (by omega)
+            Nat.cast_pos.mpr (Nat.add_pos_right (X / d) hr1)
           rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
             show ((X / d + r : ℕ) : ℂ) = (((X / d + r : ℕ) : ℝ) : ℂ) by norm_cast,
             Complex.norm_cpow_eq_rpow_re_of_pos hqr_pos, Complex.neg_re]
@@ -265,7 +265,7 @@ theorem norm_eulerEtaBoundaryTaper_le (D M : ℕ) {X : ℕ} (hX : 1 ≤ X)
               refine mul_le_mul
                 (mul_le_mul_of_nonneg_right (abs_moebiusReal_le_one d)
                   (Real.rpow_nonneg hd_pos.le _))
-                hsum_r (norm_nonneg _) (Real.rpow_nonneg hd_pos.le _)
+                hsum_r (norm_nonneg _) (mul_nonneg zero_le_one (Real.rpow_nonneg hd_pos.le _))
           _ = (M : ℝ) * ((d : ℝ) ^ (-w.re) * (d : ℝ) ^ w.re) * (X : ℝ) ^ (-w.re) := by ring
           _ = (M : ℝ) * (X : ℝ) ^ (-w.re) := by
               rw [← Real.rpow_add hd_pos, neg_add_cancel, Real.rpow_zero, mul_one]
@@ -333,10 +333,12 @@ theorem etaMoebiusSurgWeight_subhorizon {D : ℕ} (hD : 2 ≤ D) :
     rw [Finset.sum_congr rfl hlin, Finset.sum_sub_distrib, Finset.mul_sum]
   have hmoeb_n : (∑ d ∈ n.divisors, moebiusReal d) = 0 := by
     unfold moebiusReal
+    have hm : (∑ d ∈ n.divisors, ArithmeticFunction.moebius d) = 0 := by
+      rw [← ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
+        ArithmeticFunction.one_apply, if_neg (by omega : n ≠ 1)]
     have h : (∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℝ)) =
         ((∑ d ∈ n.divisors, ArithmeticFunction.moebius d : ℤ) : ℝ) := by push_cast; rfl
-    rw [h, ← ArithmeticFunction.mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
-      ArithmeticFunction.one_apply, if_neg (by omega : n ≠ 1), Int.cast_zero]
+    rw [h, hm, Int.cast_zero]
   have hmoeb_half : (∑ d ∈ n.divisors.filter (fun d => 2 ∣ (n / d)), moebiusReal d) = 0 := by
     by_cases h2n : 2 ∣ n
     · obtain ⟨m, rfl⟩ := h2n
@@ -360,10 +362,12 @@ theorem etaMoebiusSurgWeight_subhorizon {D : ℕ} (hD : 2 ≤ D) :
           rw [show 2 * m = d * (2 * k) by rw [hk]; ring, Nat.mul_div_right _ hd_pos]
       rw [hset]
       unfold moebiusReal
+      have hm : (∑ d ∈ m.divisors, ArithmeticFunction.moebius d) = 0 := by
+        rw [← ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
+          ArithmeticFunction.one_apply, if_neg (by omega : m ≠ 1)]
       have h : (∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℝ)) =
           ((∑ d ∈ m.divisors, ArithmeticFunction.moebius d : ℤ) : ℝ) := by push_cast; rfl
-      rw [h, ← ArithmeticFunction.mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
-        ArithmeticFunction.one_apply, if_neg (by omega : m ≠ 1), Int.cast_zero]
+      rw [h, hm, Int.cast_zero]
     · have hempty : n.divisors.filter (fun d => 2 ∣ (n / d)) = ∅ := by
         rw [Finset.filter_eq_empty_iff]
         intro d hd ⟨k, hk⟩
@@ -416,7 +420,7 @@ theorem sum_moebius_lowDivisors_altPartialSum_eq
       have hdq_le : d * q ≤ X := by rw [mul_comm]; exact (Nat.le_div_iff_mul_le hd1).mp hqX
       have hdq_pos : 1 ≤ d * q := Nat.mul_pos hd1 hq1
       exact Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨hdq_pos, hdq_le⟩,
-        Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨dvd_mul_right d q, by omega⟩, hdD⟩⟩
+        Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨dvd_mul_right d q, Nat.ne_zero_of_lt hdq_pos⟩, hdD⟩⟩
     · rintro ⟨n, d⟩ hr
       obtain ⟨hn, hdf⟩ := Finset.mem_sigma.mp hr
       obtain ⟨hn1, hnX⟩ := Finset.mem_Icc.mp hn
@@ -428,12 +432,10 @@ theorem sum_moebius_lowDivisors_altPartialSum_eq
       exact Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨hd1, hdD⟩, Finset.mem_Icc.mpr ⟨hq1, hq_le⟩⟩
     · rintro ⟨d, q⟩ hp
       have hd1 : 1 ≤ d := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1
-      ext <;> dsimp
-      exact Nat.mul_div_right q hd1
+      exact Sigma.ext rfl (heq_of_eq (Nat.mul_div_right q hd1))
     · rintro ⟨n, d⟩ hr
       have hd_dvd : d ∣ n := (Nat.mem_divisors.mp (Finset.mem_filter.mp (Finset.mem_sigma.mp hr).2).1).1
-      ext <;> dsimp
-      exact Nat.mul_div_cancel' hd_dvd
+      exact Sigma.ext (Nat.mul_div_cancel' hd_dvd) (heq_of_eq rfl)
     · rintro ⟨d, q⟩ hp
       have hd1 : 1 ≤ d := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1
       dsimp
@@ -471,7 +473,8 @@ theorem sum_moebius_lowDivisors_altPartialSum_eq
       ring
     simp only [Nat.cast_one, Complex.one_cpow, mul_one, Nat.cast_ofNat]
     push_cast
-    linear_combination -h2pow
+    rw [h2pow]
+    ring
   · intro n hn hnot
     obtain ⟨hn1, hnD⟩ := Finset.mem_Icc.mp hn
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
@@ -519,11 +522,11 @@ theorem alternatingHighDivisorTail_eq_quotient_prefix_and_blocks
         obtain ⟨hd, hq⟩ := Finset.mem_sigma.mp hp
         obtain ⟨hd_lo, _⟩ := Finset.mem_Icc.mp hd
         obtain ⟨hq1, hq_hi⟩ := Finset.mem_Icc.mp hq
-        have hd_pos : 0 < d := by omega
+        have hd_pos : 0 < d := Nat.lt_of_lt_of_le (Nat.succ_pos D) hd_lo
         have hqd : q * d ≤ X := (Nat.le_div_iff_mul_le hd_pos).mp hq_hi
         have hd_Xq : d ≤ X / q := (Nat.le_div_iff_mul_le hq1).mpr (by rwa [mul_comm])
         have hq_XD : q ≤ X / (D + 1) :=
-          (Nat.le_div_iff_mul_le (by omega)).mpr
+          (Nat.le_div_iff_mul_le (Nat.succ_pos D)).mpr
             (le_trans (Nat.mul_le_mul_left q hd_lo) hqd)
         exact Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨hq1, hq_XD⟩,
           Finset.mem_Icc.mpr ⟨hd_lo, hd_Xq⟩⟩
@@ -531,7 +534,7 @@ theorem alternatingHighDivisorTail_eq_quotient_prefix_and_blocks
         obtain ⟨hq, hd⟩ := Finset.mem_sigma.mp hr
         obtain ⟨hq1, _⟩ := Finset.mem_Icc.mp hq
         obtain ⟨hd_lo, hd_Xq⟩ := Finset.mem_Icc.mp hd
-        have hd_pos : 0 < d := by omega
+        have hd_pos : 0 < d := Nat.lt_of_lt_of_le (Nat.succ_pos D) hd_lo
         have hdq : d * q ≤ X := (Nat.le_div_iff_mul_le hq1).mp hd_Xq
         have hq_Xd : q ≤ X / d := (Nat.le_div_iff_mul_le hd_pos).mpr (by rwa [mul_comm])
         have hdX : d ≤ X := hd_Xq.trans (Nat.div_le_self X q)
@@ -542,6 +545,7 @@ theorem alternatingHighDivisorTail_eq_quotient_prefix_and_blocks
       · rintro ⟨_, _⟩ _; rfl
     rw [hswap, Finset.sum_sigma]
     refine Finset.sum_congr rfl fun q _ => ?_
+    dsimp only
     rw [← Finset.mul_sum]
   · unfold alternatingHighDivisorTail
     have hfib := Finset.sum_fiberwise_of_maps_to
@@ -568,11 +572,11 @@ theorem alternatingHighDivisorTail_eq_quotient_prefix_and_blocks
           (Nat.le_div_iff_mul_le hq1).mpr (by rw [mul_comm]; exact Nat.div_mul_le_self X d)
         have hd_gt : X / (X / d + 1) < d := by
           by_contra hle
-          have hmul : (X / d + 1) * d ≤ X :=
-            (Nat.le_div_iff_mul_le (by omega)).mp (not_lt.mp hle)
+          have hmul : d * (X / d + 1) ≤ X :=
+            (Nat.le_div_iff_mul_le (Nat.succ_pos (X / d))).mp (not_lt.mp hle)
           have hdiv := Nat.div_add_mod X d
           have hmod : X % d < d := Nat.mod_lt X hd_pos
-          rw [add_mul, one_mul, mul_comm (X / d) d] at hmul
+          rw [Nat.mul_add, mul_one] at hmul
           omega
         exact ⟨⟨hd_lo, by omega⟩, hd_Xq⟩
       · rintro ⟨⟨hd_lo, hd_gt⟩, hd_Xq⟩
@@ -598,9 +602,8 @@ theorem alternatingHighDivisorTail_eq_quotient_prefix_and_blocks
               ((moebiusReal d : ℂ) * (d : ℂ) ^ (-w)) := by
       refine Finset.sum_congr rfl fun d hd => ?_
       rw [(Finset.mem_filter.mp hd).2, mul_comm]
-    rw [hcongr, hset, ← Finset.mul_sum]
     have _ := hDX
-    rfl
+    rw [hcongr, hset, ← Finset.mul_sum]
 
 /-! ### Part 3: `|ζ|`-Free Arbitrary-Order and Oversampled Linear-Height Exponential Thresholds -/
 
@@ -695,7 +698,7 @@ theorem convolvedEulerEtaZeroThreshold_le_rpow
                 (mul_le_mul_of_nonneg_right (hc d) (Real.rpow_nonneg hd_pos.le _))
                 (mul_le_mul_of_nonneg_left hrpow_le hCw_nn)
                 (mul_nonneg hCw_nn (Real.rpow_nonneg (by positivity) _))
-                (Real.rpow_nonneg hd_pos.le _)
+                (mul_nonneg zero_le_one (Real.rpow_nonneg hd_pos.le _))
           _ = C_w * ((d : ℝ) ^ (-w.re) * ((X : ℝ) / (d : ℝ)) ^ (-w.re - (M : ℝ))) := by ring
           _ = C_w * ((d : ℝ) ^ M * (X : ℝ) ^ (-w.re - (M : ℝ))) := by rw [hquot_pow]
           _ ≤ C_w * ((D : ℝ) ^ M * (X : ℝ) ^ (-w.re - (M : ℝ))) :=
@@ -983,9 +986,10 @@ theorem tendsto_alternatingHighDivisorTail_zero_of_abscissa_lt
     · intro _ _; omega
     · intro d hd
       have hd1 : 1 ≤ d := (Finset.mem_Icc.mp hd).1
-      rw [show d - 1 + 1 = d by omega, ofReal_moebiusReal]
+      have hd_cast : ((((d - 1 : ℕ) : ℝ) + 1 : ℝ) : ℂ) = (d : ℂ) := by
+        rw [Nat.cast_sub hd1]; push_cast; ring
       unfold _root_.RHTower.moebiusShift _root_.RHTower.moebiusCoeffC
-      rfl
+      rw [Nat.sub_add_cancel hd1, hd_cast, ofReal_moebiusReal]
   have hmoll_zero :
       Tendsto (fun N : ℕ =>
         (1 - (2 : ℂ) ^ (1 - w)) * (1 - dirichletSurgPoly N moebiusReal w * riemannZeta w))
@@ -1021,7 +1025,7 @@ theorem tendsto_alternatingHighDivisorTail_zero_of_abscissa_lt
       (alternatingHighDivisorTail (D X) X w -
         (1 - (2 : ℂ) ^ (1 - w)) * (1 - dirichletSurgPoly (D X) moebiusReal w * riemannZeta w))
     rwa [add_sub_cancel] at h
-  exact htri.trans (add_le_add_left hm _)
+  exact htri.trans (add_le_add le_rfl hm)
 
 /-! ### Part 5: Pure Dyadic-Rational High-Ordinate Power Saving and Three-Way Stage-3 `RH` Equivalence -/
 

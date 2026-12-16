@@ -1,6 +1,9 @@
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.EntrySensitivity.StableDates.SpectralFibers.Charts
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SelectedDates.AlgebraicTimes.CoefficientField
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.Detuning.PhaseClock
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SelectedDates.AlgebraicCurves.ExcursionResonances.SeparatingEnds
 import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.PathMonodromy.Law.Gaussian
+import GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SelectedDates.DifferentialPhases.AnalyticDates.AllDates.FirstContact
 
 /-! # Integer charges in an equation for a circuit contact
 
@@ -90,7 +93,7 @@ theorem algebraic_plane (p : Couplings k) (B : Plane k r) (c : ListOf k r) :
   refine ⟨F,hc,?_,?_,fun q v => mem_algebraicClosure_iff.mp (polynomial_mem (K v) _ (hx v) q)⟩
   · intro m v
     apply mem_algebraicClosure_iff.mp
-    simp only [rowValue,reading,Complex.ofReal_sum,Complex.ofReal_mul,Complex.ofReal_intCast]
+    simp only [rowValue,AlgebraicCurves.ExcursionResonances.reading,Complex.ofReal_sum,Complex.ofReal_mul,Complex.ofReal_intCast]
     exact (K v).sum_mem fun j _ => (K v).mul_mem ((K v).intCast_mem _) (hE v j)
   · intro i v
     apply mem_algebraicClosure_iff.mp
@@ -118,7 +121,7 @@ theorem charge_injective (l : Levels k) : Function.Injective (charge l) := by
 theorem row_diff (m q : Levels k → ℤ) :
     (fun x => rowValue m x-rowValue q x) = rowValue (m-q) := by
   funext x
-  simp only [rowValue,reading,Pi.sub_apply,Int.cast_sub,sub_mul,Finset.sum_sub_distrib]
+  simp only [rowValue,AlgebraicCurves.ExcursionResonances.reading,Pi.sub_apply,Int.cast_sub,sub_mul,Finset.sum_sub_distrib]
 
 private theorem some_charge (k : ℕ) :
     ∃ m : Levels k → ℤ, m ≠ 0 ∧ (∑ j, m j)=0 := by
@@ -161,5 +164,153 @@ theorem detect_packet {p : Couplings k} {B : Plane k r} {c : ListOf k r}
     | succ i => simpa only [pack,Fin.cons_succ] using hobs i
 
 #print axioms detect_packet
+end
+end GaloisForLFunctions.HTGeometry.EntrySensitivity.StableDates.SpectralFibers
+
+/-! ## Density of an absolute contact under energy measurements
+
+Any analytic date supporting an algebraic relation among the relative
+phases has full joint density with the retained readings wherever no
+balanced integer charge is stationary on the fiber. -/
+
+namespace GaloisForLFunctions.HTGeometry.EntrySensitivity.StableDates.SpectralFibers
+noncomputable section
+open Set MeasureTheory Filter Topology
+open SpectralJets.SelectedDates SpectralJets.SelectedDates.AlgebraicCurves
+open SpectralJets.SelectedDates.DifferentialPhases.AnalyticDates
+variable {n r : ℕ}
+open AlgebraicTimes AlgebraicCurves.ExcursionResonances PathMonodromy ExactContacts
+variable {k : ℕ}
+open SpectralJets.IsospectralFrames
+open private phase_expansion from GaloisForLFunctions.HTGeometry.Quantum.GaussianPath.SpectralJets.SelectedDates.AlgebraicTimes.PolynomialPhases
+
+def phases (l : Levels k) (x : Couplings k) (t : ℝ) (i : Other l) :=
+  energyPhase (levels (k+3) x i.val-levels (k+3) x l) t
+
+def Equation (x : Couplings k) (t : ℝ) :=
+  ∃ l, ¬AlgebraicIndependent (complexParameterField x) (phases (k:=k) l x t)
+
+private theorem contact_iff {l : Levels k} (q : Test l) (f : Couplings k → ℝ)
+    (x : Couplings k) :
+    Contact (amp q) (rate q) f x ↔
+      q.eval₂ (complexParameterEval x) (phases l x (f x))=0 := by
+  let h (i : Other l) := levels (k+3) x i.val-levels (k+3) x l
+  have he (d : ↥q.support) : rate q d x=monomialFrequency h d.val := by
+    rw [rate,rowValue,charge,extendRow_value,monomialFrequency]
+    simp only [h,levels,Int.cast_natCast]
+  unfold Contact
+  change _ ↔ q.eval₂ _ (fun i => energyPhase (h i) (f x))=0
+  rw [phase_expansion]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [he,show -Complex.I*(f x:ℂ)*(monomialFrequency h i.val:ℂ) =
+      -Complex.I*(monomialFrequency h i.val:ℂ)*(f x:ℂ) by ring]
+  rfl
+
+private theorem ae_packet (f : Couplings k → ℝ) (l : Levels k) (q : Test l) :
+    ∀ᵐ x ∂volume, x ∈ simpleEnsembleLocus (chainPauliFin_isHermitian (k+3)) →
+      AnalyticAt ℝ f x → Contact (amp q) (rate q) f x →
+        ∀ᶠ y in 𝓝 x, Contact (amp q) (rate q) f y := by
+  let G (x : Couplings k) := ∑ i, (amp q i x:ℂ)*
+    Complex.exp ((-Complex.I*(f x:ℂ))*(rate q i x:ℂ))
+  filter_upwards [complex_germ G] with x hx hs hf
+  apply hx
+  apply Finset.analyticAt_fun_sum
+  intro i _
+  have ha : AnalyticAt ℝ (amp q i) x := analytic_parameterEval _ x
+  have hb : AnalyticAt ℝ (rate q i) x := row_analytic _ hs
+  exact ((Complex.ofRealCLM.analyticAt _).comp ha).mul
+    (((analyticAt_const.mul ((Complex.ofRealCLM.analyticAt _).comp hf)).mul
+      ((Complex.ofRealCLM.analyticAt _).comp hb)).cexp)
+
+theorem ae_full_rank (B : Plane k r) (c : ListOf k r) (f : Couplings k → ℝ) :
+    ∀ᵐ x ∂volume, x ∈ simpleEnsembleLocus (chainPauliFin_isHermitian (k+3)) →
+      Detects B x c → AnalyticAt ℝ f x → f x ≠ 0 → Equation x (f x) →
+        Regular B (pack f (observe c)) x := by
+  letI : Countable (Parameters (Fintype.card (ChainLabel (k+3)))) :=
+    AddMonoidAlgebra.coeff_injective.countable
+  letI (l : Levels k) : Countable (Test l) := AddMonoidAlgebra.coeff_injective.countable
+  have ha := ae_all_iff.mpr fun l : Levels k => ae_all_iff.mpr (ae_packet f l)
+  filter_upwards [ha,ae_regular_or_absent B (pack f (observe c))] with x hh hr hs hd hf hf₀ h
+  obtain ⟨l,hl⟩ := h
+  obtain ⟨q,⟨i,hi,hne⟩,hz⟩ : ∃ q : Test l,
+      (∃ i ∈ q.support, complexParameterEval x (q.coeff i) ≠ 0) ∧
+      q.eval₂ (complexParameterEval x) (phases l x (f x))=0 := by
+    by_contra! hn
+    exact hl (independent_of_parameter_polynomials _ _ hn)
+  have hn : ∃ i, amp q i x ≠ 0 := by
+    refine ⟨⟨i,hi⟩,?_⟩
+    exact fun h' => hne ((congrArg Complex.ofReal h').trans Complex.ofReal_zero)
+  have hc := hh l q hs hf ((contact_iff q f x).mpr hz)
+  by_contra hreg
+  exact detect_packet hs hd hf hf₀ hn hc (hr (analytic_pack hf (analytic_observe c hs)) hreg)
+
+def Passed (B : Plane k r) (c : ListOf k r)
+    (N : Set (Couplings k × Fields (r+1))) (x : Couplings k) (t : ℝ) :=
+  ∀ᵐ v : Fields (r+1) ∂volume, (x+B v,Fin.cons t (observe c x)) ∉ N
+
+theorem ae_passed (B : Plane k r) (c : ListOf k r) (f : Couplings k → ℝ)
+    {N : Set (Couplings k × Fields (r+1))} (hN : volume N=0) :
+    ∀ᵐ x ∂volume, x ∈ simpleEnsembleLocus (chainPauliFin_isHermitian (k+3)) →
+      Detects B x c → AnalyticAt ℝ f x → f x ≠ 0 → Equation x (f x) →
+        Passed B c N x (f x) := by
+  filter_upwards [ae_full_rank B c f,ae_regular_test B (pack f (observe c)) hN]
+    with x hx h hs hd hf hv he
+  exact h (analytic_pack hf (analytic_observe c hs)) (hx hs hd hf hv he)
+
+open PrescribedTimes PrecisionReturns PhaseBoundary.FiniteCertificates
+open scoped Matrix.Norms.L2Operator
+
+theorem contact_equations :
+    ∀ᵐ ω ∂pathPauliDisorderLaw, ∀ᶠ k : ℕ in atTop,
+      let x := sample k ω
+      Equation x (initial (k+1) x) ∧
+        ∀ s ≤ nearHilbertContinuousCircuitBudget (k+3), Equation x (absolute (k+1) s x) := by
+  filter_upwards [gaussian_first_contact_phase_rank,
+    gaussian_path_all_prefixes_maximally_projective] with ω hw hs
+  filter_upwards [hw] with k hk
+  let x := sample k ω
+  let G := pathPauliDisorderShell ω (k+1)
+  let H : selfAdjoint (Register (k+3)) := ⟨pathHamiltonian G,isSelfAdjoint_pathHamiltonian G⟩
+  let P := nearHilbertContinuousCircuitBudget (k+3)
+  obtain ⟨σ,hσ,he,hpre,hρ,hτ⟩ := hk
+  have hn : numberedGenerator (k+1) x=pathHamiltonian G := numberedGenerator_shell _
+  have heq : initial (k+1) x=σ := by
+    refine crossingOrigin_eq_of_first hσ.le ?_ ?_
+    · rw [pathGateDistance,hn]
+      exact he
+    intro t ht
+    rw [pathGateDistance,hn]
+    exact hpre t ht
+  have hH : prefixGenerator (k+1) x=H := Subtype.ext hn
+  obtain ⟨e,hev⟩ := SpectralJets.physical_sorted_order k ω (hs k).injective
+  let E := H.2.isHermitian.eigenvalues
+  change ∀ j, E j=levels (k+3) x (e j) at hev
+  have transfer (t : ℝ) (b : Fin (k+3) → Bool) (hb :
+      ¬AlgebraicIndependent (sampledField ℚ x)
+        (fun j : {i // i≠b} => anchorPhase E j.val t/anchorPhase E b t)) : Equation x t := by
+    refine ⟨e b,fun hi => hb ?_⟩
+    let f (j : {i // i≠b}) : Other (k:=k) (e b) := ⟨e j.val,e.injective.ne j.property⟩
+    have hin : Function.Injective f := fun _ _ h => Subtype.ext (e.injective (congrArg Subtype.val h))
+    convert hi.comp f hin using 1
+    funext i
+    change anchorPhase E i.val t/anchorPhase E b t = phases (e b) x t (f i)
+    rw [anchorPhase,anchorPhase,←Complex.exp_sub,phases,energyPhase,hev,hev]
+    simp only [f,Complex.ofReal_sub]
+    congr 1
+    ring
+  change Equation x (initial (k+1) x) ∧ ∀ s ≤ P, Equation x (absolute (k+1) s x)
+  constructor
+  · rw [heq]
+    obtain ⟨b,_,hb⟩ := hρ
+    exact transfer σ b hb
+  intro s hsp
+  obtain ⟨b,_,hb⟩ := hτ s hsp
+  rw [absolute,visit,hH,heq]
+  exact transfer _ b hb
+
+#print axioms ae_full_rank
+#print axioms contact_equations
 end
 end GaloisForLFunctions.HTGeometry.EntrySensitivity.StableDates.SpectralFibers

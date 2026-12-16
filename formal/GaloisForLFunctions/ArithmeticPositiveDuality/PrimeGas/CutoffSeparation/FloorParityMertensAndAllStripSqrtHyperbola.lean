@@ -76,6 +76,7 @@ private lemma sum_moebiusReal_mul_floor_eq_one {Y : ℕ} (hY : 1 ≤ Y) :
         ∑ p ∈ (Finset.Icc 1 Y).sigma (fun d => Finset.Icc 1 (Y / d)), moebiusReal p.1 := by
     rw [Finset.sum_sigma]
     refine Finset.sum_congr rfl fun d _ => ?_
+    dsimp only
     rw [Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul, mul_comm]
   have hbij :
       (∑ p ∈ (Finset.Icc 1 Y).sigma (fun d => Finset.Icc 1 (Y / d)), moebiusReal p.1) =
@@ -88,7 +89,7 @@ private lemma sum_moebiusReal_mul_floor_eq_one {Y : ℕ} (hY : 1 ≤ Y) :
       have hdq_le : d * q ≤ Y := by rw [mul_comm]; exact (Nat.le_div_iff_mul_le hd1).mp hqY
       have hdq_pos : 1 ≤ d * q := Nat.mul_pos hd1 hq1
       exact Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨hdq_pos, hdq_le⟩,
-        Nat.mem_divisors.mpr ⟨dvd_mul_right d q, by omega⟩⟩
+        Nat.mem_divisors.mpr ⟨dvd_mul_right d q, Nat.ne_zero_of_lt hdq_pos⟩⟩
     · rintro ⟨n, d⟩ hr
       obtain ⟨hn, hd_div⟩ := Finset.mem_sigma.mp hr
       obtain ⟨hn1, hnY⟩ := Finset.mem_Icc.mp hn
@@ -99,12 +100,10 @@ private lemma sum_moebiusReal_mul_floor_eq_one {Y : ℕ} (hY : 1 ≤ Y) :
         Finset.mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd hn1 hd_dvd) hd1, Nat.div_le_div_right hnY⟩⟩
     · rintro ⟨d, q⟩ hp
       have hd1 : 1 ≤ d := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1
-      ext <;> dsimp
-      exact Nat.mul_div_right q hd1
+      exact Sigma.ext rfl (heq_of_eq (Nat.mul_div_right q hd1))
     · rintro ⟨n, d⟩ hr
       have hd_dvd : d ∣ n := (Nat.mem_divisors.mp (Finset.mem_sigma.mp hr).2).1
-      ext <;> dsimp
-      exact Nat.mul_div_cancel' hd_dvd
+      exact Sigma.ext (Nat.mul_div_cancel' hd_dvd) (heq_of_eq rfl)
     · rintro ⟨_, _⟩ _; rfl
   rw [hexp, hbij, Finset.sum_sigma]
   have h1_mem : 1 ∈ Finset.Icc 1 Y := Finset.mem_Icc.mpr ⟨le_rfl, hY⟩
@@ -113,10 +112,12 @@ private lemma sum_moebiusReal_mul_floor_eq_one {Y : ℕ} (hY : 1 ≤ Y) :
     simp [moebiusReal]
   · intro n _ hne1
     unfold moebiusReal
+    have hm_z : (∑ d ∈ n.divisors, ArithmeticFunction.moebius d) = 0 := by
+      rw [← ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
+        ArithmeticFunction.one_apply, if_neg hne1]
     have h : (∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℝ)) =
         ((∑ d ∈ n.divisors, ArithmeticFunction.moebius d : ℤ) : ℝ) := by push_cast; rfl
-    rw [h, ← ArithmeticFunction.mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
-      ArithmeticFunction.one_apply, if_neg hne1, Int.cast_zero]
+    rw [h, hm_z, Int.cast_zero]
   · intro hnot; exact absurd h1_mem hnot
 
 private lemma neg_one_pow_nat_eq_floor (N : ℕ) :
@@ -200,11 +201,11 @@ theorem floorParityMoebiusSum_eq_mertens_sub_quotients
           (Nat.le_div_iff_mul_le hq1).mpr (by rw [mul_comm]; exact Nat.div_mul_le_self X d)
         have hd_gt : X / (X / d + 1) < d := by
           by_contra hle
-          have hmul : (X / d + 1) * d ≤ X :=
+          have hmul : d * (X / d + 1) ≤ X :=
             (Nat.le_div_iff_mul_le (by omega)).mp (not_lt.mp hle)
           have hdiv := Nat.div_add_mod X d
           have hmod : X % d < d := Nat.mod_lt X hd_pos
-          rw [add_mul, one_mul, mul_comm (X / d) d] at hmul
+          rw [Nat.mul_add, mul_one] at hmul
           omega
         exact ⟨⟨hd_lo, by omega⟩, hd_Xq⟩
       · rintro ⟨⟨hd_lo, hd_gt⟩, hd_Xq⟩
@@ -251,7 +252,12 @@ private lemma norm_neg_cpow_sub_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
     have hd1 : HasDerivAt (fun x : ℝ => (x : ℂ)) 1 u := (hasDerivAt_id u).ofReal_comp
     have harg : (u : ℂ) ∈ Complex.slitPlane :=
       Complex.mem_slitPlane_iff.mpr (Or.inl (by simp [h0]))
-    exact (hd1.cpow_const harg).congr_deriv (by ring)
+    have hout : HasDerivAt (fun w : ℂ => w ^ (-z)) ((-z) * (u : ℂ) ^ (-z - 1) * 1) (u : ℂ) :=
+      (hasDerivAt_id (u : ℂ)).cpow_const harg
+    have hcomp := hout.comp u hd1
+    have hfun : (fun x : ℝ => (x : ℂ) ^ (-z)) = (fun w : ℂ => w ^ (-z)) ∘ Complex.ofReal := rfl
+    rw [hfun]
+    exact hcomp.congr_deriv (by ring)
   have hcont_d : ContinuousOn (fun u : ℝ => (-z) * (u : ℂ) ^ (-z - 1)) (Set.uIcc a b) := by
     rw [Set.uIcc_of_le hab]
     refine continuousOn_const.mul (ContinuousOn.cpow_const Complex.continuous_ofReal.continuousOn ?_)
@@ -311,11 +317,11 @@ theorem norm_eulerEtaBoundaryTaper_one_sub_floorParity_le
       · intro _ _; omega
       · intro n hn
         obtain ⟨hn1, hnN⟩ := Finset.mem_Icc.mp hn
-        rw [(eulerEtaSign_properties N 1).1 n hn1 hnN, show n - 1 + 1 = n by omega]
+        rw [(eulerEtaSign_properties N 1).1 n hn1 hnN]
         congr 1
         · push_cast; rfl
-        · congr 1; rw [show (n : ℝ) = ((n - 1 : ℕ) : ℝ) + 1 by
-            rw [Nat.cast_sub hn1, Nat.cast_one]; ring]; norm_cast
+        · congr 1
+          rw [Nat.cast_sub hn1]; push_cast; ring
     rw [hhead, add_sub_cancel_left, hsign1 N]
     push_cast; ring
   have hrew :
@@ -329,15 +335,15 @@ theorem norm_eulerEtaBoundaryTaper_one_sub_floorParity_le
     rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun d _ => ?_
     rw [hdiff1 (X / d)]
-    have hpow : ((d * (X / d + 1) : ℕ) : ℂ) ^ (-z) =
-        (d : ℂ) ^ (-z) * ((X / d + 1 : ℕ) : ℂ) ^ (-z) := by
-      rw [show ((d * (X / d + 1) : ℕ) : ℂ) = ((d : ℝ) : ℂ) * (((X / d + 1 : ℕ) : ℝ) : ℂ) by
-          push_cast; ring,
-        Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg d) (Nat.cast_nonneg _)]
-      norm_cast
-    rw [hpow]
-    ring
+    have hpow : (d : ℂ) ^ (-z) * ((X / d + 1 : ℕ) : ℂ) ^ (-z) =
+        ((d : ℂ) * (((X / d : ℕ) : ℂ) + 1)) ^ (-z) := by
+      have hm := (Complex.mul_cpow_ofReal_nonneg
+        (Nat.cast_nonneg d) (Nat.cast_nonneg (X / d + 1)) (-z)).symm
+      simpa only [Complex.ofReal_natCast, Complex.ofReal_add, Complex.ofReal_one,
+        Nat.cast_add, Nat.cast_one] using hm
+    linear_combination (2 : ℂ)⁻¹ * (moebiusReal d : ℂ) * (-1 : ℂ) ^ (X / d) * hpow
   rw [hrew]
+  clear hrew
   have hsum_d : (∑ d ∈ Finset.Icc 1 D, (d : ℝ)) = (D : ℝ) * ((D : ℝ) + 1) / 2 := by
     induction D with
     | zero => simp
@@ -382,7 +388,6 @@ theorem norm_eulerEtaBoundaryTaper_one_sub_floorParity_le
           (mul_le_mul_of_nonneg_left hdiff_d (norm_nonneg z))
           (Real.rpow_nonneg hX_pos.le _)
     _ = (‖z‖ / 2) * (∑ d ∈ Finset.Icc 1 D, (d : ℝ)) * (X : ℝ) ^ (-z.re - 1) := by
-        rw [Finset.sum_mul]
         have hpull :
             (∑ d ∈ Finset.Icc 1 D, (1 / 2 : ℝ) * (‖z‖ * (d : ℝ) * (X : ℝ) ^ (-z.re - 1))) =
               ∑ d ∈ Finset.Icc 1 D, ((‖z‖ / 2) * (X : ℝ) ^ (-z.re - 1)) * (d : ℝ) :=
@@ -419,11 +424,11 @@ theorem norm_parityCorrectedHighDivisorTail_sub_mollifierDefect_le
   have hthr1 :
       convolvedEulerEtaZeroThreshold D moebiusReal 1 X z ≤
         (3 / 4 : ℝ) * (‖z‖ * ‖z + 1‖) * (D : ℝ) ^ (2 : ℕ) * (X : ℝ) ^ (-z.re - 1) := by
-    have hb := convolvedEulerEtaZeroThreshold_le_rpow D habs_mob le_rfl (by omega) hz0
+    have hb := convolvedEulerEtaZeroThreshold_le_rpow D habs_mob le_rfl (X := X) (by omega) hz0
     rw [Finset.prod_range_succ, Finset.prod_range_one] at hb
     simpa [show (3 / (2 : ℝ) ^ (1 + 1)) = 3 / 4 by norm_num] using hb
   have hb_ee := (norm_convolvedEulerEta_sub_eta_mul_le D moebiusReal le_rfl X hz0 hz1).trans hthr1
-  have hb_tap := norm_eulerEtaBoundaryTaper_one_sub_floorParity_le D (by omega) hz0.le
+  have hb_tap := norm_eulerEtaBoundaryTaper_one_sub_floorParity_le D (X := X) (by omega) hz0.le
   exact (norm_add_le _ _).trans ((add_le_add hb_ee hb_tap).trans_eq (by ring))
 
 /-- **Symmetric square-root (`D = ⌊√X⌋`) master bound across all `Re z > 0` (`z ≠ 1`, `X ≥ 2`):**
@@ -653,6 +658,7 @@ theorem bddAbove_parityCorrectedHighDivisorTail_sq_iff_zeta_eq_zero
           ((1 - (2 : ℂ) ^ (1 - s)) * (1 - dirichletSurgPoly D moebiusReal s * riemannZeta s))
           (parityCorrectedHighDivisorTail D (D ^ (2 : ℕ)) s)
         rw [norm_sub_rev] at htri
+        dsimp only [C_s] at herr_le ⊢
         linarith [hm, herr_le, htail_le, htri]
       have hprod_le :
           ‖1 - (2 : ℂ) ^ (1 - s)‖ * ‖riemannZeta s‖ * ‖dirichletSurgPoly D moebiusReal s‖ ≤

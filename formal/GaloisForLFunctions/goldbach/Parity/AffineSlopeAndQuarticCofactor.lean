@@ -379,7 +379,7 @@ theorem exists_abs_sum_moebius_arbitrary_progression_le {ε : ℝ} (hε : 0 < ε
         have hgm_eq : g = m := by simp [g]
         have hm'1 : m / g = 1 := by rw [hgm_eq, Nat.div_self hm]
         rw [hm'1]
-        decide
+        exact Nat.coprime_zero_left 1
       · exact Nat.coprime_div_gcd_div_gcd hg_pos
     have hsqf_g : Squarefree g := ArithmeticFunction.moebius_ne_zero_iff_squarefree.mp hμg
     have hsum_eq :

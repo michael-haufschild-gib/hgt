@@ -63,6 +63,16 @@ attribute [-instance]
   GaloisForLFunctions.MetaplecticMobiusDescent.CubicEisenstein.HeckeTauberian.instMeasurableSpace
   RCLike.toInnerProductSpaceReal
 
+theorem zeroReSup_le_69993_div_80000 : _root_.RHTower.zeroReSup ≤ 69993 / 80000 := by
+  refine _root_.RHTower.zeroReSup_le_of_forall_re_le fun z => ?_
+  by_contra hgt
+  exact GaloisForLFunctions.MetaplecticMobiusDescent.CubicEisenstein.riemannZeta_ne_zero_of_69993_div_80000_lt_re
+    (not_le.mp hgt) (_root_.RHTower.riemannZeta_eq_zero_of_xiZeroCopy z)
+
+@[simp] theorem af_sub_apply {R : Type*} [AddGroup R] (f g : ArithmeticFunction R) (n : ℕ) :
+    (f - g) n = f n - g n := by
+  rw [sub_eq_add_neg, ArithmeticFunction.add_apply, ArithmeticFunction.neg_apply, ← sub_eq_add_neg]
+
 /-! ### Part 1: Two-Octave Jet-Cleared Barban–Vehov Möbius Weight `jetClearedMoebius` -/
 
 /-- Harmonic mass `∑_{V < d ≤ 4 V} 1 / d` of the lower octave `(V, 4 V]`. -/
@@ -128,8 +138,10 @@ theorem jetClearedOctaveSeparation {V : ℕ} (hV : 1 ≤ V) :
   have hH2_pos : 0 < upperOctaveHarmonic V := by linarith
   have hV_pos : (0 : ℝ) < (V : ℝ) := Nat.cast_pos.mpr hV
   have hL1_lo : Real.log (V : ℝ) ≤ lowerOctaveMeanLog V := by
-    unfold lowerOctaveMeanLog lowerOctaveHarmonic harmonicTailWindow
-    rw [le_div_iff₀ hH1_pos, Finset.mul_sum]
+    unfold lowerOctaveMeanLog
+    rw [le_div_iff₀ hH1_pos]
+    unfold lowerOctaveHarmonic harmonicTailWindow
+    rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun d hd => ?_
     have hd_lo : V + 1 ≤ d := (Finset.mem_Icc.mp hd).1
     have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -137,8 +149,10 @@ theorem jetClearedOctaveSeparation {V : ℕ} (hV : 1 ≤ V) :
     exact div_le_div_of_nonneg_right
       (Real.log_le_log hV_pos (by exact_mod_cast (show V ≤ d by omega))) hd_pos.le
   have hL1_hi : lowerOctaveMeanLog V ≤ Real.log (4 * (V : ℝ)) := by
-    unfold lowerOctaveMeanLog lowerOctaveHarmonic harmonicTailWindow
-    rw [div_le_iff₀ hH1_pos, Finset.mul_sum]
+    unfold lowerOctaveMeanLog
+    rw [div_le_iff₀ hH1_pos]
+    unfold lowerOctaveHarmonic harmonicTailWindow
+    rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun d hd => ?_
     obtain ⟨hd_lo, hd_hi⟩ := Finset.mem_Icc.mp hd
     have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -146,9 +160,11 @@ theorem jetClearedOctaveSeparation {V : ℕ} (hV : 1 ≤ V) :
     exact div_le_div_of_nonneg_right
       (Real.log_le_log hd_pos (by exact_mod_cast hd_hi)) hd_pos.le
   have hL2_lo : Real.log (8 * (V : ℝ)) ≤ upperOctaveMeanLog V := by
-    unfold upperOctaveMeanLog upperOctaveHarmonic harmonicTailWindow
+    unfold upperOctaveMeanLog
+    rw [le_div_iff₀ hH2_pos]
+    unfold upperOctaveHarmonic harmonicTailWindow
     have h32 : 4 * (8 * V) = 32 * V := by omega
-    rw [h32, le_div_iff₀ hH2_pos, Finset.mul_sum]
+    rw [h32, Finset.mul_sum]
     refine Finset.sum_le_sum fun d hd => ?_
     have hd_lo : 8 * V + 1 ≤ d := (Finset.mem_Icc.mp hd).1
     have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -291,8 +307,7 @@ theorem jetClearedMoebius_doubleJet_annihilation {V : ℕ} (hV : 1 ≤ V) :
       field_simp [hH2_ne]
     rw [hs1, hs2, hs3, hs4]
     unfold jetClearedCoeffLower jetClearedCoeffUpper
-    field_simp [hgap_ne]
-    ring
+    field_simp [hgap_ne]; try ring
 
 /-! ### Part 2: Elementary Stirling–Chebyshev Uniform Bound on `jetClearedMoebius` and `jetClearedDualFactor` -/
 
@@ -323,16 +338,18 @@ private lemma sum_log_Icc_bounds {Q : ℕ} (hQ : 1 ≤ Q) :
       intro u hu
       rw [Set.uIcc_of_le (by exact_mod_cast (Nat.le_succ N))] at hu
       have hu0 : 0 < u := lt_of_lt_of_le hN_pos hu.1
-      have hd := ((hasDerivAt_id u).mul (Real.hasDerivAt_log hu0.ne')).sub (hasDerivAt_id u)
-      exact hd.congr_deriv (by field_simp [hu0.ne']; ring)
+      have hd := ((hasDerivAt_id' u).mul (Real.hasDerivAt_log hu0.ne')).sub (hasDerivAt_id' u)
+      exact hd.congr_deriv (by rw [one_mul, mul_inv_cancel₀ hu0.ne', add_sub_cancel_right])
     have hcont : ContinuousOn Real.log (Set.uIcc (N : ℝ) ((N + 1 : ℕ) : ℝ)) := by
       rw [Set.uIcc_of_le (by exact_mod_cast (Nat.le_succ N))]
       exact Real.continuousOn_log.mono fun u hu => ne_of_gt (lt_of_lt_of_le hN_pos hu.1)
-    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable
+    have hInt : IntervalIntegrable Real.log volume (N : ℝ) ((N + 1 : ℕ) : ℝ) :=
+      hcont.intervalIntegrable
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hInt
     have hint_hi :
         (∫ u in (N : ℝ)..((N + 1 : ℕ) : ℝ), Real.log u) ≤ Real.log ((N + 1 : ℕ) : ℝ) := by
       have h1 := intervalIntegral.integral_mono_on (by exact_mod_cast (Nat.le_succ N))
-        hcont.intervalIntegrable intervalIntegrable_const fun u hu =>
+        hInt intervalIntegrable_const fun u hu =>
           Real.log_le_log (lt_of_lt_of_le hN_pos hu.1) hu.2
       rw [intervalIntegral.integral_const,
         show ((N + 1 : ℕ) : ℝ) - (N : ℝ) = 1 by push_cast; ring, one_smul] at h1
@@ -340,7 +357,7 @@ private lemma sum_log_Icc_bounds {Q : ℕ} (hQ : 1 ≤ Q) :
     have hint_lo :
         Real.log (N : ℝ) ≤ ∫ u in (N : ℝ)..((N + 1 : ℕ) : ℝ), Real.log u := by
       have h1 := intervalIntegral.integral_mono_on (by exact_mod_cast (Nat.le_succ N))
-        intervalIntegrable_const hcont.intervalIntegrable fun u hu =>
+        intervalIntegrable_const hInt fun u hu =>
           Real.log_le_log hN_pos hu.1
       rw [intervalIntegral.integral_const,
         show ((N + 1 : ℕ) : ℝ) - (N : ℝ) = 1 by push_cast; ring, one_smul] at h1
@@ -362,15 +379,16 @@ private lemma real_mul_log_sub_self_step {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤
       HasDerivAt (fun x : ℝ => x * Real.log x - x) (Real.log u) u := by
     intro u hu; rw [Set.uIcc_of_le hab] at hu
     have hu0 : 0 < u := lt_of_lt_of_le ha0 hu.1
-    exact (((hasDerivAt_id u).mul (Real.hasDerivAt_log hu0.ne')).sub (hasDerivAt_id u)).congr_deriv
-      (by field_simp [hu0.ne']; ring)
+    exact (((hasDerivAt_id' u).mul (Real.hasDerivAt_log hu0.ne')).sub (hasDerivAt_id' u)).congr_deriv
+      (by rw [one_mul, mul_inv_cancel₀ hu0.ne', add_sub_cancel_right])
   have hcont : ContinuousOn Real.log (Set.uIcc a b) := by
     rw [Set.uIcc_of_le hab]
     exact Real.continuousOn_log.mono fun u hu => ne_of_gt (lt_of_lt_of_le ha0 hu.1)
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable
+  have hInt : IntervalIntegrable Real.log volume a b := hcont.intervalIntegrable
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hInt
   have hlo := intervalIntegral.integral_mono_on hab intervalIntegrable_const
-    hcont.intervalIntegrable fun u hu => Real.log_nonneg (ha.trans hu.1)
-  have hhi := intervalIntegral.integral_mono_on hab hcont.intervalIntegrable
+    hInt fun u hu => Real.log_nonneg (ha.trans hu.1)
+  have hhi := intervalIntegral.integral_mono_on hab hInt
     intervalIntegrable_const fun u hu => Real.log_le_log (lt_of_lt_of_le ha0 hu.1) hu.2
   rw [intervalIntegral.integral_const, smul_zero, hftc] at hlo
   rw [intervalIntegral.integral_const, smul_eq_mul, hftc] at hhi
@@ -388,8 +406,13 @@ private lemma exists_selbergLogMoebius_bound :
   -- Express `Chebyshev.psi V = ∑_{1 ≤ n ≤ V} Λ(n) = ∑_{1 ≤ d ≤ V} μ(d) ∑_{1 ≤ q ≤ V / d} log q`.
   have hvm_eq : (ArithmeticFunction.vonMangoldt : ArithmeticFunction ℝ) =
       (ArithmeticFunction.moebius : ArithmeticFunction ℝ) * ArithmeticFunction.log := by
-    rw [← ArithmeticFunction.vonMangoldt_mul_zeta, mul_comm ArithmeticFunction.vonMangoldt _,
-      ← mul_assoc, ArithmeticFunction.moebius_mul_coe_zeta, one_mul]
+    have hmz : (ArithmeticFunction.moebius : ArithmeticFunction ℝ) *
+        (ArithmeticFunction.zeta : ArithmeticFunction ℝ) = 1 := by
+      rw [← ArithmeticFunction.coe_coe, ← ArithmeticFunction.intCoe_mul,
+        ArithmeticFunction.moebius_mul_coe_zeta, ArithmeticFunction.intCoe_one]
+    rw [← ArithmeticFunction.vonMangoldt_mul_zeta,
+      mul_comm (ArithmeticFunction.vonMangoldt : ArithmeticFunction ℝ),
+      ← mul_assoc, hmz, one_mul]
   have hpsi_conv :
       Chebyshev.psi (V : ℝ) =
         ∑ d ∈ Finset.Icc 1 V,
@@ -407,10 +430,11 @@ private lemma exists_selbergLogMoebius_bound :
       have hv := congrFun (congrArg DFunLike.coe hvm_eq) n
       change ArithmeticFunction.vonMangoldt n =
         ((ArithmeticFunction.moebius : ArithmeticFunction ℝ) * ArithmeticFunction.log) n at hv
-      rw [hv, ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal' (fun d q =>
-        (ArithmeticFunction.moebius d : ℝ) * ArithmeticFunction.log q)]
+      rw [hv, ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal
+        (f := fun d q => ((ArithmeticFunction.moebius : ArithmeticFunction ℝ) d) * ArithmeticFunction.log q)]
       refine Finset.sum_congr rfl fun d _ => ?_
-      rw [ArithmeticFunction.log_apply]
+      dsimp only
+      rw [ArithmeticFunction.intCoe_apply, ArithmeticFunction.log_apply]
     rw [hlhs]
     symm
     have hrhs :
@@ -429,7 +453,7 @@ private lemma exists_selbergLogMoebius_bound :
       have hdq_le : d * q ≤ V := by rw [mul_comm]; exact (Nat.le_div_iff_mul_le hd1).mp hqV
       have hdq_pos : 1 ≤ d * q := Nat.mul_pos hd1 hq1
       exact Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨hdq_pos, hdq_le⟩,
-        Nat.mem_divisors.mpr ⟨dvd_mul_right d q, by omega⟩⟩
+        Nat.mem_divisors.mpr ⟨dvd_mul_right d q, Nat.ne_zero_of_lt hdq_pos⟩⟩
     · rintro ⟨n, d⟩ hr
       obtain ⟨hn, hd_div⟩ := Finset.mem_sigma.mp hr
       obtain ⟨hn1, hnV⟩ := Finset.mem_Icc.mp hn
@@ -439,10 +463,10 @@ private lemma exists_selbergLogMoebius_bound :
         Finset.mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd hn1 hd_dvd) hd1, Nat.div_le_div_right hnV⟩⟩
     · rintro ⟨d, q⟩ hp
       have hd1 : 1 ≤ d := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1
-      ext <;> dsimp; exact Nat.mul_div_right q hd1
+      exact Sigma.ext rfl (heq_of_eq (Nat.mul_div_right q hd1))
     · rintro ⟨n, d⟩ hr
       have hd_dvd : d ∣ n := (Nat.mem_divisors.mp (Finset.mem_sigma.mp hr).2).1
-      ext <;> dsimp; exact Nat.mul_div_cancel' hd_dvd
+      exact Sigma.ext (Nat.mul_div_cancel' hd_dvd) (heq_of_eq rfl)
     · rintro ⟨d, q⟩ hp
       have hd1 : 1 ≤ d := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1
       dsimp; rw [Nat.mul_div_right q hd1]
@@ -572,7 +596,9 @@ theorem exists_jetClearedMoebius_uniform_bound :
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
   set B₂ : ℝ := (C_sel + Real.log 4 + 1) / Real.log 2
   set C_BV : ℝ := 1 + B₂
-  refine ⟨C_BV, by dsimp only [C_BV, B₂]; have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 4); positivity,
+  have hB2_nn0 : 0 ≤ B₂ := by
+    dsimp only [B₂]; have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 4); positivity
+  refine ⟨C_BV, by dsimp only [C_BV]; linarith,
     fun V hV d => ?_⟩
   obtain ⟨hH1, hH2, hL1_lo, hL1_hi, hgap⟩ := jetClearedOctaveSeparation hV
   have hV_pos : (0 : ℝ) < (V : ℝ) := Nat.cast_pos.mpr hV
@@ -594,7 +620,8 @@ theorem exists_jetClearedMoebius_uniform_bound :
     have ht2 := abs_add_le
       (moebiusLogHarmonicPartial V + harmonicMoebiusPartial V * Real.log (V : ℝ))
       (harmonicMoebiusPartial V * (lowerOctaveMeanLog V - Real.log (V : ℝ)))
-    rw [abs_mul, abs_one] at ht1 ht2 ⊢
+    rw [abs_one] at ht1
+    rw [abs_mul] at ht2
     have hprod :
         |harmonicMoebiusPartial V| * |lowerOctaveMeanLog V - Real.log (V : ℝ)| ≤ Real.log 4 := by
       calc |harmonicMoebiusPartial V| * |lowerOctaveMeanLog V - Real.log (V : ℝ)|
@@ -622,9 +649,9 @@ theorem exists_jetClearedMoebius_uniform_bound :
     have hB2_nn : 0 ≤ B₂ := by
       dsimp only [B₂]; have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 4); positivity
     dsimp only [C_BV]; linarith
-  · rw [abs_div, abs_of_pos (by linarith)]
+  · rw [abs_div, abs_of_pos (lt_of_lt_of_le zero_lt_one hH1)]
     exact (div_le_self (abs_nonneg _) hH1).trans hc1_le
-  · rw [abs_div, abs_of_pos (by linarith)]
+  · rw [abs_div, abs_of_pos (lt_of_lt_of_le zero_lt_one hH2)]
     have h1 : |jetClearedCoeffUpper V| / upperOctaveHarmonic V ≤ B₂ :=
       (div_le_self (abs_nonneg _) hH2).trans hc2_le
     dsimp only [C_BV]; linarith
@@ -643,7 +670,7 @@ theorem jetClearedDualFactor_properties :
   obtain ⟨C_BV, hC1, hC_BV⟩ := exists_jetClearedMoebius_uniform_bound
   refine ⟨C_BV, hC1, fun {V} hV => ⟨hC_BV V hV, fun {m} hm1 hmV => ?_, fun {m} hm1 => ?_, fun Y => ?_⟩⟩
   · unfold jetClearedDualFactor
-    rw [ArithmeticFunction.sub_apply, ArithmeticFunction.one_apply,
+    rw [af_sub_apply, ArithmeticFunction.one_apply,
       ArithmeticFunction.coe_zeta_mul_apply]
     have hcongr : (∑ d ∈ m.divisors, jetClearedMoebius V d) =
         ∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℝ) := by
@@ -656,12 +683,12 @@ theorem jetClearedDualFactor_properties :
         if m = 1 then 1 else 0 := by
       have h : (∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℝ)) =
           ((∑ d ∈ m.divisors, ArithmeticFunction.moebius d : ℤ) : ℝ) := by push_cast; rfl
-      rw [h, ← ArithmeticFunction.mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
+      rw [h, ← ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
         ArithmeticFunction.one_apply]
       split_ifs <;> simp
     rw [hmoeb, sub_self]
   · unfold jetClearedDualFactor
-    rw [ArithmeticFunction.sub_apply, ArithmeticFunction.one_apply,
+    rw [af_sub_apply, ArithmeticFunction.one_apply,
       ArithmeticFunction.coe_zeta_mul_apply]
     have h1_le : |(if m = 1 then (1 : ℝ) else 0)| ≤ (m.divisors.card : ℝ) := by
       have hcard1 : (1 : ℝ) ≤ (m.divisors.card : ℝ) := by
@@ -681,7 +708,7 @@ theorem jetClearedDualFactor_properties :
           (∑ m ∈ Finset.Icc 1 Y, jetClearedDualFactor V m) =
             1 - ∑ d ∈ Finset.Icc 1 (32 * V), jetClearedMoebius V d * ((Y / d : ℕ) : ℝ) := by
         unfold jetClearedDualFactor
-        simp_rw [ArithmeticFunction.sub_apply, ArithmeticFunction.one_apply,
+        simp_rw [af_sub_apply, ArithmeticFunction.one_apply,
           ArithmeticFunction.coe_zeta_mul_apply]
         rw [Finset.sum_sub_distrib]
         have h1_sum : (∑ m ∈ Finset.Icc 1 Y, if m = 1 then (1 : ℝ) else 0) = 1 := by
@@ -694,7 +721,7 @@ theorem jetClearedDualFactor_properties :
         have hbij :
             (∑ m ∈ Finset.Icc 1 Y, ∑ d ∈ m.divisors, jetClearedMoebius V d) =
               ∑ d ∈ Finset.Icc 1 Y, jetClearedMoebius V d * ((Y / d : ℕ) : ℝ) := by
-          rw [← Finset.sum_sigma]
+          rw [Finset.sum_sigma']
           symm
           have hrhs :
               (∑ d ∈ Finset.Icc 1 Y, jetClearedMoebius V d * ((Y / d : ℕ) : ℝ)) =
@@ -702,6 +729,7 @@ theorem jetClearedDualFactor_properties :
                   jetClearedMoebius V p.1 := by
             rw [Finset.sum_sigma]
             refine Finset.sum_congr rfl fun d _ => ?_
+            dsimp only
             rw [Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul, mul_comm]
           rw [hrhs]
           refine Finset.sum_nbij' (fun p => ⟨p.1 * p.2, p.1⟩) (fun r => ⟨r.2, r.1 / r.2⟩) ?_ ?_ ?_ ?_ ?_
@@ -711,7 +739,7 @@ theorem jetClearedDualFactor_properties :
             obtain ⟨hq1, hqY⟩ := Finset.mem_Icc.mp hq
             have hdq_le : d * q ≤ Y := by rw [mul_comm]; exact (Nat.le_div_iff_mul_le hd1).mp hqY
             exact Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos hd1 hq1, hdq_le⟩,
-              Nat.mem_divisors.mpr ⟨dvd_mul_right d q, by omega⟩⟩
+              Nat.mem_divisors.mpr ⟨dvd_mul_right d q, Nat.ne_zero_of_lt (Nat.mul_pos hd1 hq1)⟩⟩
           · rintro ⟨m, d⟩ hr
             obtain ⟨hm, hd_div⟩ := Finset.mem_sigma.mp hr
             obtain ⟨hm1, hmY⟩ := Finset.mem_Icc.mp hm
@@ -721,10 +749,10 @@ theorem jetClearedDualFactor_properties :
               Finset.mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd hm1 hd_dvd) hd1, Nat.div_le_div_right hmY⟩⟩
           · rintro ⟨d, q⟩ hp
             have hd1 : 1 ≤ d := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1
-            ext <;> dsimp; exact Nat.mul_div_right q hd1
+            exact Sigma.ext rfl (heq_of_eq (Nat.mul_div_right q hd1))
           · rintro ⟨m, d⟩ hr
             have hd_dvd : d ∣ m := (Nat.mem_divisors.mp (Finset.mem_sigma.mp hr).2).1
-            ext <;> dsimp; exact Nat.mul_div_cancel' hd_dvd
+            exact Sigma.ext (Nat.mul_div_cancel' hd_dvd) (heq_of_eq rfl)
           · rintro ⟨_, _⟩ _; rfl
         rw [hbij]
         by_cases hY32 : Y ≤ 32 * V
@@ -771,9 +799,8 @@ theorem jetClearedDualFactor_properties :
               refine Finset.sum_le_sum fun d hd => ?_
               have hd1 : 1 ≤ d := (Finset.mem_Icc.mp hd).1
               have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd1
-              have hlo : 0 ≤ (Y : ℝ) / (d : ℝ) - ((Y / d : ℕ) : ℝ) := by
-                have := (le_div_iff₀ hd_pos).mpr (by exact_mod_cast Nat.div_mul_le_self Y d)
-                linarith
+              have hlo : 0 ≤ (Y : ℝ) / (d : ℝ) - ((Y / d : ℕ) : ℝ) :=
+                sub_nonneg.mpr Nat.cast_div_le
               have hhi : (Y : ℝ) / (d : ℝ) - ((Y / d : ℕ) : ℝ) ≤ 1 := by
                 have hdiv := Nat.div_add_mod Y d
                 have hmod : Y % d < d := Nat.mod_lt Y hd1
@@ -855,8 +882,8 @@ theorem dyadicVonMangoldt_eq_jetClearedTypeI_add_typeII
           (ArithmeticFunction.zeta : ArithmeticFunction ℝ)]
       rw [mul_sub, mul_one, sub_mul, hcomm, hcomm2]
       abel
-    rw [halg, ArithmeticFunction.add_apply, ArithmeticFunction.sub_apply,
-      ArithmeticFunction.sub_apply, htrunc0]
+    rw [halg, ArithmeticFunction.add_apply, af_sub_apply,
+      af_sub_apply, htrunc0]
     ring
   rw [Finset.sum_congr rfl hpt, Finset.sum_add_distrib, Finset.sum_add_distrib,
     Finset.sum_neg_distrib]
@@ -886,7 +913,7 @@ private lemma fiber_count_Ico_approx {X b : ℕ} (hb1 : 1 ≤ b) (hbX : b ≤ X)
     have hdiv := Nat.div_add_mod (2 * X - 1) b
     have hmod : (2 * X - 1) % b < b := Nat.mod_lt (2 * X - 1) hb1
     have hlt : 2 * X ≤ M₂ * b := by
-      dsimp only [M₂]; rw [add_mul, one_mul, mul_comm]; omega
+      dsimp only [M₂]; rw [add_mul, one_mul, mul_comm ((2 * X - 1) / b) b]; omega
     exact_mod_cast hlt
   have hhi2 : (M₂ : ℝ) ≤ (2 * (X : ℝ)) / (b : ℝ) + 1 := by
     have hle : ((2 * X - 1) / b) * b ≤ 2 * X := (Nat.div_mul_le_self (2 * X - 1) b).trans (by omega)
@@ -912,20 +939,17 @@ private lemma fiber_log_Ico_approx {X d : ℕ} (hd1 : 1 ≤ d) (hdX : d ≤ X) :
     rwa [Real.log_exp] at h
   set M₁ := (X - 1) / d + 1
   set M₂ := (2 * X - 1) / d + 1
-  have hM12 : M₁ ≤ M₂ := Nat.add_le_add_right (Nat.div_le_div_right (by omega)) 1
-  have hM2_ge1 : 1 ≤ M₂ := by dsimp only [M₂]; omega
-  -- Split `∑_{M₁ ≤ q < M₂} log q = ∑_{1 ≤ q ≤ M₂ - 1} log q - ∑_{1 ≤ q ≤ M₁ - 1} log q`.
-  -- Better: compare `∑_{1 ≤ q ≤ Q} log q` at `Q₂ = (2 * X - 1) / d` and `Q₁ = (X - 1) / d`, handling `Q₁ = 0`.
   set Q₁ := (X - 1) / d
   set Q₂ := (2 * X - 1) / d
   have hQ12 : Q₁ ≤ Q₂ := Nat.div_le_div_right (by omega)
-  have hQ2_ge1 : 1 ≤ Q₂ := Nat.div_pos (by omega : d ≤ 2 * X - 1) hd1
   have hico_eq :
       (∑ q ∈ Finset.Ico M₁ M₂, Real.log (q : ℝ)) =
         (∑ q ∈ Finset.Icc 1 Q₂, Real.log (q : ℝ)) -
           ∑ q ∈ Finset.Icc 1 Q₁, Real.log (q : ℝ) := by
     have hu : Finset.Icc 1 Q₁ ∪ Finset.Ico (Q₁ + 1) (Q₂ + 1) = Finset.Icc 1 Q₂ := by
-      ext q; simp only [Finset.mem_union, Finset.mem_Icc, Finset.mem_Ico]; omega
+      ext q; simp only [Finset.mem_union, Finset.mem_Icc, Finset.mem_Ico]
+      have : 0 ≤ Q₁ := Nat.zero_le Q₁
+      omega
     have hdisj : Disjoint (Finset.Icc 1 Q₁) (Finset.Ico (Q₁ + 1) (Q₂ + 1)) := by
       rw [Finset.disjoint_left]; intro q a b; rw [Finset.mem_Icc] at a; rw [Finset.mem_Ico] at b; omega
     have hadd := Finset.sum_union hdisj (f := fun q : ℕ => Real.log (q : ℝ))
@@ -1014,6 +1038,16 @@ private lemma fiber_log_Ico_approx {X d : ℕ} (hd1 : 1 ≤ d) (hdX : d ≤ X) :
   rw [hrew]
   linarith
 
+private lemma sum_conv_mul_Ico_real_eq {A B L : ℕ} (hA : 1 ≤ A) (hB : 1 ≤ B) (hBL : B - 1 ≤ L)
+    (f g w : ℕ → ℝ) :
+    (∑ n ∈ Finset.Ico A B, (∑ p ∈ n.divisorsAntidiagonal, f p.1 * g p.2) * w n) =
+      ∑ b ∈ Finset.Icc 1 L,
+        g b * ∑ a ∈ Finset.Ico ((A - 1) / b + 1) ((B - 1) / b + 1), f a * w (a * b) := by
+  have hc := congrArg Complex.re
+    (_root_.RHTower.Sieve.sum_conv_mul_Ico_eq hA hB hBL
+      (fun n => (f n : ℂ)) (fun n => (g n : ℂ)) (fun n => (w n : ℂ)))
+  simpa only [← Complex.ofReal_mul, ← Complex.ofReal_sum, Complex.ofReal_re] using hc
+
 /-- **Unconditional Type-I main-term recovery (`1 ≤ U`, `1 ≤ V`, `32 U V ≤ X`):**
 because both `s = 1` pole-jet defects of `jetClearedMoebius V` vanish identically,
 `|jetClearedVaughanTypeI U V X - X| ≤ C_I · U · V · log(4 X)` with **zero** `moebiusHarmonicSum V`
@@ -1088,7 +1122,7 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
         have hrd : r * d ≤ 32 * U * V := by nlinarith
         exact Finset.mem_filter.mpr
           ⟨Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos hr1 hd1, hrd⟩,
-            Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, by omega⟩⟩, hrU, hdV⟩
+            Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, Nat.ne_zero_of_lt (Nat.mul_pos hr1 hd1)⟩⟩, hrU, hdV⟩
       · rintro ⟨b, ⟨r, d⟩⟩ hx
         obtain ⟨hsig, hrU, hdV⟩ := Finset.mem_filter.mp hx
         obtain ⟨hb, hanti⟩ := Finset.mem_sigma.mp hsig
@@ -1121,21 +1155,17 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
     rw [Finset.sum_congr rfl hc, ← Finset.mul_sum, hH_zero, mul_zero]
   have hG_l1 : (∑ b ∈ Finset.Icc 1 (32 * U * V), |G b|) ≤
       32 * C_BV * ((U * V : ℕ) : ℝ) * Real.log (4 * (X : ℝ)) := by
-    have hsub : ∀ b ∈ Finset.Icc 1 (32 * U * V),
-        |G b| ≤ ∑ p ∈ b.divisorsAntidiagonal,
-          |_root_.RHTower.Sieve.truncAF ArithmeticFunction.vonMangoldt U p.1| *
-            |jetClearedMoebius V p.2| := fun b _ => by
-      dsimp only [G]; rw [ArithmeticFunction.mul_apply]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ => by rw [abs_mul])
-    -- Bound directly via product sum of nonnegative terms!
+    let B_af : ArithmeticFunction ℝ :=
+      ⟨fun d => if d = 0 then 0 else if d ≤ 32 * V then C_BV else 0, if_pos rfl⟩
+    have hB_apply : ∀ d : ℕ, B_af d = if d = 0 then 0 else if d ≤ 32 * V then C_BV else 0 :=
+      fun _ => rfl
     let G_pos : ArithmeticFunction ℝ :=
-      _root_.RHTower.Sieve.truncAF ArithmeticFunction.vonMangoldt U *
-        ⟨fun d => if d = 0 then 0 else if d ≤ 32 * V then C_BV else 0, if_pos rfl⟩
+      _root_.RHTower.Sieve.truncAF ArithmeticFunction.vonMangoldt U * B_af
     have hG_le_pos : ∀ b ∈ Finset.Icc 1 (32 * U * V), |G b| ≤ G_pos b := by
       intro b _
       dsimp only [G, G_pos]
       rw [ArithmeticFunction.mul_apply, ArithmeticFunction.mul_apply]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p hp => ?_)
+      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ => ?_)
       rw [abs_mul]
       have hvm_nn : 0 ≤ _root_.RHTower.Sieve.truncAF ArithmeticFunction.vonMangoldt U p.1 := by
         rw [_root_.RHTower.Sieve.truncAF_apply]
@@ -1144,10 +1174,9 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
         · exact le_rfl
       rw [abs_of_nonneg hvm_nn]
       refine mul_le_mul_of_nonneg_left ?_ hvm_nn
-      have hprod : p.1 * p.2 = b := (Nat.mem_divisorsAntidiagonal.mp hp).1
-      change |jetClearedMoebius V p.2| ≤ if p.2 = 0 then 0 else if p.2 ≤ 32 * V then C_BV else 0
+      rw [hB_apply]
       split_ifs with hp20 hp2V
-      · subst hp20; simp
+      · rw [hp20]; simp
       · exact hC_BV V hV1 p.2
       · rw [(jetClearedMoebius_apply_cases V p.2).2.2.2.2 (by omega), abs_zero]
     -- Sum `G_pos b` over `1 ≤ b ≤ 32 U V` via product of `(1..U) × (1..32V)`!
@@ -1161,7 +1190,7 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
                 ∑ p ∈ Finset.Icc 1 U ×ˢ Finset.Icc 1 (32 * V),
                   (ArithmeticFunction.vonMangoldt p.1 : ℝ) * C_BV := by
             dsimp only [G_pos]
-            simp_rw [ArithmeticFunction.mul_apply]
+            simp_rw [ArithmeticFunction.mul_apply, hB_apply]
             rw [Finset.sum_sigma']
             let S_sig := ((Finset.Icc 1 (32 * U * V)).sigma fun b => b.divisorsAntidiagonal).filter
               fun x => x.2.1 ≤ U ∧ x.2.2 ≤ 32 * V
@@ -1199,7 +1228,7 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
               obtain ⟨hd1, hdV⟩ := Finset.mem_Icc.mp hd
               exact Finset.mem_filter.mpr
                 ⟨Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos hr1 hd1, by nlinarith⟩,
-                  Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, by omega⟩⟩, hrU, hdV⟩
+                  Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, Nat.ne_zero_of_lt (Nat.mul_pos hr1 hd1)⟩⟩, hrU, hdV⟩
             · rintro ⟨b, ⟨r, d⟩⟩ hx
               obtain ⟨hsig, hrU, hdV⟩ := Finset.mem_filter.mp hx
               obtain ⟨hb, hanti⟩ := Finset.mem_sigma.mp hsig
@@ -1260,7 +1289,7 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
                 ((ArithmeticFunction.zeta : ArithmeticFunction ℝ) p.1) * G p.2) * (1 : ℝ) := by
         refine Finset.sum_congr rfl fun n _ => ?_
         rw [ArithmeticFunction.mul_apply, mul_one]
-      rw [h1, _root_.RHTower.Sieve.sum_conv_mul_Ico_eq hX1 h2X1 (by omega : 2 * X - 1 ≤ 2 * X)
+      rw [h1, sum_conv_mul_Ico_real_eq hX1 h2X1 (by omega : 2 * X - 1 ≤ 2 * X)
         (fun a => ((ArithmeticFunction.zeta : ArithmeticFunction ℝ) a : ℝ))
         (fun b => G b) (fun _ => (1 : ℝ))]
       rw [← Finset.sum_subset (Finset.Icc_subset_Icc_right (by omega : 32 * U * V ≤ 2 * X))]
@@ -1308,7 +1337,7 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
                 ArithmeticFunction.log p.1 * jetClearedMoebius V p.2) * (1 : ℝ) := by
         refine Finset.sum_congr rfl fun n _ => ?_
         rw [ArithmeticFunction.mul_apply, mul_one]
-      rw [h1, _root_.RHTower.Sieve.sum_conv_mul_Ico_eq hX1 h2X1 (by omega : 2 * X - 1 ≤ 2 * X)
+      rw [h1, sum_conv_mul_Ico_real_eq hX1 h2X1 (by omega : 2 * X - 1 ≤ 2 * X)
         (fun q => (ArithmeticFunction.log q : ℝ))
         (fun d => jetClearedMoebius V d) (fun _ => (1 : ℝ))]
       rw [← Finset.sum_subset (Finset.Icc_subset_Icc_right (by nlinarith : 32 * V ≤ 2 * X))]
@@ -1330,7 +1359,7 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
               (X : ℝ) * (jetClearedMoebius V d * Real.log (d : ℝ) / (d : ℝ)) := fun d _ => by ring
       rw [Finset.sum_congr rfl hc, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
         hH_zero, mul_zero, zero_sub, ← mul_neg, hL_one, mul_one]
-    rw [hconv2, ← hmain2_eq, ← Finset.sum_sub_distrib]
+    conv_lhs => rw [hconv2, ← hmain2_eq, ← Finset.sum_sub_distrib]
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     calc (∑ d ∈ Finset.Icc 1 (32 * V),
             |jetClearedMoebius V d *
@@ -1350,6 +1379,7 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
       _ ≤ 192 * C_BV * ((U * V : ℕ) : ℝ) * Real.log (4 * (X : ℝ)) := by
           have hUV : (V : ℝ) ≤ ((U * V : ℕ) : ℝ) := by
             exact_mod_cast Nat.le_mul_of_pos_left V hU1
+          have hfac_nn : 0 ≤ 192 * C_BV * Real.log (4 * (X : ℝ)) := by positivity
           nlinarith
   unfold jetClearedVaughanTypeI
   have htri := abs_add_le
@@ -1359,6 +1389,7 @@ theorem abs_jetClearedVaughanTypeI_sub_X_le :
             jetClearedMoebius V) n)))
     ((∑ n ∈ Finset.Ico X (2 * X), ((ArithmeticFunction.log * jetClearedMoebius V) n)) - (X : ℝ))
   rw [abs_neg, ← add_sub_assoc] at htri
+  have hfac_uv_nn : 0 ≤ C_BV * ((U * V : ℕ) : ℝ) * Real.log (4 * (X : ℝ)) := by positivity
   linarith
 
 /-! ### Part 4: Breaking the `α = 1 / 3` Decoupling Wall and the Pure Type-II `IsRuler` -/
@@ -1374,7 +1405,7 @@ def BalancedJetClearedTypeIIReading (β : ℝ) : Prop :=
       |jetClearedVaughanTypeII U_X V_X X| ≤ K * (X : ℝ) ^ (1 - α)
 
 private lemma unconditional_jetClearedTypeI_power_bound
-    {u v α : ℝ} (hu0 : 0 < u) (hv0 : 0 < v) (_ : 0 < α) (hα_hi : α < 1 / 2)
+    {u v α : ℝ} (hu0 : 0 < u) (hv0 : 0 < v) (_ : 0 < α) (_hα_hi : α < 1 / 2)
     (huv : u + v < 1 - α) :
     ∃ K_I : ℝ, 0 < K_I ∧ ∀ X : ℕ, 2 ≤ X →
       let U_X := max 1 ⌊(X : ℝ) ^ u⌋₊
@@ -1583,7 +1614,7 @@ theorem rh_jetClearedVaughanTypeII_decoupled_all_alpha
     have hw0 : zetaZeroWidth = 0 := riemannHypothesis_iff_zetaZeroWidth_eq_zero.mp hRH
     rw [GaloisForLFunctions.SquareRootThreshold.zeroReSup_le_iff_zetaZeroAbscissa_le (by norm_num)]
     have := (GaloisForLFunctions.SquareRootThreshold.zetaZeroWidth_le_iff_zetaZeroAbscissa_le
-      (β := 0) le_rfl).mp (by linarith)
+      (σ := 0) le_rfl).mp (by linarith)
     simpa using this
   obtain ⟨K_vm, hKvm_pos, hKvm⟩ :=
     dyadic_vonMangoldt_bound_of_zeroReSup_lt hα0 hα_hi (by linarith)
@@ -1672,20 +1703,17 @@ private lemma zeroReSup_le_of_dyadic_vonMangoldt_bound
     rw [Real.rpow_neg zero_le_two]
     exact inv_lt_one_of_one_lt₀ (Real.one_lt_rpow one_lt_two (by linarith))
   have hq_pos : 0 < q_geo := by dsimp only [q_geo]; positivity
+  have h1α_pos : 0 < 1 - α := by linarith
   -- Note `log N ≤ N^{1 - α} / (1 - α)` since `log u ≤ u^p / p` for `p = 1 - α > 0`.
   have hlog_le_pow : ∀ N : ℕ, 1 ≤ N →
       Real.log (N : ℝ) ≤ (1 / (1 - α)) * (N : ℝ) ^ (1 - α) := by
     intro N hN1
     have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN1
-    have hp_pos : 0 < 1 - α := by linarith
     have hexp := Real.add_one_le_exp ((1 - α) * Real.log (N : ℝ))
     rw [mul_comm (1 - α), ← Real.rpow_def_of_pos hN_pos] at hexp
-    rw [one_div_mul_eq_div, le_div_iff₀ hp_pos]
+    rw [one_div_mul_eq_div, le_div_iff₀ h1α_pos]
     linarith
   set A_step : ℝ := K_d + 1 / (1 - α) + 2
-  set C_tot : ℝ := A_step / (1 - q_geo) + 4
-  have hC_tot_pos : 0 < C_tot := by
-    dsimp only [C_tot, A_step]; have : 0 < 1 - q_geo := by linarith; positivity
   -- Prove by strong induction on `N ≥ 1` that `|(∑_{1 ≤ n < N} Λ(n)) - (N - 1)| ≤ (A_step / (1 - q_geo) + 2) * N^{1 - α}`.
   set B_ind : ℝ := A_step / (1 - q_geo) + 2
   have hprefix : ∀ N : ℕ, 1 ≤ N →
@@ -1709,7 +1737,7 @@ private lemma zeroReSup_le_of_dyadic_vonMangoldt_bound
           have hcases : N = 1 ∨ N = 2 ∨ N = 3 := by omega
           rcases hcases with rfl | rfl | rfl
           · simp
-          · have hico : Finset.Ico 1 2 = {1} := by ext n; simp [Finset.mem_Ico]
+          · have hico : Finset.Ico 1 2 = {1} := by decide
             rw [hico, Finset.sum_singleton, ArithmeticFunction.vonMangoldt_apply_one]
             norm_num
           · have hico : Finset.Ico 1 3 = {1, 2} := by
@@ -1821,7 +1849,7 @@ private lemma zeroReSup_le_of_dyadic_vonMangoldt_bound
         have hclose_B : B_ind * q_geo + K_d + (1 / (1 - α) + 1) ≤ B_ind := by
           have h1q_ne : 1 - q_geo ≠ 0 := by linarith
           have hid : (A_step / (1 - q_geo)) * q_geo + A_step = A_step / (1 - q_geo) := by
-            field_simp [h1q_ne]; ring
+            field_simp [h1q_ne]; try ring
           dsimp only [B_ind, A_step] at hid ⊢
           nlinarith [hid, hq_lt1]
         calc _ ≤ B_ind * (M : ℝ) ^ (1 - α) + K_d * (M : ℝ) ^ (1 - α) +
@@ -1886,14 +1914,15 @@ private lemma zeroReSup_le_of_dyadic_vonMangoldt_bound
     rw [show 1 / 2 + (1 / 2 - α) = 1 - α by ring]
     exact (abs_le.mp habs_psi).1
   haveI := _root_.RHTower.nonempty_xiZeroCopy
-  refine (_root_.RHTower.zeroReSup_le fun q => ?_).trans_eq (by ring)
-  exact _root_.RHTower.re_le_half_add_of_chebyshevError_ge_rpow
-    (by dsimp only [C_psi, B_ind, A_step]
-        have : 0 ≤ (K_d + 1 / (1 - α) + 2) / (1 - q_geo) :=
-          div_nonneg (by positivity) (by linarith)
-        linarith)
-    (by linarith : 0 < 1 / 2 - α) (by linarith : 1 / 2 - α < 1 / 2)
-    (by norm_num : (1 : ℝ) < 2) hpsi_rpow q
+  rw [show 1 - α = 1 / 2 + (1 / 2 - α) by ring]
+  exact _root_.RHTower.zeroReSup_le fun q =>
+    _root_.RHTower.re_le_half_add_of_chebyshevError_ge_rpow
+      (by dsimp only [C_psi, B_ind, A_step]
+          have : 0 ≤ (K_d + 1 / (1 - α) + 2) / (1 - q_geo) :=
+            div_nonneg (by positivity) (by linarith)
+          linarith)
+      (by linarith : 0 < 1 / 2 - α) (by linarith : 1 / 2 - α < 1 / 2)
+      (by norm_num : (1 : ℝ) < 2) hpsi_rpow q
 
 /-- **`BalancedJetClearedTypeIIReading` is an exact `IsRuler` for `zetaZeroWidth` on `[0, 1 / 2)`:**
 pure Type-II power decay `|jetClearedVaughanTypeII U_X V_X X| = O_α(X^{1 - α})` along
@@ -2077,10 +2106,10 @@ theorem balancedJetClearedTypeIIReading_sub_69993_seed :
 equivalent to `RiemannHypothesis`.** -/
 theorem balancedJetClearedTypeIIReading_zero_iff_riemannHypothesis :
     BalancedJetClearedTypeIIReading 0 ↔ RiemannHypothesis := by
-  rw [riemannHypothesis_iff_zetaZeroWidth_eq_zero,
-    ← (isRuler_balancedJetClearedTypeIIReading 0 ⟨le_rfl, by norm_num⟩).symm]
-  exact ⟨fun h => le_antisymm h GaloisForLFunctions.SquareRootThreshold.zetaZeroWidth_nonneg,
-    fun h => by linarith⟩
+  have hr := isRuler_balancedJetClearedTypeIIReading 0 ⟨le_rfl, by norm_num⟩
+  rw [riemannHypothesis_iff_zetaZeroWidth_eq_zero]
+  exact ⟨fun h => le_antisymm (hr.mpr h) GaloisForLFunctions.SquareRootThreshold.zetaZeroWidth_nonneg,
+    fun h => hr.mp (by linarith)⟩
 
 #print axioms jetClearedOctaveSeparation
 #print axioms jetClearedMoebius_doubleJet_annihilation

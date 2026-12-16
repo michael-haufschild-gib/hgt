@@ -216,7 +216,7 @@ private lemma sum_inv_sq_le_of_oneSided_roots {p : ℝ[X]} (hp : p.Splits)
     rw [hfac, h, map_zero, zero_mul, eval_zero] at hp0; exact hp0 rfl
   have hroots_out : ∀ a ∈ p.roots, ε < |a| := fun a ha => by
     by_contra hle
-    push_neg at hle
+    push Not at hle
     exact hno a (abs_le.mp hle) ((mem_roots hp_ne).mp ha)
   have hroots_ne : ∀ a ∈ p.roots, a ≠ 0 := fun a ha h0 => by
     have := hroots_out a ha; rw [h0, abs_zero] at this; linarith
@@ -421,7 +421,7 @@ theorem no_oneSided_realRooted_tendstoUniformlyOn_Icc_XiC
     have hpos_X0 : 0 < ‖XiC 0‖ := norm_pos_iff.mpr hX0
     have hdiv_le1 : ‖xi (2 * ((m : ℂ) + 1))‖ / ‖XiC 0‖ ≤ 1 := by
       by_contra hgt
-      push_neg at hgt
+      push Not at hgt
       have : 1 < (‖xi (2 * ((m : ℂ) + 1))‖ / ‖XiC 0‖) ^ (4 : ℕ) := one_lt_pow₀ hgt (by decide)
       linarith
     have hle_X0 : ‖xi (2 * ((m : ℂ) + 1))‖ ≤ ‖XiC 0‖ := (div_le_one hpos_X0).mp hdiv_le1
@@ -466,7 +466,7 @@ theorem no_nonnegShift_squarefreeCardinality_tendstoUniformlyOn_Icc_XiC
     have hlt0 : a n * x + b n < 0 := squarefree_real_root_neg (P n) (β n) _ hroot
     have hax_lt : a n * x < 0 := by linarith [hb n]
     by_contra hx_pos
-    push_neg at hx_pos
+    push Not at hx_pos
     have : 0 ≤ a n * x := mul_nonneg ha_nn hx_pos.le
     linarith
   · right
@@ -482,7 +482,7 @@ theorem no_nonnegShift_squarefreeCardinality_tendstoUniformlyOn_Icc_XiC
     have hlt0 : a n * x + b n < 0 := squarefree_real_root_neg (P n) (β n) _ hroot
     have hax_lt : a n * x < 0 := by linarith [hb n]
     by_contra hx_neg
-    push_neg at hx_neg
+    push Not at hx_neg
     have : 0 ≤ a n * x := mul_nonneg_of_nonpos_of_nonpos ha_neg.le hx_neg.le
     linarith
 
@@ -564,7 +564,7 @@ private lemma card_roots_in_ratio_window_le_of_threshold
     (Polynomial.card_roots' F).trans_eq (squarefreeCardinality_degree P β)
   by_cases hmJ : m < J₀
   · exact ((Multiset.card_le_card (Multiset.filter_le _ _)).trans hF_cards).trans (by omega)
-  push_neg at hmJ
+  push Not at hmJ
   set y : ℕ → ℝ := fun j => Real.exp (β * populationSlope P j)
   have hy_strict : ∀ {i j : ℕ}, i < j → j ≤ m → y i < y j := by
     intro i j hij hjm
@@ -652,7 +652,7 @@ private lemma card_roots_in_ratio_window_le_of_threshold
   -- Bound `S_in.card` by `Nat.log 2 ⌊Real.log K / β₀⌋₊ + 3`:
   by_cases hSin3 : S_in.card ≤ 2
   · omega
-  push_neg at hSin3
+  push Not at hSin3
   have hSin_ne : S_in.Nonempty := Finset.card_pos.mp (by omega)
   set j_min := S_in.min' hSin_ne
   set j_max := S_in.max' hSin_ne
@@ -665,7 +665,7 @@ private lemma card_roots_in_ratio_window_le_of_threshold
   have hj_max_mem : j_max ∈ S_in := S_in.max'_mem hSin_ne
   obtain ⟨hj_min_I, hj_min_in⟩ := Finset.mem_filter.mp hj_min_mem
   obtain ⟨hj_max_I, hj_max_in⟩ := Finset.mem_filter.mp hj_max_mem
-  push_neg at hj_min_in hj_max_in
+  push Not at hj_min_in hj_max_in
   have hj_max_lt_m : j_max < m := (Finset.mem_Ico.mp hj_max_I).2
   have hY1_lt : Y₁ < y (j_max - 1) := by
     refine hj_min_in.1.trans_le ?_
@@ -1006,7 +1006,7 @@ private lemma windingNumber_XiC_ratio_sq_circle {r : ℝ} (hr : 0 < r)
     rw [Metric.mem_ball, dist_zero_right] at hz
     rw [hmemt]; refine ⟨?_, hxi⟩
     by_contra hge
-    push_neg at hge
+    push Not at hge
     have hgt : r < ‖z‖ := lt_of_le_of_ne hge (fun heq => havoid z heq.symm hxi)
     have hzZ : z ∈ Zpos := by
       rw [Finset.mem_filter, hmemZ₀, Metric.mem_closedBall, dist_zero_right]

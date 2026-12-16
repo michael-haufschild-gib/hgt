@@ -745,7 +745,7 @@ private lemma card_divisors_sq_le_zeta_cube {d : ℕ} (hd : d ≠ 0) :
     (d ^ 2).divisors.card ≤
       ((ArithmeticFunction.zeta : ArithmeticFunction ℕ) ^ 3) d := by
   have hd2 : d ^ 2 ≠ 0 := pow_ne_zero 2 hd
-  rw [Nat.card_divisors hd2, Nat.primeFactors_pow d (by decide : 2 ≠ 0),
+  rw [Nat.card_divisors hd2, Nat.primeFactors_pow d two_ne_zero,
     ArithmeticFunction.IsMultiplicative.multiplicative_factorization
       ((ArithmeticFunction.zeta : ArithmeticFunction ℕ) ^ 3)
       ArithmeticFunction.isMultiplicative_zeta.pow hd,

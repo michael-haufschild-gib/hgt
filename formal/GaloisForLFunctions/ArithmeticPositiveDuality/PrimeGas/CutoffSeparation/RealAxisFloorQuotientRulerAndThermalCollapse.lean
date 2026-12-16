@@ -116,8 +116,8 @@ private lemma zeroReSup_eq_half_add_zetaZeroWidth :
   have h2 : zetaZeroWidth ≤ _root_.RHTower.zeroReSup - 1 / 2 := by
     rw [GaloisForLFunctions.SquareRootThreshold.zetaZeroWidth_le_iff_zetaZeroAbscissa_le
       (by linarith),
+      show (1 / 2 : ℝ) + (_root_.RHTower.zeroReSup - 1 / 2) = _root_.RHTower.zeroReSup by ring,
       ← GaloisForLFunctions.SquareRootThreshold.zeroReSup_le_iff_zetaZeroAbscissa_le hhalf]
-    linarith
   linarith
 
 /-- **Unconditional unboundedness of `dirichletSurgPoly D moebiusReal s` across `Re s < zeroReSup`:**
@@ -207,8 +207,10 @@ theorem bddAbove_norm_dirichletSurgPoly_moebius_of_zeroReSup_lt_re
     · intro _ _; omega
     · intro d hd
       have hd1 : 1 ≤ d := (Finset.mem_Icc.mp hd).1
-      rw [show d - 1 + 1 = d by omega]
+      have hd_cast : ((((d - 1 : ℕ) : ℝ) + 1 : ℝ) : ℂ) = (d : ℂ) := by
+        rw [Nat.cast_sub hd1]; push_cast; ring
       unfold _root_.RHTower.moebiusShift _root_.RHTower.moebiusCoeffC moebiusReal
+      rw [Nat.sub_add_cancel hd1, hd_cast]
       push_cast; rfl
   have hlim : Tendsto (fun D : ℕ => dirichletSurgPoly D moebiusReal s) atTop (𝓝 L) :=
     hL.congr fun D => (hsurg_eq D).symm
@@ -334,6 +336,7 @@ theorem not_bddAbove_realThermalFloorQuotient_of_lt_zeroReSup :
           ((1 - (2 : ℂ) ^ (1 - s)) * (1 - dirichletSurgPoly D moebiusReal s * riemannZeta s))
           (parityCorrectedHighDivisorTail D (D ^ (2 : ℕ)) s)
         rw [norm_sub_rev] at htri
+        dsimp only [C_s] at herr_le ⊢
         linarith [hm, herr_le, htail_le, htri]
       have hprod_le :
           ‖1 - (2 : ℂ) ^ (1 - s)‖ * ‖riemannZeta s‖ * ‖dirichletSurgPoly D moebiusReal s‖ ≤
@@ -375,9 +378,11 @@ theorem not_bddAbove_realThermalFloorQuotient_of_lt_zeroReSup :
   apply hunb_sq
   refine ⟨B, ?_⟩
   rintro _ ⟨D, rfl⟩
+  have hmem : |realThermalFloorQuotient (Nat.sqrt (D ^ (2 : ℕ))) (D ^ (2 : ℕ)) σ| ∈
+      Set.range (fun X : ℕ => |realThermalFloorQuotient (Nat.sqrt X) X σ|) := ⟨D ^ (2 : ℕ), rfl⟩
   have hsq : Nat.sqrt (D ^ (2 : ℕ)) = D := by rw [sq]; exact Nat.sqrt_eq D
-  rw [← hsq]
-  exact hB (Set.mem_range_self (D ^ (2 : ℕ)))
+  rw [hsq] at hmem
+  exact hB hmem
 
 /-- **Real-axis vanishing above `zeroReSup` (`zeroReSup < σ < 1`):**
 for every real `zeroReSup < σ < 1`, both `realThermalFloorQuotient (Nat.sqrt X) X σ` and
@@ -401,7 +406,8 @@ theorem tendsto_realThermalFloorQuotient_zero_of_zeroReSup_lt
     (w := (σ : ℂ)) habsc (by simpa using hσ_hi) hsqrt_top (by simpa using hhalf) hsqrt_pow
   have hlim_re : Tendsto (fun X : ℕ => (alternatingHighDivisorTail (Nat.sqrt X) X (σ : ℂ)).re)
       atTop (𝓝 0) := by
-    simpa using Complex.continuous_re.continuousAt.tendsto.comp hlim_c
+    simpa only [Function.comp_def, Complex.zero_re] using
+      (Complex.continuous_re.tendsto (0 : ℂ)).comp hlim_c
   have hlim1 : Tendsto (fun X : ℕ => realThermalFloorQuotient (Nat.sqrt X) X σ) atTop (𝓝 0) := by
     refine hlim_re.congr' ?_
     filter_upwards [eventually_ge_atTop 1] with X hX1
@@ -508,7 +514,11 @@ theorem realThermalFloorQuotient_sub_69993_seed :
     RealThermalFloorQuotientVanishingReading (29993 / 80000) ∧
     RealThermalFloorQuotientBoundedReading (29993 / 80000) := by
   have hw_le : zetaZeroWidth ≤ 29993 / 80000 := by
-    have h := zeroReSup_le_69993_div_80000
+    have h : _root_.RHTower.zeroReSup ≤ 69993 / 80000 := by
+      refine _root_.RHTower.zeroReSup_le_of_forall_re_le fun z => ?_
+      by_contra hgt
+      exact GaloisForLFunctions.MetaplecticMobiusDescent.CubicEisenstein.riemannZeta_ne_zero_of_69993_div_80000_lt_re
+        (not_le.mp hgt) (_root_.RHTower.riemannZeta_eq_zero_of_xiZeroCopy z)
     rw [zeroReSup_eq_half_add_zetaZeroWidth] at h
     linarith
   exact ⟨(isRuler_realThermalFloorQuotientVanishing (29993 / 80000) ⟨by norm_num, by norm_num⟩).mp hw_le,

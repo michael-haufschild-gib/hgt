@@ -785,7 +785,7 @@ theorem realized_operator_norm_phase_transition :
           (Real.rpow_nonneg hN1_pos.le _) hbdN
       have hex_half : ∃ p : Nat.Primes, N < p.val ∧ 1 / 2 < adjusted s (displacement s) p := by
         by_contra hno
-        push_neg at hno
+        push Not at hno
         have habs : (1 : ℝ) ≤ 1 / 2 := club.2 (by rintro _ ⟨p, hpN, rfl⟩; exact hno p hpN)
         norm_num at habs
       obtain ⟨p₀, hp₀N, hp₀_gt⟩ := hex_half
