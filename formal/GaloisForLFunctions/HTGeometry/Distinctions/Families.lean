@@ -1,0 +1,11 @@
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.StrictBound
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.ShortProbe
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.GapApplication
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.LocalTranspose
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.TranslatedPatterns
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.TransversalDichotomy
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.ThreeLossBound
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.JointObstruction
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.RowBarrier
+
+import GaloisForLFunctions.HTGeometry.Distinctions.Families.Consequences

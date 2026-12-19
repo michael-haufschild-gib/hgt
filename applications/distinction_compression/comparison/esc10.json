@@ -1,0 +1,452 @@
+[
+  {
+    "category": "chainsaw",
+    "fold": 1,
+    "name": "1-116765-A-41.wav",
+    "source": "116765",
+    "sha256": "1199ff6d4f5040bf20f06a441276bcd6448b1e1de4f098ce3e47d856ee97ce33",
+    "attribution": "chainsaw.wav (http://www.freesound.org/people/UncleSigmund/sounds/116765/) by UncleSigmund [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-116765-A-41.wav"
+  },
+  {
+    "category": "chainsaw",
+    "fold": 2,
+    "name": "2-50667-A-41.wav",
+    "source": "50667",
+    "sha256": "b099e90db935a98b053d2a13db180ed783d35c89d600c07fa4f3aa8261cbf1ef",
+    "attribution": "080320 Chainsaw start, branches falling and engine cut.wav (http://www.freesound.org/people/BoilingSand/sounds/50667/) by BoilingSand [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-50667-A-41.wav"
+  },
+  {
+    "category": "chainsaw",
+    "fold": 3,
+    "name": "3-118656-A-41.wav",
+    "source": "118656",
+    "sha256": "c8b03e975750a6c264f839e6adc68a5450a5d44d4db808b443522d918fe3185f",
+    "attribution": "Chainsaw in the garden.wav (http://www.freesound.org/people/Kyster/sounds/118656/) by Kyster [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-118656-A-41.wav"
+  },
+  {
+    "category": "chainsaw",
+    "fold": 4,
+    "name": "4-149294-A-41.wav",
+    "source": "149294",
+    "sha256": "6f17cda330dc854816ff6fa810a4535882077f1db34f7da8f6a046661164b958",
+    "attribution": "chainsaw_cutting01.wav (http://www.freesound.org/people/Vocalphobic/sounds/149294/) by Vocalphobic [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-149294-A-41.wav"
+  },
+  {
+    "category": "chainsaw",
+    "fold": 5,
+    "name": "5-170338-A-41.wav",
+    "source": "170338",
+    "sha256": "db6e46d327b67ba496c758b58e18dcbef90ab832ed84596985ff84ad5bce8538",
+    "attribution": "Chainsaws (distant) (http://www.freesound.org/people/micadoe/sounds/170338/) by micadoe [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-170338-A-41.wav"
+  },
+  {
+    "category": "clock_tick",
+    "fold": 1,
+    "name": "1-21934-A-38.wav",
+    "source": "21934",
+    "sha256": "8d26e40e0e382b0d2d7f6dafcb132cfe703ee3f7f32780e878fdb5a1aaffcc28",
+    "attribution": "20060810.peters.clock.01.flac (http://www.freesound.org/people/dobroide/sounds/21934/) by dobroide [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-21934-A-38.wav"
+  },
+  {
+    "category": "clock_tick",
+    "fold": 2,
+    "name": "2-119748-A-38.wav",
+    "source": "119748",
+    "sha256": "7bb645903e539845643c4162d619f51b3648307fbe1966b19d15f01ceb8ecde5",
+    "attribution": "Clock Ticking.wav (http://www.freesound.org/people/jesabat/sounds/119748/) by jesabat [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-119748-A-38.wav"
+  },
+  {
+    "category": "clock_tick",
+    "fold": 3,
+    "name": "3-142593-A-38.wav",
+    "source": "142593",
+    "sha256": "8eb0915dab65e09fd489c3ccac93e620892cb795abe4b16e7a103c5bbc92446b",
+    "attribution": "Ticking.aif (http://www.freesound.org/people/timgormly/sounds/142593/) by timgormly [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-142593-A-38.wav"
+  },
+  {
+    "category": "clock_tick",
+    "fold": 4,
+    "name": "4-175945-A-38.wav",
+    "source": "175945",
+    "sha256": "e21894f4cd41eeb1423fe7d6eadda4dfd32cbd686c639bbadbf3ab3bbb90bc28",
+    "attribution": "TimerRecording.wav (http://www.freesound.org/people/Ovaltine%20Vortex/sounds/175945/) by Ovaltine Vortex [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-175945-A-38.wav"
+  },
+  {
+    "category": "clock_tick",
+    "fold": 5,
+    "name": "5-201194-A-38.wav",
+    "source": "201194",
+    "sha256": "61599b9d388e887b0318d4b008ca3f545b28f327ba3ecb12afdff7a128162c28",
+    "attribution": "Mechanical clock ticking (http://www.freesound.org/people/opticalnoise/sounds/201194/) by opticalnoise [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-201194-A-38.wav"
+  },
+  {
+    "category": "crackling_fire",
+    "fold": 1,
+    "name": "1-17150-A-12.wav",
+    "source": "17150",
+    "sha256": "3d278bc2034dfb83881491a8eec97de6f1239f0a5b8a7c02be46b5aab0a51609",
+    "attribution": "lg fire5.wav (http://www.freesound.org/people/lgarrett/sounds/17150/) by lgarrett [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-17150-A-12.wav"
+  },
+  {
+    "category": "crackling_fire",
+    "fold": 2,
+    "name": "2-18766-A-12.wav",
+    "source": "18766",
+    "sha256": "10a98a61a73baee8028c19b9de330261f2dae87f57b2792457d81e46a544697a",
+    "attribution": "chimney fire.wav (http://www.freesound.org/people/reinsamba/sounds/18766/) by reinsamba [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-18766-A-12.wav"
+  },
+  {
+    "category": "crackling_fire",
+    "fold": 3,
+    "name": "3-104632-A-12.wav",
+    "source": "104632",
+    "sha256": "415e6d92371447377a916760fdda326f55f6f88cf428dc45b3edfe45b1d2b0a5",
+    "attribution": "greve feu.wav (http://www.freesound.org/people/bogus/sounds/104632/) by bogus [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-104632-A-12.wav"
+  },
+  {
+    "category": "crackling_fire",
+    "fold": 4,
+    "name": "4-164661-A-12.wav",
+    "source": "164661",
+    "sha256": "5dba3d3689ad470168a93c321674fb1d0e152a939bc034dcfe88c7a055e6d5f5",
+    "attribution": "Fire.wav (http://www.freesound.org/people/Adam_N/sounds/164661/) by Adam_N [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-164661-A-12.wav"
+  },
+  {
+    "category": "crackling_fire",
+    "fold": 5,
+    "name": "5-186924-A-12.wav",
+    "source": "186924",
+    "sha256": "963758fc0a9bb51fbc0659ac0ab75f2aede097519f46b92efecac22baae215cc",
+    "attribution": "Fire_Loop.wav (http://www.freesound.org/people/ReadeOnly/sounds/186924/) by ReadeOnly [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-186924-A-12.wav"
+  },
+  {
+    "category": "crying_baby",
+    "fold": 1,
+    "name": "1-187207-A-20.wav",
+    "source": "187207",
+    "sha256": "ddf5bf45f73bc73d1838bf0cb6af530584f324aef513112ee15c210e83ecbd6b",
+    "attribution": "More baby noises... (http://www.freesound.org/people/k3pp/sounds/187207/) by k3pp [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-187207-A-20.wav"
+  },
+  {
+    "category": "crying_baby",
+    "fold": 2,
+    "name": "2-107351-A-20.wav",
+    "source": "107351",
+    "sha256": "f89a24c9494eab238d80013b9409e6da4058b8097c665a789e48de1aef1bcef5",
+    "attribution": "baby-crying-1_(sounds-AT-ermfilm_pl).wav (http://www.freesound.org/people/ermfilm/sounds/107351/) by ermfilm [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-107351-A-20.wav"
+  },
+  {
+    "category": "crying_baby",
+    "fold": 3,
+    "name": "3-151080-A-20.wav",
+    "source": "151080",
+    "sha256": "e673e80074c99c9a8426ff708ca40d5f7a146605cf7b1625532276a7b95fd801",
+    "attribution": "01 baby crying hard and long.wav (http://www.freesound.org/people/PickleJones/sounds/151080/) by PickleJones [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-151080-A-20.wav"
+  },
+  {
+    "category": "crying_baby",
+    "fold": 4,
+    "name": "4-167077-A-20.wav",
+    "source": "167077",
+    "sha256": "43a894a23a4a1bed053e2ca040f7029a5d9029269173d8bac1c650c52c03e937",
+    "attribution": "JM_HUMAN_Baby 01c - Crying.wav (http://www.freesound.org/people/Julien%20Matthey/sounds/167077/) by Julien Matthey [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-167077-A-20.wav"
+  },
+  {
+    "category": "crying_baby",
+    "fold": 5,
+    "name": "5-151085-A-20.wav",
+    "source": "151085",
+    "sha256": "e46d87b3673136a4d97b42f0ac6411ed299075bb2c88d61f7c456c0afe6804db",
+    "attribution": "01 baby crying hard.wav (http://www.freesound.org/people/PickleJones/sounds/151085/) by PickleJones [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-151085-A-20.wav"
+  },
+  {
+    "category": "dog",
+    "fold": 1,
+    "name": "1-100032-A-0.wav",
+    "source": "100032",
+    "sha256": "f40a849a2375c8c63312a73dd2dd6c74007301fcc21b4be2ece29a642831e3d8",
+    "attribution": "rose_bark.wav (http://www.freesound.org/people/nfrae/sounds/100032/) by nfrae [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-100032-A-0.wav"
+  },
+  {
+    "category": "dog",
+    "fold": 2,
+    "name": "2-114280-A-0.wav",
+    "source": "114280",
+    "sha256": "23cd06e6c8b2e054d13ad6392d34d91588cd8572041d6f4c1c337048fd5deb69",
+    "attribution": "dogbarks.wav (http://www.freesound.org/people/plingativator/sounds/114280/) by plingativator [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-114280-A-0.wav"
+  },
+  {
+    "category": "dog",
+    "fold": 3,
+    "name": "3-136288-A-0.wav",
+    "source": "136288",
+    "sha256": "8293b4fe3c40cf9bbe243fa27d153bbef86217f855e4295e89f41411267c9f8d",
+    "attribution": "Dogs barking and birds singing in the Red Wood Forest, close to San Francisco. Road in the far background. (http://www.freesound.org/people/felix.blume/sounds/136288/) by felix.blume [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-136288-A-0.wav"
+  },
+  {
+    "category": "dog",
+    "fold": 4,
+    "name": "4-182395-A-0.wav",
+    "source": "182395",
+    "sha256": "c249bcb8ef81d12516ad17c8a77f88c01952cdf70b9413732af5fb8b803f9c7d",
+    "attribution": "Big_dog_bark_01.aiff (http://www.freesound.org/people/pgonsilva/sounds/182395/) by pgonsilva [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-182395-A-0.wav"
+  },
+  {
+    "category": "dog",
+    "fold": 5,
+    "name": "5-203128-A-0.wav",
+    "source": "203128",
+    "sha256": "435e476d5d429aa1cc51c23c9b5e5f8f472faf022846996ade18a457621d0552",
+    "attribution": "Toupie1.mp3 (http://www.freesound.org/people/Pierre%20Grandjean/sounds/203128/) by Pierre Grandjean [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-203128-A-0.wav"
+  },
+  {
+    "category": "helicopter",
+    "fold": 1,
+    "name": "1-172649-A-40.wav",
+    "source": "172649",
+    "sha256": "23ad50d792907e1caa894e6e31bb623938ae0417606b830b433da11ca2ecb2f4",
+    "attribution": "Small Helicopter Takes Off (http://www.freesound.org/people/senorstudy/sounds/172649/) by senorstudy [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-172649-A-40.wav"
+  },
+  {
+    "category": "helicopter",
+    "fold": 2,
+    "name": "2-188822-A-40.wav",
+    "source": "188822",
+    "sha256": "b5a49dab9e1ba8bf7c694ae863d3f73747102cd73b74d3a2060fe66e9796d91d",
+    "attribution": "Helicopter landing (http://www.freesound.org/people/peridactyloptrix/sounds/188822/) by peridactyloptrix [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-188822-A-40.wav"
+  },
+  {
+    "category": "helicopter",
+    "fold": 3,
+    "name": "3-150979-A-40.wav",
+    "source": "150979",
+    "sha256": "41e05ff06cd2d710f748b0d10bf136fd6e11d489327cbeafed690918b417fc42",
+    "attribution": "helicopter.wav (http://www.freesound.org/people/soundingoffagain/sounds/150979/) by soundingoffagain [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-150979-A-40.wav"
+  },
+  {
+    "category": "helicopter",
+    "fold": 4,
+    "name": "4-125929-A-40.wav",
+    "source": "125929",
+    "sha256": "adfb82d86a3b2a7ac8fcf85c98f6b222ef5b0e47991cf6c0047e3d99e2f11443",
+    "attribution": "helicopter-construction.aif (http://www.freesound.org/people/alienistcog/sounds/125929/) by alienistcog [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-125929-A-40.wav"
+  },
+  {
+    "category": "helicopter",
+    "fold": 5,
+    "name": "5-177957-A-40.wav",
+    "source": "177957",
+    "sha256": "923786a6b83adcee780dc8afa78e3c4c1329ab6c679543bb08a0f56821f21f60",
+    "attribution": "Helicopter - inside - Takeoff (http://www.freesound.org/people/senorstudy/sounds/177957/) by senorstudy [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-177957-A-40.wav"
+  },
+  {
+    "category": "rain",
+    "fold": 1,
+    "name": "1-17367-A-10.wav",
+    "source": "17367",
+    "sha256": "d732acd2e0c7c40405968010f49f250740c86998fc416eff2ed5330fc8c89dea",
+    "attribution": "unlocki door to mod rain.wav (http://www.freesound.org/people/cognito%20perceptu/sounds/17367/) by cognito perceptu [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-17367-A-10.wav"
+  },
+  {
+    "category": "rain",
+    "fold": 2,
+    "name": "2-101676-A-10.wav",
+    "source": "101676",
+    "sha256": "ef456a67e12d2e2c84513e9eb8bea769e343cd5e0bfe65a34dc96c526f260838",
+    "attribution": "rain, sm57.wav (http://www.freesound.org/people/nialldoran/sounds/101676/) by nialldoran [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-101676-A-10.wav"
+  },
+  {
+    "category": "rain",
+    "fold": 3,
+    "name": "3-132852-A-10.wav",
+    "source": "132852",
+    "sha256": "5d4960883ceabe28c008721ea3b5f5206a6f0234cacd4c1af81dd7594b4d3503",
+    "attribution": "rain from a car.WAV (http://www.freesound.org/people/inchadney/sounds/132852/) by inchadney [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-132852-A-10.wav"
+  },
+  {
+    "category": "rain",
+    "fold": 4,
+    "name": "4-160999-A-10.wav",
+    "source": "160999",
+    "sha256": "c85ef3d5cbd86ba80a7f089277d66f165e36b8dcf8070643ddc7ec73eb4f5dcb",
+    "attribution": "rain.MP3 (http://www.freesound.org/people/Mafon2/sounds/160999/) by Mafon2 [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-160999-A-10.wav"
+  },
+  {
+    "category": "rain",
+    "fold": 5,
+    "name": "5-181766-A-10.wav",
+    "source": "181766",
+    "sha256": "608fcc0bef32512e2a984c7d3d2cac8ea161f6337ec0056850a6d34f07f8db35",
+    "attribution": "rain.aiff (http://www.freesound.org/people/laura222/sounds/181766/) by laura222 [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-181766-A-10.wav"
+  },
+  {
+    "category": "rooster",
+    "fold": 1,
+    "name": "1-26806-A-1.wav",
+    "source": "26806",
+    "sha256": "9021db2a8218814e1f90957a179589c7f3167fd1f235f58019890064e23ee5be",
+    "attribution": "crows.aiff (http://www.freesound.org/people/jimblodget/sounds/26806/) by jimblodget [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-26806-A-1.wav"
+  },
+  {
+    "category": "rooster",
+    "fold": 2,
+    "name": "2-100786-A-1.wav",
+    "source": "100786",
+    "sha256": "53704d16503042581837335ba937d399c028f788903f103abf44af1c2d2d5d71",
+    "attribution": "rooster 2.aif (http://www.freesound.org/people/Tomlija/sounds/100786/) by Tomlija [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-100786-A-1.wav"
+  },
+  {
+    "category": "rooster",
+    "fold": 3,
+    "name": "3-107219-A-1.wav",
+    "source": "107219",
+    "sha256": "18c72ca3f004fa0367a401f65ea375e46a81ce715e1993e4c67c7a8ffe364d20",
+    "attribution": "birmingham-nechells-rooster.wav (http://www.freesound.org/people/keithpeter/sounds/107219/) by keithpeter [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-107219-A-1.wav"
+  },
+  {
+    "category": "rooster",
+    "fold": 4,
+    "name": "4-164021-A-1.wav",
+    "source": "164021",
+    "sha256": "95b7f782e42027588c92db9665f009b042c59436dcee563a01d6d71af6e1f0e8",
+    "attribution": "Cock-a-doodle-doo (http://www.freesound.org/people/kangaroovindaloo/sounds/164021/) by kangaroovindaloo [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-164021-A-1.wav"
+  },
+  {
+    "category": "rooster",
+    "fold": 5,
+    "name": "5-194930-A-1.wav",
+    "source": "194930",
+    "sha256": "785615790c00a2ac8d5f4d579873a8b1bd1f5a77fc990eafbd05725974d63659",
+    "attribution": "cock crows near and far .mp3 (http://www.freesound.org/people/soundmary/sounds/194930/) by soundmary [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-194930-A-1.wav"
+  },
+  {
+    "category": "sea_waves",
+    "fold": 1,
+    "name": "1-28135-A-11.wav",
+    "source": "28135",
+    "sha256": "4d04b84d490c4d9ab28a52c4c96d1b14c2f8b132fc4be38166197ae814920742",
+    "attribution": "Branding_kort.wav (http://www.freesound.org/people/HerbertBoland/sounds/28135/) by HerbertBoland [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-28135-A-11.wav"
+  },
+  {
+    "category": "sea_waves",
+    "fold": 2,
+    "name": "2-102852-A-11.wav",
+    "source": "102852",
+    "sha256": "88e893f0db59886dd96f9b2c0f839eaad0364e9d2ec948eca3ef6af1a66e64b5",
+    "attribution": "20100803.surf.seagulls.wav (http://www.freesound.org/people/dobroide/sounds/102852/) by dobroide [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-102852-A-11.wav"
+  },
+  {
+    "category": "sea_waves",
+    "fold": 3,
+    "name": "3-144827-A-11.wav",
+    "source": "144827",
+    "sha256": "553ceeb0be8984ea22e9ae1b4c892e76c19867e9240d5f9367c62b08ee7eba4e",
+    "attribution": "sea waves (http://www.freesound.org/people/Eelke/sounds/144827/) by Eelke [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-144827-A-11.wav"
+  },
+  {
+    "category": "sea_waves",
+    "fold": 4,
+    "name": "4-167063-A-11.wav",
+    "source": "167063",
+    "sha256": "3cfc8edd94c4efc892a80151ed83aff7febcab1219d5c1e41abe5e4bf6c7d8ad",
+    "attribution": "Close sea waves (http://www.freesound.org/people/slag777/sounds/167063/) by slag777 [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-167063-A-11.wav"
+  },
+  {
+    "category": "sea_waves",
+    "fold": 5,
+    "name": "5-200461-A-11.wav",
+    "source": "200461",
+    "sha256": "f66d4da342b3ae9096593084915f57d2763bd5e90ff28fbb7c60a446d6c76a6f",
+    "attribution": "Sea gushes into seacave close.aif (http://www.freesound.org/people/ikbenraar/sounds/200461/) by ikbenraar [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-200461-A-11.wav"
+  },
+  {
+    "category": "sneezing",
+    "fold": 1,
+    "name": "1-26143-A-21.wav",
+    "source": "26143",
+    "sha256": "8e32762c8c48e5414dbecc2979833748cb838ba476bac75d2a512262ef842eb0",
+    "attribution": "hatsjoe.wav (http://www.freesound.org/people/WIM/sounds/26143/) by WIM [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-26143-A-21.wav"
+  },
+  {
+    "category": "sneezing",
+    "fold": 2,
+    "name": "2-109505-A-21.wav",
+    "source": "109505",
+    "sha256": "93f6ffc756ec82bf5e6be83ccc070415138b60fa00408734a78753089567e489",
+    "attribution": "atishoo.wav (http://www.freesound.org/people/jeanorwin/sounds/109505/) by jeanorwin [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-109505-A-21.wav"
+  },
+  {
+    "category": "sneezing",
+    "fold": 3,
+    "name": "3-141684-A-21.wav",
+    "source": "141684",
+    "sha256": "6046ae5559d7ce126b25406ff8538214d66c73c77ba15cd9ecb4849513dd3d87",
+    "attribution": "Two Sneezes (http://www.freesound.org/people/thomasevd/sounds/141684/) by thomasevd [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-141684-A-21.wav"
+  },
+  {
+    "category": "sneezing",
+    "fold": 4,
+    "name": "4-156843-A-21.wav",
+    "source": "156843",
+    "sha256": "915d649c4fbc6df93b6b6a94f45732e02e4a15728531ac114f867c969e989cbd",
+    "attribution": "Sneeze Male JGray.wav (http://www.freesound.org/people/JGrayArt/sounds/156843/) by JGrayArt [CC0]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-156843-A-21.wav"
+  },
+  {
+    "category": "sneezing",
+    "fold": 5,
+    "name": "5-187979-A-21.wav",
+    "source": "187979",
+    "sha256": "f9b1c8dcaebec0e9d7bba56142e831a6530ee06bd969e0b80c91bf7cd57e4b4f",
+    "attribution": "sneeze.MP3 (http://www.freesound.org/people/fliegermatze/sounds/187979/) by fliegermatze [CC-BY]",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-187979-A-21.wav"
+  }
+]

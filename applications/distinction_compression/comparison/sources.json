@@ -1,0 +1,154 @@
+[
+  {
+    "name": "astronaut.png",
+    "split": "development",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png",
+    "attribution": "NASA, Eileen Collins",
+    "license": "Public domain",
+    "sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5"
+  },
+  {
+    "name": "camera.png",
+    "split": "development",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/camera.png",
+    "attribution": "Lav Varshney",
+    "license": "CC0-1.0",
+    "sha256": "b0793d2adda0fa6ae899c03989482bff9a42d3d5690fc7e3648f2795d730c23a"
+  },
+  {
+    "name": "chelsea.png",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/chelsea.png",
+    "attribution": "Stefan van der Walt",
+    "license": "CC0-1.0",
+    "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb"
+  },
+  {
+    "name": "coffee.png",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/coffee.png",
+    "attribution": "Rachel Michetti",
+    "license": "CC0-1.0",
+    "sha256": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7"
+  },
+  {
+    "name": "brick.png",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/brick.png",
+    "attribution": "CC0Textures",
+    "license": "CC0-1.0",
+    "sha256": "7966caf324f6ba843118d98f7a07746d22f6a343430add0233eca5f6eaaa8fcf"
+  },
+  {
+    "name": "clock_motion.png",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/clock_motion.png",
+    "attribution": "Stefan van der Walt",
+    "license": "Public domain",
+    "sha256": "f029226b28b642e80113d86622e9b215ee067a0966feaf5e60604a1e05733955"
+  },
+  {
+    "name": "grass.png",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/grass.png",
+    "attribution": "linolafett",
+    "license": "CC0-1.0",
+    "sha256": "b6b6022426b38936c43a4ac09635cd78af074e90f42ffa8227ac8b7452d39f89"
+  },
+  {
+    "name": "horse.png",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/horse.png",
+    "attribution": "Andreas Preuss",
+    "license": "CC0-1.0",
+    "sha256": "c7fb60789fe394c485f842291ea3b21e50d140f39d6dcb5fb9917cc178225455"
+  },
+  {
+    "name": "text.png",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/text.png",
+    "attribution": "Wikipedia, Corner.png",
+    "license": "Public domain",
+    "sha256": "bd84aa3a6e3c9887850d45d606c96b2e59433fbef50338570b63c319e668e6d1"
+  },
+  {
+    "name": "ietf01.flac",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/ietf-wg-cellar/flac-test-files/aa7b0c6cf32994c106ae517a08134c28a96ff5b2/subset/01%20-%20blocksize%204096.flac",
+    "attribution": "FLAC decoder testbench, Martijn van Beurden",
+    "license": "CC0-1.0",
+    "sha256": "02c7e60ae7788c2cb6898a0a46985d759f1e62482ddd965a374dfd09a2a8390f"
+  },
+  {
+    "name": "ietf10.flac",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/ietf-wg-cellar/flac-test-files/aa7b0c6cf32994c106ae517a08134c28a96ff5b2/subset/10%20-%20blocksize%202304.flac",
+    "attribution": "FLAC decoder testbench, Martijn van Beurden",
+    "license": "CC0-1.0",
+    "sha256": "8ec67465e9041373a67f2440220825ba9d7706789584bffbbb3f109424df25ee"
+  },
+  {
+    "name": "ietf14.flac",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/ietf-wg-cellar/flac-test-files/aa7b0c6cf32994c106ae517a08134c28a96ff5b2/subset/14%20-%20wasted%20bits.flac",
+    "attribution": "FLAC decoder testbench, Martijn van Beurden",
+    "license": "CC0-1.0",
+    "sha256": "58fa05681bd646168ea2a19bc9a6f4ee9d6de295fd832c1f70da1bdbf32d74cb"
+  },
+  {
+    "name": "libri1.ogg",
+    "split": "development",
+    "url": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/5703-47212-0000.hq.ogg",
+    "attribution": "The Ashiel Mystery — Marion Bryce (author), Garth Comira (reader)",
+    "license": "CC-BY-4.0",
+    "sha256": "f09254a0daf4b14b292868d46dc2e3c8e158d19fafff739ad4c3931e2ce7b1b0"
+  },
+  {
+    "name": "libri3.ogg",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/198-209-0000.hq.ogg",
+    "attribution": "Sense and Sensibility, chapter 18 — Jane Austen (author), Heather Barnett (reader)",
+    "license": "CC-BY-4.0",
+    "sha256": "6a8d2c16e56dcb27b7f5fe5aa99bfd26b4722a6dabca1968eff951b456936514"
+  },
+  {
+    "name": "trumpet.ogg",
+    "split": "development",
+    "url": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/sorohanro_-_solo-trumpet-06.hq.ogg",
+    "attribution": "solo trumpet 06 — Mihai Sorohan",
+    "license": "CC-BY-4.0",
+    "sha256": "beb954ae2c9c16919b5ca6973d6d5196cdcb196b46a3c2a201dd8861e7e324de"
+  },
+  {
+    "name": "brahms.ogg",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/Hungarian_Dance_number_5_-_Allegro_in_F_sharp_minor_(string_orchestra).hq.ogg",
+    "attribution": "Hungarian Dance number 5 — Johannes Brahms (composer), US Army Strings (performer)",
+    "license": "CC-PDM-1.0",
+    "sha256": "8e93ff0182a93168b15346c497b164cb49d2a97bf1e987a1149ea579e914532e"
+  },
+  {
+    "name": "robin.ogg",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/456440__inspectorj__bird-whistling-robin-single-13.hq.ogg",
+    "attribution": "Bird Whistling, Robin, Single, 13.wav — InspectorJ",
+    "license": "CC-BY-4.0",
+    "sha256": "a3b3ecf749befde43bdf35f839fdcb8d399a4deb5666de6f399c35ce12936baa"
+  },
+  {
+    "name": "humpback.ogg",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/glacier-bay-humpback.hq.ogg",
+    "attribution": "Glacier Bay — Recorded by NPS - Chris Gabriele",
+    "license": "CC-PDM-1.0",
+    "sha256": "c3250ff526898aa5528aeb6b81a49aff58f63400ec2ddb8bcb86caf611d33144"
+  },
+  {
+    "name": "vibeace.ogg",
+    "split": "test",
+    "url": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/Kevin_MacLeod_-_Vibe_Ace.hq.ogg",
+    "attribution": "Vibe Ace — Kevin MacLeod",
+    "license": "CC-BY-4.0",
+    "sha256": "73d6443ef90a7c022f164e5aa90e56c2291585930b39b1656d0765abbc1f1779"
+  }
+]
